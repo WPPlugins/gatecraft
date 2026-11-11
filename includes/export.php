@@ -21,6 +21,7 @@ function send_table(string $filename, string $format, array $sheets): never
     header('Content-Disposition: attachment; filename="' . $safe . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- streaming a CSV download to php://output // UTF-8 BOM so Excel reads Japanese and accents correctly
-    foreach (reset($sheets) as $row) fputcsv($out, array_map(fn($v) => is_int($v) || is_float($v) ? $v : csv_safe($v), $row));
+    // The escape character is set to '' (standard CSV, as Excel reads it). PHP 8.4 and later warn when it is left out.
+    foreach (reset($sheets) as $row) fputcsv($out, array_map(fn($v) => is_int($v) || is_float($v) ? $v : csv_safe($v), $row), ',', '"', '');
     exit;
 }

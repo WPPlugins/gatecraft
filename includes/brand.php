@@ -208,7 +208,7 @@ function powered_by_email(): string
 
 /*
  * Links in the footer of the ticket pages: social channels with their own icons, the website, and other links with a
- * general icon. Set under Tickets > Settings > Content and messages.
+ * general icon. Set under Gatecraft > Settings > Content and messages.
  */
 const FOOTER_CHANNELS = [
     'instagram' => ['Instagram', 'social_instagram'],

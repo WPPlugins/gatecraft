@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Gatecraft
  * Description:       Sell tickets for your own events: priced categories, card and offline payments, QR tickets by email, and a phone camera door scanner.
- * Version:           2026.1.3.9
+ * Version:           2026.1.3.10
  * Requires at least: 6.7
  * Requires PHP:      8.1
  * Author:            Gatecraft
@@ -25,7 +25,7 @@ if (defined('GATECRAFT_VERSION')) {
     return;
 }
 
-define('GATECRAFT_VERSION', '2026.1.3.9');
+define('GATECRAFT_VERSION', '2026.1.3.10');
 define('GATECRAFT_DB_VERSION', 18);
 define('GATECRAFT_FILE', __FILE__);
 define('GATECRAFT_DIR', plugin_dir_path(__FILE__));

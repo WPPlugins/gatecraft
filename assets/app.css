@@ -66,6 +66,7 @@
 .gatecraft:not(#gatecraft-x) .alert-info{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}
 .gatecraft:not(#gatecraft-x) .alert-warn{background:#fffbeb;border-color:#fde68a;color:#713f12}
 .gatecraft:not(#gatecraft-x) .flashes{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.gatecraft:not(#gatecraft-x) #checkout-form > .alert{grid-column:1/-1}
 .gatecraft:not(#gatecraft-x) .field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .gatecraft:not(#gatecraft-x) .field>label{font-size:13px;font-weight:600}
 .gatecraft:not(#gatecraft-x) .req{color:var(--red)}

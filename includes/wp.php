@@ -223,8 +223,11 @@ function gatecraft_shortcode_button($atts): string
 }
 
 /* ------------------------------------------------------------------ */
-/* wp-admin: "Tickets" menu                                            */
+/* wp-admin: "Gatecraft" menu                                          */
 /* ------------------------------------------------------------------ */
+
+/** The Gatecraft mark (the dot gate) as the menu icon. WordPress recolours it to match the admin colour scheme. */
+const GATECRAFT_MENU_ICON = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjcuNSA3LjUgODUgODUiPjxjaXJjbGUgY3g9IjMyIiBjeT0iMTQiIHI9IjYuNSIgZmlsbD0iYmxhY2siIGZpbGwtb3BhY2l0eT0iMC40MiIvPjxjaXJjbGUgY3g9IjUwIiBjeT0iMTQiIHI9IjYuNSIgZmlsbD0iYmxhY2siLz48Y2lyY2xlIGN4PSI2OCIgY3k9IjE0IiByPSI2LjUiIGZpbGw9ImJsYWNrIi8+PGNpcmNsZSBjeD0iMTQiIGN5PSIzMiIgcj0iNi41IiBmaWxsPSJibGFjayIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjYuNSIgZmlsbD0iYmxhY2siLz48Y2lyY2xlIGN4PSI1MCIgY3k9IjMyIiByPSI2LjUiIGZpbGw9ImJsYWNrIi8+PGNpcmNsZSBjeD0iNjgiIGN5PSIzMiIgcj0iNi41IiBmaWxsPSJibGFjayIvPjxjaXJjbGUgY3g9Ijg2IiBjeT0iMzIiIHI9IjYuNSIgZmlsbD0iYmxhY2siLz48Y2lyY2xlIGN4PSIxNCIgY3k9IjUwIiByPSI2LjUiIGZpbGw9ImJsYWNrIiBmaWxsLW9wYWNpdHk9IjAuNDIiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjUwIiByPSI2LjUiIGZpbGw9ImJsYWNrIi8+PGNpcmNsZSBjeD0iNjgiIGN5PSI1MCIgcj0iNi41IiBmaWxsPSJibGFjayIvPjxjaXJjbGUgY3g9Ijg2IiBjeT0iNTAiIHI9IjYuNSIgZmlsbD0iYmxhY2siLz48Y2lyY2xlIGN4PSIxNCIgY3k9IjY4IiByPSI2LjUiIGZpbGw9ImJsYWNrIi8+PGNpcmNsZSBjeD0iMzIiIGN5PSI2OCIgcj0iNi41IiBmaWxsPSJibGFjayIvPjxjaXJjbGUgY3g9IjY4IiBjeT0iNjgiIHI9IjYuNSIgZmlsbD0iYmxhY2siIGZpbGwtb3BhY2l0eT0iMC40MiIvPjxjaXJjbGUgY3g9Ijg2IiBjeT0iNjgiIHI9IjYuNSIgZmlsbD0iYmxhY2siLz48Y2lyY2xlIGN4PSIxNCIgY3k9Ijg2IiByPSI2LjUiIGZpbGw9ImJsYWNrIi8+PGNpcmNsZSBjeD0iMzIiIGN5PSI4NiIgcj0iNi41IiBmaWxsPSJibGFjayIvPjxjaXJjbGUgY3g9IjY4IiBjeT0iODYiIHI9IjYuNSIgZmlsbD0iYmxhY2siLz48Y2lyY2xlIGN4PSI4NiIgY3k9Ijg2IiByPSI2LjUiIGZpbGw9ImJsYWNrIi8+PGNpcmNsZSBjeD0iNTAiIGN5PSI3OCIgcj0iOSIgZmlsbD0iYmxhY2siLz48L3N2Zz4=';
 
 const GATECRAFT_ADMIN_PAGES = [
     'gatecraft' => ['Dashboard', 'gatecraft_checkin', ''],
@@ -245,9 +248,9 @@ add_action('admin_menu', function () {
     [$pending, $bubblePage] = (array)apply_filters('gatecraft_menu_count', [0, '']) + [0, ''];
     $pending = current_user_can('gatecraft_manage') ? (int)$pending : 0;
     $bubble = $pending ? ' <span class="awaiting-mod">' . $pending . '</span>' : '';
-    add_menu_page('Tickets', 'Tickets' . $bubble, 'gatecraft_checkin', 'gatecraft', __NAMESPACE__ . '\\gatecraft_admin_page', 'dashicons-tickets-alt', 26);
+    add_menu_page('Gatecraft', 'Gatecraft' . $bubble, 'gatecraft_checkin', 'gatecraft', __NAMESPACE__ . '\\gatecraft_admin_page', GATECRAFT_MENU_ICON, 26);
     foreach (admin_pages() as $slug => [$label, $cap]) {
-        add_submenu_page('gatecraft', $label . ' | Tickets', $label . ($slug === $bubblePage ? $bubble : ''), $cap, $slug, __NAMESPACE__ . '\\gatecraft_admin_page');
+        add_submenu_page('gatecraft', $label . ' | Gatecraft', $label . ($slug === $bubblePage ? $bubble : ''), $cap, $slug, __NAMESPACE__ . '\\gatecraft_admin_page');
     }
 });
 

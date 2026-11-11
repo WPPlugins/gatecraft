@@ -4,7 +4,7 @@ Tags: tickets, event tickets, events, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2026.1.3.9
+Stable tag: 2026.1.3.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ https://www.youtube.com/watch?v=Ne8L5KGtsyU
 
 The tour shows every edition. Some features need Gatecraft Pro.
 
-Gatecraft turns a WordPress site into a box office for the events you run. Ticket pages live at one address on your site (default: /events/) and use your theme's header and footer. Everything else is managed under the "Tickets" menu in wp-admin.
+Gatecraft turns a WordPress site into a box office for the events you run. Ticket pages live at one address on your site (default: /events/) and use your theme's header and footer. Everything else is managed under the "Gatecraft" menu in wp-admin.
 
 * Events and venues, with ticket categories that each have a price and a capacity (for example Gold 5,000, Silver 2,500, Standard 1,500).
 * Overselling is prevented with database row locks, also when many people buy at once.
@@ -45,14 +45,14 @@ An optional paid add-on for organisers who need more. It adds Sign in with Googl
 == Installation ==
 
 1. Install from Plugins > Add New, or upload the zip, and activate.
-2. Go to Tickets > Settings: set your brand, the ticket page address, currency and payment methods. Set the currency before the first booking; it locks once bookings exist.
+2. Go to Gatecraft > Settings: set your brand, the ticket page address, currency and payment methods. Set the currency before the first booking; it locks once bookings exist.
 3. Permalinks must not be set to "Plain" (Settings > Permalinks).
 4. Optional services need keys in wp-config.php. They are never stored in the database:
 
     define('GATECRAFT_STRIPE_SECRET', 'sk_live_...');
     define('GATECRAFT_STRIPE_WEBHOOK_SECRET', 'whsec_...');
 
-5. Stripe: register the webhook address shown in Tickets > Settings > Integrations, events "checkout.session.completed", "checkout.session.async_payment_succeeded" and "checkout.session.async_payment_failed" (the last two are needed for konbini).
+5. Stripe: register the webhook address shown in Gatecraft > Settings > Integrations, events "checkout.session.completed", "checkout.session.async_payment_succeeded" and "checkout.session.async_payment_failed" (the last two are needed for konbini).
 
 Background work (emails and expiring unpaid holds) runs every minute through WP-Cron. On a live site, run it from a real cron job:
 
@@ -65,7 +65,7 @@ Requires the PHP extensions sodium, gd, mbstring and openssl. The plugin shows a
 
 = Can buyers pay in cash or with PayPay? =
 
-Yes. Add the method under Tickets > Settings > Checkout and payments with your instructions. The buyer sees them after booking and by email. You confirm the payment on the booking page, which sends the QR tickets.
+Yes. Add the method under Gatecraft > Settings > Checkout and payments with your instructions. The buyer sees them after booking and by email. You confirm the payment on the booking page, which sends the QR tickets.
 
 = How do I add tickets to a normal page? =
 
@@ -127,6 +127,11 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log.
 
 == Changelog ==
+
+= 2026.1.3.10 =
+* Changed: The admin menu is now called Gatecraft, with the Gatecraft mark as its icon. All screens are under it as before.
+* Fixed: When checkout showed a message (for example a missing name), the ticket panel layout shifted on wide screens.
+* Fixed: CSV exports no longer write warnings to the PHP log on PHP 8.4 and later.
 
 = 2026.1.3.9 =
 * Fixed: On a new site, the plugin could stop with an error the first time it was activated.
