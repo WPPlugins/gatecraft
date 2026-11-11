@@ -1,0 +1,225 @@
+<?php
+declare(strict_types=1);
+
+namespace Gatecraft;
+
+use WP_User, WP_Error, WP_Session_Tokens, WP_CLI, RuntimeException, Throwable, Exception, DateTime, DateTimeImmutable, ZipArchive;
+
+if (!defined('ABSPATH')) exit;
+
+
+// Card payments with Stripe Checkout, written for Gatecraft: direct calls to the Stripe REST API with wp_remote_request().
+// No Stripe SDK or other library is bundled. Only server-side calls; card data never touches this server.
+
+function stripe_api(string $method, string $path, array $fields = [], ?string $idempotencyKey = null): array
+{
+    $headers = ['Stripe-Version' => '2024-06-20', 'Authorization' => 'Basic ' . base64_encode(cfg('stripe_secret') . ':')];
+    if ($idempotencyKey) $headers['Idempotency-Key'] = $idempotencyKey;
+    $res = wp_remote_request('https://api.stripe.com/v1/' . ltrim($path, '/'), ['method' => $method, 'timeout' => 25, 'headers' => $headers,
+        'body' => $method === 'POST' ? $fields : null]);
+    $code = is_wp_error($res) ? 0 : (int)wp_remote_retrieve_response_code($res);
+    $data = is_wp_error($res) ? [] : (json_decode((string)wp_remote_retrieve_body($res), true) ?: []);
+    if ($code < 200 || $code >= 300) {
+        log_debug('stripe ' . $path . ' ' . $code . ' ' . ($data['error']['message'] ?? (is_wp_error($res) ? $res->get_error_message() : '')));
+        throw new RuntimeException(esc_html('Payment provider error'), (int)$code); // the code is 0 when Stripe could not be reached
+    }
+    return $data;
+}
+
+/** Returns a Checkout URL for a pending order. Reuses an open session so the buyer cannot pay twice. */
+function stripe_checkout_url(array $order): string
+{
+    if (cfg('stripe_secret', '') === '') fail('Card payment is not available.');
+    // The order row stays locked while we talk to Stripe, so two clicks cannot open two sessions (and two charges).
+    return tx(function () use ($order) {
+        $o = q1('SELECT * FROM {orders} WHERE id = ? FOR UPDATE', [$order['id']]);
+        if ($o['status'] !== 'pending_payment' || $o['expires_at'] <= ldate('Y-m-d H:i:s', time() + 120)) fail('This booking can no longer be paid. Please place a new booking.');
+
+        if ($o['stripe_session_id']) {
+            try {
+                $s = stripe_api('GET', 'checkout/sessions/' . rawurlencode($o['stripe_session_id']));
+                if (($s['status'] ?? '') === 'open' && !empty($s['url'])) return $s['url'];
+                if (($s['status'] ?? '') === 'complete') fail('Payment is already being processed. Refresh this page in a moment.');
+            } catch (RuntimeException $ex) {
+                if ($ex instanceof UserError) throw $ex;
+                // Stripe answered that it no longer knows that page (4xx): open a new one below. Otherwise we could not see whether
+                // the earlier page is still open, and a second one could take a payment we no longer match, so ask to try again.
+                if (!($ex->getCode() >= 400 && $ex->getCode() < 500)) fail('We could not reach the card payment service. Please try again in a moment.');
+            }
+        }
+
+        // Stripe sessions live 30 minutes to 24 hours. The hold is extended to cover the session, so a completed
+        // payment never lands on released stock. Konbini settles later: when the buyer chooses it, the webhook
+        // extends the hold again to the end of the payment window (see stripe_konbini_started()).
+        $exp = max(min(lstrtotime($o['expires_at']), time() + 23 * 3600), time() + 31 * 60);
+        q('UPDATE {orders} SET expires_at = GREATEST(expires_at, ?) WHERE id = ?', [ldate('Y-m-d H:i:s', $exp + 60), $o['id']]);
+
+        $methods = stripe_session_methods($o, $order);
+        $f = [
+            'mode' => 'payment',
+            'success_url' => order_link($order) . '?paid=1',
+            'cancel_url' => order_link($order),
+            'client_reference_id' => (string)$o['id'],
+            'customer_email' => $o['buyer_email'],
+            'expires_at' => (string)$exp,
+            'metadata[order_id]' => (string)$o['id'],
+            'metadata[reference]' => $o['reference'],
+            'payment_intent_data[metadata][order_id]' => (string)$o['id'],
+        ];
+        $items = order_items((int)$o['id']);
+        $itemSum = array_sum(array_map(fn($it) => (int)$it['qty'] * (int)$it['unit_price'], $items));
+        if ((int)$o['discount_amount'] > 0 || $itemSum !== (int)$o['total']) {
+            // One line for the total keeps Stripe's amount equal to ours: after a discount, and when tax is added on top.
+            $f['line_items[0][quantity]'] = '1';
+            $f['line_items[0][price_data][currency]'] = strtolower($o['currency']);
+            $f['line_items[0][price_data][unit_amount]'] = (string)$o['total'];
+            $f['line_items[0][price_data][product_data][name]'] = $order['event_title'] . ' (' . plural(array_sum(array_column($items, 'qty')), 'ticket') . ((int)$o['discount_amount'] > 0 ? ', discount applied' : '') . ((int)($o['tax_amount'] ?? 0) > 0 && ($o['tax_mode'] ?? '') === 'exclusive' ? ', tax included' : '') . ')';
+        } else {
+            foreach (array_values($items) as $i => $it) {
+                $f["line_items[$i][quantity]"] = (string)$it['qty'];
+                $f["line_items[$i][price_data][currency]"] = strtolower($o['currency']);
+                $f["line_items[$i][price_data][unit_amount]"] = (string)$it['unit_price'];
+                $f["line_items[$i][price_data][product_data][name]"] = $order['event_title'] . ': ' . $it['category_name'];
+            }
+        }
+        foreach ($methods['types'] as $i => $type) $f["payment_method_types[$i]"] = $type;
+        if (in_array('konbini', $methods['types'], true)) $f['payment_method_options[konbini][expires_after_days]'] = (string)$methods['konbini_days'];
+        try {
+            $s = stripe_api('POST', 'checkout/sessions', $f, 'order-' . $o['id'] . '-' . $exp . '-' . implode('.', $methods['types']));
+        } catch (RuntimeException $ex) {
+            if (count($methods['types']) === 1) throw $ex;
+            // A method not switched on in the Stripe Dashboard makes Stripe refuse the session. Cards always work.
+            foreach (array_keys($f) as $k) if (str_starts_with($k, 'payment_method_types[') || str_starts_with($k, 'payment_method_options[')) unset($f[$k]);
+            $f['payment_method_types[0]'] = 'card';
+            notify_staff('payment', 'Stripe refused PayPay or konbini', 'Only card payment was offered for booking ' . $o['reference'] . '. Check that these methods are switched on in your Stripe Dashboard, under Payment methods.', '/admin/settings?tab=checkout');
+            $s = stripe_api('POST', 'checkout/sessions', $f, 'order-' . $o['id'] . '-' . $exp . '-card');
+        }
+        if (empty($s['url']) || empty($s['id'])) throw new RuntimeException('Payment provider error');
+        q('UPDATE {orders} SET stripe_session_id = ? WHERE id = ?', [$s['id'], $o['id']]);
+        if ($o['stripe_session_id'] && $o['stripe_session_id'] !== $s['id']) {
+            try { stripe_api('POST', 'checkout/sessions/' . rawurlencode($o['stripe_session_id']) . '/expire'); } catch (RuntimeException $ex) { /* already closed */ }
+        }
+        return $s['url'];
+    });
+}
+
+/** Days a konbini payment slip can stay open for this event: the setting, but never past the day before the event. 0 = not offered. */
+function konbini_days_for(string $startsAt): int
+{
+    $days = setting_int('konbini_days', 1, 14);
+    $untilEvent = (int)floor((lstrtotime($startsAt) - time()) / 86400) - 1;
+    return max(0, min($days, $untilEvent));
+}
+
+/** Payment method types for a Stripe Checkout session, and the konbini window. Cards are always offered. */
+function stripe_session_methods(array $o, array $order): array
+{
+    $types = ['card']; $days = 0;
+    $jpy = strtolower((string)$o['currency']) === 'jpy';
+    $total = (int)$o['total'];
+    if ($jpy && setting_on('pay_paypay_stripe') && $total >= 50 && $total <= 1000000) $types[] = 'paypay';
+    if ($jpy && setting_on('pay_konbini') && $total >= 120 && $total <= 300000 && empty($o['decided_at'])) {
+        $days = konbini_days_for((string)($order['starts_at'] ?? qv('SELECT starts_at FROM {events} WHERE id = ?', [$o['event_id']])));
+        if ($days > 0) $types[] = 'konbini';
+    }
+    return ['types' => $types, 'konbini_days' => $days];
+}
+
+/** What buyers see as the online payment choice. */
+function stripe_choice_label(): string
+{
+    $parts = ['Card', 'Apple Pay', 'Google Pay'];
+    if (strtolower((string)cfg('currency')) === 'jpy') {
+        if (setting_on('pay_paypay_stripe')) $parts[] = 'PayPay';
+        if (setting_on('pay_konbini')) $parts[] = 'convenience store';
+    }
+    $last = array_pop($parts);
+    return implode(', ', $parts) . ' or ' . $last;
+}
+
+/** The buyer chose konbini on Stripe's page: keep the seats until the payment slip expires. */
+function stripe_konbini_started(array $o, array $session): void
+{
+    $days = konbini_days_for((string)$o['starts_at']);
+    $slipEnds = time() + max(1, $days) * 86400 + 86400;
+    $voucher = null;
+    try {
+        // The payment slip (hosted voucher) and its exact expiry come from the payment intent.
+        $pi = !empty($session['payment_intent']) ? stripe_api('GET', 'payment_intents/' . rawurlencode((string)$session['payment_intent'])) : [];
+        $k = $pi['next_action']['konbini_display_details'] ?? [];
+        if (!empty($k['expires_at'])) $slipEnds = (int)$k['expires_at'];
+        if (!empty($k['hosted_voucher_url']) && str_starts_with((string)$k['hosted_voucher_url'], 'https://')) $voucher = (string)$k['hosted_voucher_url'];
+    } catch (RuntimeException $ex) {
+        // Keep the estimate; the booking page then sends the buyer to Stripe's email for the slip.
+    }
+    $until = min($slipEnds + 3600, lstrtotime((string)$o['starts_at']) - 3600);
+    q("UPDATE {orders} SET pay_option = 'Konbini', pay_instructions = ?, expires_at = GREATEST(expires_at, ?) WHERE id = ? AND status = 'pending_payment'", [$voucher, ldate('Y-m-d H:i:s', $until), $o['id']]);
+    email_order((int)$o['id'], 'konbini_pending');
+    audit('order.konbini_started', 'order', (int)$o['id'], ['until' => ldate('Y-m-d H:i:s', $until)]);
+}
+
+function stripe_refund(array $order): void
+{
+    if (!$order['stripe_session_id']) fail('No card payment found for this booking.');
+    $s = stripe_api('GET', 'checkout/sessions/' . rawurlencode($order['stripe_session_id']));
+    if (empty($s['payment_intent'])) fail('No card payment found for this booking.');
+    stripe_api('POST', 'refunds', ['payment_intent' => $s['payment_intent'], 'metadata[order_id]' => (string)$order['id']], 'refund-' . $order['id']);
+}
+
+function stripe_signature_valid(string $payload, string $header, string $secret): bool
+{
+    $t = null; $sigs = [];
+    foreach (explode(',', $header) as $part) {
+        [$k, $v] = array_pad(explode('=', trim($part), 2), 2, '');
+        if ($k === 't') $t = $v;
+        if ($k === 'v1') $sigs[] = $v;
+    }
+    if ($t === null || !ctype_digit($t) || abs(time() - (int)$t) > 300) return false;
+    $expected = hash_hmac('sha256', $t . '.' . $payload, $secret);
+    foreach ($sigs as $s) if (hash_equals($expected, $s)) return true;
+    return false;
+}
+
+function stripe_handle_webhook(string $payload, string $sigHeader): int
+{
+    $secret = (string)cfg('stripe_webhook_secret');
+    if ($secret === '' || !stripe_signature_valid($payload, $sigHeader, $secret)) return 400;
+    $event = json_decode($payload, true);
+    $type = $event['type'] ?? '';
+    $obj = $event['data']['object'] ?? [];
+    if (in_array($type, ['checkout.session.completed', 'checkout.session.async_payment_failed'], true) && ($obj['payment_status'] ?? '') === 'unpaid') {
+        // Konbini: the buyer has a payment slip (completed) or let it expire (failed).
+        $o = get_order((int)($obj['client_reference_id'] ?? 0));
+        if (!$o || $o['status'] !== 'pending_payment' || (string)$o['stripe_session_id'] !== (string)($obj['id'] ?? '')) return 200;
+        if ($type === 'checkout.session.completed') stripe_konbini_started($o, $obj);
+        else {
+            q('UPDATE {orders} SET expires_at = ? WHERE id = ? AND status = ?', [now(), $o['id'], 'pending_payment']);
+            expire_orders();
+        }
+        return 200;
+    }
+    if (in_array($type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true) && ($obj['payment_status'] ?? '') === 'paid') {
+        $orderId = (int)($obj['client_reference_id'] ?? 0);
+        $o = $orderId ? get_order($orderId) : null;
+        if (!$o) return 200;
+        $matches = (int)($obj['amount_total'] ?? -1) === (int)$o['total'] && strtolower((string)($obj['currency'] ?? '')) === strtolower($o['currency']);
+        if (!$matches) {
+            log_debug("stripe webhook amount mismatch booking $orderId");
+            notify_staff('payment', 'Payment mismatch on booking ' . $o['reference'], 'Stripe amount did not match the booking total. Not confirmed.', '/admin/orders/' . $orderId);
+            return 200;
+        }
+        // The payment must be for the checkout session this booking started, not any session that names the booking.
+        if (in_array($o['status'], ['pending_payment', 'expired'], true) && (string)$o['stripe_session_id'] !== (string)($obj['id'] ?? '')) {
+            notify_staff('payment', 'Unmatched card payment for booking ' . $o['reference'], 'Stripe reported a paid checkout that this booking did not start. Not confirmed. Check Stripe.', '/admin/orders/' . $orderId);
+            return 200;
+        }
+        if (in_array($o['status'], ['pending_payment', 'expired'], true)) {
+            mark_paid($orderId, 'stripe');
+        } elseif ($o['status'] === 'paid' && $o['stripe_session_id'] !== ($obj['id'] ?? '')) {
+            notify_staff('payment', 'Possible double payment on booking ' . $o['reference'], 'A second card payment arrived for a booking that is already paid. Check Stripe and refund one.', '/admin/orders/' . $orderId);
+        } elseif (in_array($o['status'], ['cancelled', 'rejected'], true)) {
+            notify_staff('payment', 'Payment received for closed booking ' . $o['reference'], 'Refund the buyer from the booking page.', '/admin/orders/' . $orderId);
+        }
+    }
+    return 200;
+}

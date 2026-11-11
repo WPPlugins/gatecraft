@@ -1,0 +1,83 @@
+@font-face{font-family:"Inter Ticket";src:url("fonts/inter-400.woff2") format("woff2");font-weight:100 500;font-display:block;font-style:normal}
+@font-face{font-family:"Inter Ticket";src:url("fonts/inter-700.woff2") format("woff2");font-weight:600 700;font-display:block;font-style:normal}
+@font-face{font-family:"Inter Ticket";src:url("fonts/inter-800.woff2") format("woff2");font-weight:800;font-display:block;font-style:normal}
+@font-face{font-family:"Inter Ticket";src:url("fonts/inter-900.woff2") format("woff2");font-weight:900;font-display:block;font-style:normal}
+.tk{display:grid;font-family:"Inter Ticket",Inter,"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:10pt;line-height:1.4;color:#0f172a;text-align:left;grid-template-columns:minmax(0,1fr) 62mm;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,.12);position:relative;break-inside:avoid;page-break-inside:avoid;overflow:hidden;min-height:86mm}
+.tk-main{display:flex;flex-direction:column;min-width:0;position:relative;overflow:hidden;background:linear-gradient(128deg,#fff 0%,#fdfcfa 48%,#f7f4ee 100%)}
+.tk-main>*{position:relative;z-index:1}
+.tk-main>.tk-wm{position:absolute;z-index:0;right:1mm;bottom:3mm;width:64mm;height:64mm;fill:var(--cat,var(--brand));fill-opacity:.05;pointer-events:none}
+.tk-wm .wm-guest{fill:#d40000;fill-opacity:.13}
+.tk-main::before{content:"";position:absolute;z-index:3;left:0;top:0;bottom:0;width:2.6mm;background:var(--cat,var(--brand))}
+.tk-body{position:relative}
+.tk-body::after{content:"";position:absolute;left:4.6mm;right:2.6mm;bottom:2.6mm;top:2.6mm;border:.25mm solid var(--cat,var(--brand));opacity:.22;border-radius:2.2mm;pointer-events:none}
+.tk-band{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5mm 7mm 5mm 9mm;color:var(--on);min-height:17mm;background-size:cover;background-position:center}
+.tk-logo{max-height:9mm;max-width:46mm;object-fit:contain;display:block}
+.tk-brand{font-weight:800;font-size:13pt;letter-spacing:-.01em}
+.tk-kind{font-size:8pt;font-weight:800;letter-spacing:.18em;text-transform:uppercase;border:1px solid currentColor;border-radius:999px;padding:1.2mm 3.2mm;opacity:.95}
+.tk-body{padding:5mm 7mm 4mm 9mm;display:flex;flex-direction:column;gap:3.5mm;flex:1}
+.tk-top{display:flex;justify-content:space-between;align-items:flex-start;gap:5mm}
+.tk-top h1{margin:0;font-size:19pt;line-height:1.12;letter-spacing:-.02em;font-weight:900;color:#0b1220}
+.tk-cat{flex:none;background:var(--cat,var(--brand));color:var(--cat-on,var(--on));font-weight:800;font-size:9pt;border-radius:999px;padding:1.4mm 4mm;white-space:nowrap}
+.tk-grid{display:grid;grid-template-columns:1fr 1fr;gap:3mm 6mm}
+.tk-block{display:flex;flex-direction:column;gap:.6mm;min-width:0}
+.tk-block strong{font-size:11pt;font-weight:800;line-height:1.2;color:#0b1220}
+.tk-block span:not(.tk-k){font-size:9pt;color:#475569}
+.tk-k{font-size:7pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--cat-text,var(--brand))}
+.tk-when strong{font-size:12pt}
+.tk-foot{margin:auto 0 0;padding-top:2.5mm;border-top:1px solid #e5e7eb;font-size:7.5pt;color:#64748b;line-height:1.35}
+.tk-stub{border-left:.35mm dashed #c9c4b8;background:linear-gradient(172deg,var(--cat,#e8e4da) 0%,var(--cat-end,#d9d3c6) 100%);color:var(--cat-on,#0b1220);padding:5mm 4mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2mm;text-align:center;position:relative}
+.tk-stub::before,.tk-stub::after{content:"";position:absolute;left:-3.5mm;width:7mm;height:7mm;border-radius:50%;background:#eef0f4;z-index:2}
+.tk-stub::before{top:-3.5mm}.tk-stub::after{bottom:-3.5mm}
+.tk-qr{width:52mm;height:52mm;background:#fff;border-radius:3mm;padding:.8mm}
+.tk-qr svg{width:100%;height:100%;display:block}
+.tk-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:10pt;letter-spacing:.08em;color:var(--cat-on,#0b1220)}
+.tk-scan{font-size:8pt;color:var(--cat-on,#64748b);opacity:.82}
+.tk-admit{margin-top:.5mm;max-width:100%;background:var(--cat-on,#fff);color:var(--cat,var(--dark));font-weight:900;font-size:10.5pt;letter-spacing:.16em;text-transform:uppercase;padding:1.7mm 6mm;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk,.tk *{box-sizing:border-box}
+.tk .tk-main{grid-column:1;grid-row:1}
+.tk .tk-stub{grid-column:2;grid-row:1}
+.tk-top h1{font-family:inherit}
+.tk-m{display:none}
+.tk-tap{display:none}
+.tk-qr{position:relative}
+.tk-flag{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-weight:900;font-size:11pt;letter-spacing:.14em;text-transform:uppercase;color:#0b1220;background:rgba(255,255,255,.82);border-radius:3mm;padding:3mm}
+.tk.is-used .tk-qr svg,.tk.is-void .tk-qr svg{opacity:.14}
+.tk.is-void{filter:grayscale(1);opacity:.75}
+.tk-wallet{margin:-8px 0 0}
+.qr-zoom{position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;cursor:pointer;font-family:"Inter Ticket",Inter,system-ui,sans-serif;color:#0b1220;text-align:center}
+.qr-zoom svg{width:min(92vw,78vh);height:min(92vw,78vh);display:block}
+.qr-zoom b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;letter-spacing:.1em}
+.qr-zoom span{font-size:14px;color:#475569}
+/* Phone: the QR comes first, big, in the category colour. Everything else follows below it. */
+@media screen and (max-width:640px){
+  .tk{grid-template-columns:1fr;border-radius:18px;min-height:0}
+  .tk .tk-main,.tk .tk-stub{grid-column:1}
+  .tk .tk-stub{grid-row:1}
+  .tk .tk-main{grid-row:2}
+  .tk-stub{border-left:0;border-bottom:.35mm dashed rgba(0,0,0,.28);padding:20px 18px 22px;gap:12px}
+  .tk-stub::before,.tk-stub::after{display:none}
+  .tk-m{display:block;width:100%}
+  .tk-m-title{display:block;font-size:17px;line-height:1.2;font-weight:900;letter-spacing:-.01em;color:var(--cat-on,#0b1220)}
+  .tk-m-when{display:block;margin-top:4px;font-size:13px;font-weight:600;color:var(--cat-on,#0b1220);opacity:.85}
+  .tk-qr{width:min(100%,340px);height:auto;aspect-ratio:1;padding:10px;border-radius:16px;cursor:zoom-in}
+  .tk-code{font-size:16px;letter-spacing:.1em}
+  .tk-scan{font-size:13px}
+  .tk-tap{display:block;font-size:12px;color:var(--cat-on,#64748b);opacity:.78}
+  .tk-admit{font-size:14px;padding:8px 22px}
+  .tk-flag{font-size:15px}
+  .tk-body{padding:18px 18px 16px 22px;gap:16px}
+  .tk-body::after{display:none}
+  .tk-band{padding:16px 18px 16px 22px;min-height:0}
+  .tk-top{flex-direction:column;gap:10px}
+  .tk-top h1{font-size:22px}
+  .tk-cat{font-size:12px;padding:5px 12px}
+  .tk-grid{grid-template-columns:1fr 1fr;gap:16px 14px}
+  .tk-grid .tk-when,.tk-grid .tk-venue{grid-column:1 / -1}
+  .tk-k{font-size:10px}
+  .tk-block strong{font-size:16px}.tk-when strong{font-size:18px}
+  .tk-block span:not(.tk-k){font-size:13.5px}
+  .tk-foot{font-size:11.5px;padding-top:12px}
+  .tk-main>.tk-wm{width:260px;height:260px;right:-30px;bottom:-20px}
+  .tk-kind{font-size:10.5px;padding:4px 11px}
+  .tk-logo{max-height:30px}
+}

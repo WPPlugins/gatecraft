@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 12 78 78" role="img" aria-labelledby="t">
+  <title id="t">Gatecraft</title>
+  <circle cx="24" cy="16" r="3.4" fill="#FFFFFF"/>
+  <circle cx="34" cy="16" r="3.8" fill="#FFFFFF" fill-opacity="0.42"/>
+  <circle cx="44" cy="16" r="3.8" fill="#FFFFFF"/>
+  <circle cx="54" cy="16" r="3.4" fill="#FFFFFF"/>
+  <circle cx="64" cy="16" r="3.8" fill="#FFFFFF"/>
+  <circle cx="74" cy="16" r="3.4" fill="#D40000"/>
+  <circle cx="14" cy="26" r="3.8" fill="#FFFFFF"/>
+  <circle cx="24" cy="26" r="3.4" fill="#FFFFFF"/>
+  <circle cx="34" cy="26" r="3.8" fill="#FFFFFF"/>
+  <circle cx="44" cy="26" r="3.4" fill="#FFFFFF"/>
+  <circle cx="54" cy="26" r="3.8" fill="#FFFFFF"/>
+  <circle cx="64" cy="26" r="3.4" fill="#FFFFFF" fill-opacity="0.42"/>
+  <circle cx="74" cy="26" r="3.8" fill="#FFFFFF"/>
+  <circle cx="84" cy="26" r="3.4" fill="#FFFFFF"/>
+  <circle cx="14" cy="36" r="3.4" fill="#FFFFFF"/>
+  <circle cx="24" cy="36" r="3.8" fill="#D40000"/>
+  <circle cx="34" cy="36" r="3.4" fill="#FFFFFF"/>
+  <circle cx="44" cy="36" r="3.8" fill="#FFFFFF" fill-opacity="0.42"/>
+  <circle cx="54" cy="36" r="3.8" fill="#FFFFFF"/>
+  <circle cx="64" cy="36" r="3.4" fill="#FFFFFF"/>
+  <circle cx="74" cy="36" r="3.8" fill="#FFFFFF"/>
+  <circle cx="84" cy="36" r="3.4" fill="#FFFFFF"/>
+  <circle cx="14" cy="46" r="3.4" fill="#FFFFFF" fill-opacity="0.42"/>
+  <circle cx="24" cy="46" r="3.8" fill="#FFFFFF"/>
+  <circle cx="34" cy="46" r="3.4" fill="#FFFFFF"/>
+  <circle cx="64" cy="46" r="3.8" fill="#FFFFFF"/>
+  <circle cx="74" cy="46" r="3.4" fill="#FFFFFF"/>
+  <circle cx="84" cy="46" r="3.8" fill="#FFFFFF"/>
+  <circle cx="14" cy="56" r="3.8" fill="#FFFFFF"/>
+  <circle cx="24" cy="56" r="3.4" fill="#FFFFFF"/>
+  <circle cx="34" cy="56" r="3.8" fill="#FFFFFF"/>
+  <circle cx="64" cy="56" r="3.4" fill="#FFFFFF"/>
+  <circle cx="74" cy="56" r="3.8" fill="#FFFFFF" fill-opacity="0.42"/>
+  <circle cx="84" cy="56" r="3.4" fill="#FFFFFF"/>
+  <circle cx="14" cy="66" r="3.4" fill="#FFFFFF"/>
+  <circle cx="24" cy="66" r="3.8" fill="#FFFFFF"/>
+  <circle cx="34" cy="66" r="3.4" fill="#FFFFFF" fill-opacity="0.42"/>
+  <circle cx="64" cy="66" r="3.8" fill="#FFFFFF"/>
+  <circle cx="74" cy="66" r="3.4" fill="#FFFFFF"/>
+  <circle cx="84" cy="66" r="3.8" fill="#D40000"/>
+  <circle cx="14" cy="76" r="3.8" fill="#FFFFFF"/>
+  <circle cx="24" cy="76" r="3.4" fill="#FFFFFF" fill-opacity="0.42"/>
+  <circle cx="34" cy="76" r="3.4" fill="#FFFFFF"/>
+  <circle cx="64" cy="76" r="3.4" fill="#FFFFFF"/>
+  <circle cx="74" cy="76" r="3.8" fill="#FFFFFF"/>
+  <circle cx="84" cy="76" r="3.4" fill="#FFFFFF"/>
+  <circle cx="14" cy="86" r="3.4" fill="#FFFFFF"/>
+  <circle cx="24" cy="86" r="3.8" fill="#FFFFFF"/>
+  <circle cx="34" cy="86" r="3.4" fill="#FFFFFF"/>
+  <circle cx="64" cy="86" r="3.8" fill="#D40000"/>
+  <circle cx="74" cy="86" r="3.4" fill="#FFFFFF"/>
+  <circle cx="84" cy="86" r="3.8" fill="#FFFFFF" fill-opacity="0.42"/>
+  <circle cx="49" cy="74" r="6.5" fill="#D40000"/>
+</svg>

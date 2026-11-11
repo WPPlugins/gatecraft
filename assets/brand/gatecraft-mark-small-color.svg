@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="7.5 7.5 85 85" role="img" aria-labelledby="t">
+  <title id="t">Gatecraft</title>
+  <circle cx="32" cy="14" r="6.5" fill="#1F4B5E"/>
+  <circle cx="50" cy="14" r="6.5" fill="#0B0B0C"/>
+  <circle cx="68" cy="14" r="6.5" fill="#0B0B0C"/>
+  <circle cx="14" cy="32" r="6.5" fill="#0B0B0C"/>
+  <circle cx="32" cy="32" r="6.5" fill="#0B0B0C"/>
+  <circle cx="50" cy="32" r="6.5" fill="#0B0B0C"/>
+  <circle cx="68" cy="32" r="6.5" fill="#0B0B0C"/>
+  <circle cx="86" cy="32" r="6.5" fill="#0B0B0C"/>
+  <circle cx="14" cy="50" r="6.5" fill="#1F4B5E"/>
+  <circle cx="32" cy="50" r="6.5" fill="#0B0B0C"/>
+  <circle cx="68" cy="50" r="6.5" fill="#0B0B0C"/>
+  <circle cx="86" cy="50" r="6.5" fill="#0B0B0C"/>
+  <circle cx="14" cy="68" r="6.5" fill="#0B0B0C"/>
+  <circle cx="32" cy="68" r="6.5" fill="#0B0B0C"/>
+  <circle cx="68" cy="68" r="6.5" fill="#1F4B5E"/>
+  <circle cx="86" cy="68" r="6.5" fill="#0B0B0C"/>
+  <circle cx="14" cy="86" r="6.5" fill="#0B0B0C"/>
+  <circle cx="32" cy="86" r="6.5" fill="#0B0B0C"/>
+  <circle cx="68" cy="86" r="6.5" fill="#0B0B0C"/>
+  <circle cx="86" cy="86" r="6.5" fill="#0B0B0C"/>
+  <circle cx="50" cy="78" r="9" fill="#D40000"/>
+</svg>
