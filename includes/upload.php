@@ -118,6 +118,19 @@ function gatecraft_fs(): \WP_Filesystem_Base
     return $fs = new \WP_Filesystem_Direct(null);
 }
 
+/**
+ * File permissions for files the plugin writes. WordPress defines FS_CHMOD_FILE only once its filesystem API has been
+ * started, which has not happened during plugin activation or on most front-end requests, so fall back to the same
+ * value WordPress would use.
+ */
+function gatecraft_file_mode(): int
+{
+    if (defined('FS_CHMOD_FILE')) return (int)FS_CHMOD_FILE;
+    $index = ABSPATH . 'index.php';
+    $perms = file_exists($index) ? fileperms($index) : false;
+    return $perms ? (($perms & 0777) | 0644) : 0644;
+}
+
 /** Upload folder inside wp-content/uploads, created with rules that stop anything in it from executing. */
 function gatecraft_uploads(): array
 {
@@ -125,10 +138,13 @@ function gatecraft_uploads(): array
     if ($r) return $r;
     $u = wp_upload_dir(null, false);
     $dir = $u['basedir'] . '/gatecraft';
-    if (!is_dir($dir)) {
-        wp_mkdir_p($dir);
-        gatecraft_fs()->put_contents($dir . '/index.php', "<?php // Silence is golden.\n", FS_CHMOD_FILE);
-        gatecraft_fs()->put_contents($dir . '/.htaccess', "Options -Indexes -ExecCGI\n<FilesMatch \"\\.(?i:php|phtml|phar|pl|py|cgi|sh|html?|svg)$\">\n  Require all denied\n</FilesMatch>\n<IfModule mod_php.c>\n  php_flag engine off\n</IfModule>\n", FS_CHMOD_FILE);
+    if (!is_dir($dir)) wp_mkdir_p($dir);
+    // Written whenever missing, so a folder created without them (by an earlier version) is completed too.
+    if (is_dir($dir) && !file_exists($dir . '/index.php')) {
+        gatecraft_fs()->put_contents($dir . '/index.php', "<?php // Silence is golden.\n", gatecraft_file_mode());
+    }
+    if (is_dir($dir) && !file_exists($dir . '/.htaccess')) {
+        gatecraft_fs()->put_contents($dir . '/.htaccess', "Options -Indexes -ExecCGI\n<FilesMatch \"\\.(?i:php|phtml|phar|pl|py|cgi|sh|html?|svg)$\">\n  Require all denied\n</FilesMatch>\n<IfModule mod_php.c>\n  php_flag engine off\n</IfModule>\n", gatecraft_file_mode());
     }
     return $r = ['dir' => $dir, 'url' => set_url_scheme($u['baseurl'] . '/gatecraft')];
 }

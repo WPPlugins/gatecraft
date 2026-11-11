@@ -25,7 +25,7 @@ function copy_upload(?string $name): ?string
     $path = $name ? upload_path($name) : null;
     if (!$path) return null;
     $new = bin2hex(random_bytes(16)) . '.' . pathinfo($path, PATHINFO_EXTENSION);
-    return gatecraft_fs()->copy($path, gatecraft_uploads()['dir'] . '/' . $new, false, FS_CHMOD_FILE) ? $new : null;
+    return gatecraft_fs()->copy($path, gatecraft_uploads()['dir'] . '/' . $new, false, gatecraft_file_mode()) ? $new : null;
 }
 
 /**

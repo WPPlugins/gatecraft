@@ -359,6 +359,8 @@ function gatecraft_column_exists(string $table, string $column): bool
 /** Changes to existing installs, one step per database version. Each step is safe to run twice. */
 function gatecraft_migrate(int $from): void
 {
+    // Version 18 has no table changes. Raising the number makes existing sites run gatecraft_install() once after the
+    // update, which completes the upload folder (gatecraft_uploads()).
     if ($from < 2) {
         // Offline payment methods per event, and one price per ticket category.
         if (!gatecraft_column_exists('events', 'payment_methods')) q('ALTER TABLE {events} ADD COLUMN payment_methods VARCHAR(500) NULL AFTER terms');

@@ -4,7 +4,7 @@ Tags: tickets, event tickets, events, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2026.1.3.7
+Stable tag: 2026.1.3.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,7 +32,7 @@ Gatecraft turns a WordPress site into a box office for the events you run. Ticke
 * Duplicate an event to a new date, or cancel an event in one step with an optional email to the buyers.
 * The living gate on event pages: a gate of dots that fills in as tickets sell. Status wording such as Sold out and Few left, and link previews with the event image.
 * Consent to hear from you collected at checkout, and an Audience list to view who agreed, with the wording and date.
-* Ticket pages and emails in English. Japanese comes with Gatecraft Pro.
+* Ticket pages, emails, tickets and the admin in English and Japanese, with a language switcher for visitors, buyers and staff.
 * Door scanner that runs in a phone's browser, with duplicate and wrong-event detection.
 * A dashboard with revenue, upcoming events and a daily sales chart, sales reports, and CSV exports of bookings and attendees.
 * Staff roles for managers and door staff, two-step sign-in for staff with a trusted browser option, login lockout and an audit log. Uploaded images are re-encoded and strict security headers are sent.
@@ -40,7 +40,7 @@ Gatecraft turns a WordPress site into a box office for the events you run. Ticke
 
 = Gatecraft Pro =
 
-An optional paid add-on for organisers who need more. It adds Japanese pages and emails with a language switcher, Sign in with Google, Audience tools (filters, saved lists, tags, export), emails to your audience, the visual page designer, invoices (including Japanese qualified invoices), high-demand protection against ticket bots, imports from other ticketing platforms, approval before payment, automatic and group discounts, checkout questions, event reminders, waiting lists, repeating events, wallet passes, Google Sheets sync, Excel exports and extra reports. Everything listed above stays free and works without it.
+An optional paid add-on for organisers who need more. It adds Sign in with Google, Audience tools (filters, saved lists, tags, export), emails to your audience, the visual page designer, invoices (including Japanese qualified invoices), high-demand protection against ticket bots, imports from other ticketing platforms, approval before payment, automatic and group discounts, checkout questions, event reminders, waiting lists, repeating events, wallet passes, Google Sheets sync, Excel exports and extra reports. Everything listed above stays free and works without it.
 
 == Installation ==
 
@@ -127,6 +127,13 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log.
 
 == Changelog ==
+
+= 2026.1.3.9 =
+* Fixed: On a new site, the plugin could stop with an error the first time it was activated.
+
+= 2026.1.3.8 =
+* New: Japanese is included. Turn it on in Tickets > Settings > Regional for ticket pages, emails, tickets and the admin.
+* New: The language switcher is included. Visitors switch language in the page header, signed-in buyers on their account page, and staff in the admin.
 
 = 2026.1.3.7 =
 * Changed: The link in the "confirm your email" message opens a page with a Confirm button, so mail scanners that open links cannot confirm a booking.

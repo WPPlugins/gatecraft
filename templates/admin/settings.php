@@ -394,12 +394,9 @@ define('GATECRAFT_GOOGLE_SHEETS_KEY', '/path/outside/web/root/sheets-key.json');
     </div>
     <div class="divider-top stack-sm">
       <h3>Languages</h3>
-      <p class="small muted"><?php echo esc_html( feature('language_switcher') ? 'English is always on. With Japanese on, each person can choose their language: visitors with the switcher in the page header, signed-in people on their account page, and staff in the admin menu. Each event can also have its own default language.' : 'English is always on. Turn on Japanese and choose the default language for your ticket pages and emails. Each event can also have its own language. Gatecraft Pro adds a language switcher, so each person can choose theirs.' ); ?></p>
-      <?php if (language_installed('ja')): ?>
-      <?php echo wp_kses( $toggle('language_ja', 'Japanese (日本語)', 'Pages, emails, tickets and invoices in Japanese.'), allowed_html() ); ?>
-      <?php else: ?>
-      <p class="small muted">This plugin is in English. Japanese pages, emails and tickets come with Gatecraft Pro.</p>
-      <?php endif; ?>
+      <p class="small muted">English is always on. With Japanese on, each person can choose their language: visitors with the switcher in the page header, signed-in people on their account page, and staff in the admin menu. Each event can also have its own default language.</p>
+      <?php echo wp_kses( $toggle('language_ja', 'Japanese (日本語)', 'Ticket pages, emails, tickets and the admin in Japanese.'), allowed_html() ); ?>
+      <?php echo wp_kses( $toggle('language_switcher', 'Show the language switcher to visitors', 'Off: visitors see the default language of the site or the event, and signed-in people still choose on their account page.'), allowed_html() ); ?>
       <?php slot('settings_languages', ['toggle' => $toggle]); ?>
       <div class="form-grid">
         <?php echo wp_kses( field('select', 'language_default', 'Default language', $gc_s('language_default'), ['options' => array_filter(GATECRAFT_LANGUAGES, fn($k) => language_installed($k), ARRAY_FILTER_USE_KEY), 'help' => 'For visitors who have not chosen one, and for emails to people without a preference.']), allowed_html() ); ?>

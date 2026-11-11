@@ -25,19 +25,27 @@ if (!defined('ABSPATH')) exit;
 
 const GATECRAFT_LANGUAGES = ['en' => 'English', 'ja' => '日本語'];
 
-add_filter('gatecraft_setting_defaults', fn(array $d) => $d + ['language_default' => 'en', 'language_ja' => '0']);
+add_filter('gatecraft_setting_defaults', fn(array $d) => $d + ['language_default' => 'en', 'language_ja' => '0', 'language_switcher' => '1']);
 add_filter('gatecraft_setting_rules', function (array $r, string $tab) {
     if ($tab !== 'regional') return $r;
-    return $r + ['language_default' => ['enum', array_keys(GATECRAFT_LANGUAGES)], 'language_ja' => ['bool']];
+    return $r + ['language_default' => ['enum', array_keys(GATECRAFT_LANGUAGES)], 'language_ja' => ['bool'], 'language_switcher' => ['bool']];
 }, 10, 2);
 
+/** The file with the phrases of a language that ships with the plugin, or '' when there is none. */
+function language_file(string $lang): string
+{
+    if (!preg_match('/^[a-z]{2}$/', $lang)) return '';
+    $f = GATECRAFT_DIR . 'languages/' . $lang . '.php';
+    return is_file($f) ? $f : '';
+}
+
 /**
- * True when the phrases for a language are installed. The free plugin ships in English only; an add-on (Gatecraft Pro)
- * supplies other languages through the gatecraft_dictionary filter.
+ * True when the phrases for a language are installed. English is built in and Japanese ships in languages/ja.php.
+ * Add-ons can supply more languages through the gatecraft_language_installed and gatecraft_dictionary filters.
  */
 function language_installed(string $lang): bool
 {
-    return $lang === 'en' || (bool)apply_filters('gatecraft_language_installed', false, $lang);
+    return $lang === 'en' || language_file($lang) !== '' || (bool)apply_filters('gatecraft_language_installed', false, $lang);
 }
 
 /** Languages people can choose on this site. English is always available. */
@@ -183,10 +191,38 @@ function user_language_key(): string
     return 'user_id';
 }
 
-/** The language menu for page headers, from an add-on (Gatecraft Pro). Empty on a one-language site. */
+/**
+ * The language menu: in the page header for visitors (when the switcher is on), and on the account page and in the
+ * admin for signed-in people ($force). Empty on a one-language site.
+ */
 function language_menu(bool $force = false): string
 {
-    return (string)apply_filters('gatecraft_language_menu', '', $force);
+    return (string)apply_filters('gatecraft_language_menu', language_menu_html($force), $force);
+}
+
+/** A link to the current page in another language. */
+function language_link_url(string $lang): string
+{
+    $q = get_all();
+    unset($q['lang'], $q['_gclang']);
+    $q['lang'] = $lang;
+    // Signed in: the link may also save the choice on the account, so it carries a nonce (checked in language_save_from_link()).
+    if (is_user_logged_in()) $q['_gclang'] = wp_create_nonce('gatecraft_lang');
+    return gatecraft_current_path() . '?' . http_build_query($q);
+}
+
+function language_menu_html(bool $force = false): string
+{
+    $langs = languages_enabled();
+    if (count($langs) < 2 || (!$force && !setting_on('language_switcher'))) return '';
+    $cur = current_language();
+    $out = '<nav class="lang-switch" aria-label="Language" translate="no">';
+    foreach ($langs as $k => $name) {
+        $label = '<span class="ls-long">' . e($name) . '</span><span class="ls-short" aria-hidden="true">' . e(strtoupper($k)) . '</span>';
+        $out .= $k === $cur ? '<span class="lang-on" lang="' . e($k) . '" aria-current="true" aria-label="' . e($name) . '">' . $label . '</span>'
+            : '<a href="' . e(language_link_url($k)) . '" lang="' . e($k) . '" hreflang="' . e($k) . '" rel="nofollow" aria-label="' . e($name) . '">' . $label . '</a>';
+    }
+    return $out . '</nav>';
 }
 
 /** Choices for a language select. $inherit adds an empty "use the default" option. */
@@ -229,7 +265,8 @@ function i18n_dictionary(string $lang): array
 {
     static $cache = [];
     if (isset($cache[$lang])) return $cache[$lang];
-    $d = $lang === 'en' ? [] : (array)apply_filters('gatecraft_dictionary', [], $lang);
+    $own = $lang === 'en' ? '' : language_file($lang);
+    $d = $lang === 'en' ? [] : (array)apply_filters('gatecraft_dictionary', $own !== '' ? (array)include $own : [], $lang);
     $d += ['phrases' => [], 'patterns' => []];
     // Phrases are matched with their spacing tidied, so a line break in a template does not stop a match.
     $phrases = [];

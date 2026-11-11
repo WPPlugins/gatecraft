@@ -204,7 +204,7 @@ function eventpack_save_image(array $pkg, ?string $key): ?string
     $tmp = tempnam(get_temp_dir(), 'gcimg');
     if ($tmp === false) return null;
     try {
-        if (!gatecraft_fs()->put_contents($tmp, $bytes, FS_CHMOD_FILE)) return null;
+        if (!gatecraft_fs()->put_contents($tmp, $bytes, gatecraft_file_mode())) return null;
         $info = wp_getimagesize($tmp);
         if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) return null;
         return save_image_path($tmp, 2400);

@@ -100,10 +100,9 @@ $matrix = [
         ['Door staff role that can only check guests in', 'チェックインのみ行える入口スタッフ権限', true]]],
     [$L('Branding and language', 'ブランディングと言語'), [
         ['Your logo, colour and button style; footer links to your channels', 'ロゴ、ブランドカラー、ボタンスタイル、チャンネルへのフッターリンク', true],
-        ['Ticket pages and emails in English', '英語のチケットページとメール', true],
-        ['Japanese ticket pages, emails and admin', '日本語のチケットページ、メール、管理画面', false],
+        ['Ticket pages, emails and admin in English and Japanese', '英語と日本語のチケットページ、メール、管理画面', true],
+        ['Language switcher for visitors, buyers and staff', '訪問者、購入者、スタッフ向けの言語切り替え', true],
         ['Visual page designer, with a design per event', 'ビジュアルページデザイナー（イベントごとのデザイン）', false],
-        ['Language switcher for visitors, buyers and staff', '訪問者、購入者、スタッフ向けの言語切り替え', false],
         ['Sign in with Google for buyers and staff', '購入者とスタッフの Google ログイン', false]]],
     [$L('Audience', 'オーディエンス'), [
         ['Consent collected at checkout, and a view-only list of who agreed', '購入時の同意取得と、同意者の閲覧専用リスト', true],
@@ -129,7 +128,7 @@ $tips = [
     ['mail', $L('Free does not mean open to bots', '無料でもボットは通さない'), $L('Free bookings are confirmed by email before any ticket is issued, so a script cannot quietly claim every place.', '無料予約は、チケット発行の前にメールで確認されます。スクリプトが全席をこっそり押さえることはできません。')],
     ['calendar', $L('Duplicate a whole event', 'イベントをまるごと複製'), $L('Running the same night again? Copy an event to a new date and change only what is different.', '同じイベントをもう一度開催しますか。新しい日付に複製して、変わる部分だけ直せます。')],
     ['shield', $L('Your data stays yours', 'データはお客様のもの'), $L('Orders and attendees live in your own WordPress database, and Gatecraft takes no share of your sales.', '注文と参加者は、お客様ご自身の WordPress データベースに保存されます。Gatecraft が売上の一部を受け取ることはありません。')],
-    ['star', $L('English and Japanese', '日本語と英語'), $L('With Gatecraft Pro, ticket pages and emails can be shown in either language, and this admin follows your own language setting.', 'Gatecraft Pro では、チケットページとメールをどちらの言語でも表示できます。管理画面はお客様ご自身の言語設定に従います。')],
+    ['star', $L('English and Japanese', '日本語と英語'), $L('Turn on Japanese in Settings, Regional. Visitors switch language in the page header, and this admin follows your own language setting.', '設定の「地域」で日本語を有効にできます。訪問者はページ上部で言語を切り替えられ、管理画面はお客様ご自身の言語設定に従います。')],
 ];
 
 $support = array_filter([
