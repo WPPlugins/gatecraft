@@ -179,12 +179,21 @@ function db_insert_id(): int
     return (int)$wpdb->insert_id;
 }
 
+/** True on the SQLite database used by WordPress Playground (the SQLite Database Integration). */
+function db_is_sqlite(): bool
+{
+    global $wpdb;
+    return (defined('DB_ENGINE') && DB_ENGINE === 'sqlite') || (class_exists('WP_SQLite_DB') && $wpdb instanceof \WP_SQLite_DB);
+}
+
 /** Run $fn in a transaction (nested calls join the outer one). */
 function tx(callable $fn)
 {
     static $depth = 0;
     if ($depth > 0) return $fn();
-    q('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    // MySQL and MariaDB: READ COMMITTED with row locks. SQLite (WordPress Playground) locks the whole database during a
+    // write transaction, so it needs no isolation level and does not accept this statement.
+    if (!db_is_sqlite()) q('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     q('START TRANSACTION');
     $depth++;
     try {

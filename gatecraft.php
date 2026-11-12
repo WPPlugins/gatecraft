@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Gatecraft
  * Description:       Sell tickets for your own events: priced categories, card and offline payments, QR tickets by email, and a phone camera door scanner.
- * Version:           2026.1.3.10
+ * Version:           2026.1.3.11
  * Requires at least: 6.7
  * Requires PHP:      8.1
  * Author:            Gatecraft
@@ -25,7 +25,7 @@ if (defined('GATECRAFT_VERSION')) {
     return;
 }
 
-define('GATECRAFT_VERSION', '2026.1.3.10');
+define('GATECRAFT_VERSION', '2026.1.3.11');
 define('GATECRAFT_DB_VERSION', 18);
 define('GATECRAFT_FILE', __FILE__);
 define('GATECRAFT_DIR', plugin_dir_path(__FILE__));
@@ -37,7 +37,9 @@ function gatecraft_requirements(): array
 {
     $missing = [];
     if (PHP_VERSION_ID < 80100) $missing[] = 'PHP 8.1 or newer (this server runs ' . PHP_VERSION . ')';
-    foreach (['sodium', 'gd', 'mbstring', 'openssl'] as $ext) if (!extension_loaded($ext)) $missing[] = "PHP extension: $ext";
+    // Sodium may come from the PHP extension or from the copy WordPress ships (sodium_compat); either works.
+    if (!function_exists('sodium_crypto_secretbox')) $missing[] = 'PHP extension: sodium';
+    foreach (['gd', 'mbstring', 'openssl'] as $ext) if (!extension_loaded($ext)) $missing[] = "PHP extension: $ext";
     return $missing;
 }
 }
