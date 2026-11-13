@@ -256,6 +256,7 @@ function eventpack_import(array $pkg, bool $withBookings, ?int $userId = null): 
         $e = eventpack_row($pkg['event']);
         if (isset($e['description'])) $e['description'] = rich_clean((string)$e['description']);
         $e['slug'] = eventpack_unique_slug((string)($e['slug'] ?? $e['title']));
+        if (($e['visibility'] ?? 'public') === 'unlisted') $e['slug'] = event_private_slug(event_slug_base($e['slug']));
         if ($e['slug'] !== ($pkg['event']['slug'] ?? '')) $notes[] = 'The page address was already in use, so this event is at "' . $e['slug'] . '".';
         $e['status'] = 'draft'; $e['venue_id'] = $venueId; $e['cover_image'] = eventpack_save_image($pkg, $e['cover_image'] ?? null);
         $e['created_by'] = $userId; $e['created_at'] = $e['updated_at'] = now();

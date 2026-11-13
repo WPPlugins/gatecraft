@@ -44,6 +44,8 @@ function event_clone(int $srcId, array $o): array
     foreach (['id', 'reminder_sent_at', 'capacity_alerted_at'] as $k) unset($row[$k]);
     $row['title'] = mb_substr((string)($o['title'] ?? $src['title']), 0, 190);
     $row['slug'] = eventpack_unique_slug((string)($o['slug'] ?? $src['slug']));
+    // A copy of an unlisted event gets its own private address part, never the original's.
+    if (($row['visibility'] ?? 'public') === 'unlisted') $row['slug'] = event_private_slug(event_slug_base(event_slug_base($row['slug'])));
     $row['status'] = in_array($o['status'] ?? 'draft', ['draft', 'published'], true) ? ($o['status'] ?? 'draft') : 'draft';
     $row['starts_at'] = ldate('Y-m-d H:i:s', lstrtotime((string)$o['starts_at']));
     $row['ends_at'] = $shift($src['ends_at']);

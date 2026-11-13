@@ -37,7 +37,7 @@ $cover = upload_url($ev['cover_image']);
   <div class="side stack ef-side">
     <div class="card stack">
       <?php echo wp_kses( field('select', 'status', 'Status', $ev['status'], ['options' => ['draft' => 'Draft (hidden)', 'published' => 'Published', 'archived' => 'Archived'] + ($ev['status'] === 'cancelled' ? ['cancelled' => 'Cancelled'] : [])]), allowed_html() ); ?>
-      <?php echo wp_kses( field('select', 'visibility', 'Visibility', $ev['visibility'], ['options' => ['public' => 'Public, listed on the home page', 'unlisted' => 'Unlisted, link only']]), allowed_html() ); ?>
+      <?php echo wp_kses( field('select', 'visibility', 'Visibility', $ev['visibility'], ['options' => ['public' => 'Public, listed on the home page', 'unlisted' => 'Unlisted, link only'], 'help' => 'Unlisted events get a private code at the end of their address, so only people with the link can find them. Share the address shown after you save.']), allowed_html() ); ?>
       <?php slot('event_form_visibility', ['ev' => $ev]); ?>
     </div>
     <?php

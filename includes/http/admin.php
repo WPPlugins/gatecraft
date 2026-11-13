@@ -226,7 +226,9 @@ function a_event_save(): void
 
     $title = str_in('title', 190, true, 'Title');
     $slug = slugify(str_in('slug', 120) ?: $title);
-    if (qv('SELECT 1 FROM {events} WHERE slug = ? AND id <> ?', [$slug, $id])) $slug = substr($slug, 0, 110) . '-' . strtolower(random_code(4));
+    // An unlisted event's address gets a private part, so it cannot be guessed from the title.
+    if (post('visibility') === 'unlisted') $slug = event_private_slug($slug);
+    if (qv('SELECT 1 FROM {events} WHERE slug = ? AND id <> ?', [$slug, $id])) $slug = post('visibility') === 'unlisted' ? event_private_slug(event_slug_base($slug)) : substr($slug, 0, 110) . '-' . strtolower(random_code(4));
     $start = dt_in(post('starts_at'));
     if (!$start) fail('Start date and time are required.');
     $end = dt_in(post('ends_at'));

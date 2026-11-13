@@ -161,7 +161,8 @@ function send_security_headers(): void
     header('Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
     header('Cross-Origin-Opener-Policy: same-origin');
     header('Cross-Origin-Resource-Policy: same-origin');
-    if (is_https()) header('Strict-Transport-Security: max-age=63072000; includeSubDomains');
+    // This site only: a plugin must not set the HTTPS rule for the owner's other subdomains.
+    if (is_https()) header('Strict-Transport-Security: max-age=31536000');
     header_remove('X-Powered-By');
 }
 

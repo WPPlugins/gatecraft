@@ -2675,6 +2675,7 @@ return [
         'Unknown signing key' => '不明な署名キーです',
         'Unlimited' => '無制限',
         'Unlisted, link only' => '非公開（リンクを知っている人のみ）',
+        'Unlisted events get a private code at the end of their address, so only people with the link can find them. Share the address shown after you save.' => '非公開のイベントでは、アドレスの末尾に推測できないコードが付き、リンクを知っている人だけが開けます。保存後に表示されるアドレスを共有してください。',
         'Unmatched card payment for booking' => '予約と一致しないクレジットカード支払い：',
         'Unread' => '未読',
         'Unsubscribe' => '配信停止',

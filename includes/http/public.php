@@ -124,6 +124,13 @@ function h_event(string $slug): void
 {
     $data = event_page_data($slug) ?? abort(404, 'This event could not be found.');
     language_context($data['ev']['language'] ?? null, true);
+    if (($data['ev']['visibility'] ?? 'public') === 'unlisted') {
+        // Unlisted: keep the page out of search engines, and do not pass its private address on to other sites.
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Referrer-Policy: no-referrer');
+        add_filter('wp_robots', fn(array $r) => ['noindex' => true, 'nofollow' => true] + $r);
+        $data['noindex'] = true;
+    }
     render('public/event', $data);
 }
 

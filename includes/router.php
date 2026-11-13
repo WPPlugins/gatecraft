@@ -47,7 +47,10 @@ function dispatch(array $routes, string $path): void
         if ($method === 'POST' && !in_array($pattern, ['/webhooks/stripe', '/unsubscribe/one-click'], true)) csrf_verify();
         // 2. Routes limited to staff check the capability with current_user_can() (require_perm()).
         if ($perm !== null) require_perm($perm);
-        $args = array_map(fn($v) => ctype_digit($v) ? (int)$v : $v, array_slice($mm, 1));
+        // Only {id} parts become numbers. A slug or token can be all digits ("2027") and must stay text.
+        preg_match_all('/\{([a-z]+)\}/', $pattern, $names);
+        $args = [];
+        foreach (array_slice($mm, 1) as $i => $v) $args[] = ($names[1][$i] ?? '') === 'id' ? (int)$v : $v;
         try {
             $fn = str_contains($handler, '\\') ? $handler : __NAMESPACE__ . '\\' . $handler;
             $fn(...$args);
