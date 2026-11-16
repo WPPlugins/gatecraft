@@ -510,6 +510,21 @@ function set_back(string $path): void
     $GLOBALS['gatecraft_back'] = $path;
 }
 
+/**
+ * A checkout message from an embedded event returns the buyer to the page that showed it (any page on this site),
+ * not to our own event page. Only a same-site path is accepted, and wp_safe_redirect() keeps the host.
+ */
+function set_back_site(string $path): void
+{
+    $path = safe_next($path, '');
+    if ($path !== '') $GLOBALS['gatecraft_back_site'] = $path;
+}
+
+function back_site_url(): string
+{
+    return isset($GLOBALS['gatecraft_back_site']) ? home_url((string)$GLOBALS['gatecraft_back_site']) : '';
+}
+
 function back_target(): string
 {
     return isset($GLOBALS['gatecraft_back']) ? (string)$GLOBALS['gatecraft_back'] : post_path('_back');

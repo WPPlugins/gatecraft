@@ -88,6 +88,7 @@ $soon = $ev['status'] === 'cancelled' || $ts < time() || ($design['show_countdow
         <?php echo wp_kses( csrf_field(), allowed_html() ); ?>
         <input type="hidden" name="event_id" value="<?php echo (int)$ev['id']; ?>">
         <input type="hidden" name="event_slug" value="<?php echo esc_attr( $ev['slug'] ); ?>">
+        <?php if (!empty($embed_path)): ?><input type="hidden" name="_embed" value="<?php echo esc_attr( $embed_path ); ?>"><?php endif; ?>
         <?php echo wp_kses( spam_field(), allowed_html() ); ?>
         <?php
         // Category colours go through inline_css(): the strict content policy blocks inline style attributes.

@@ -253,7 +253,7 @@ function footer_links(): array
 /** The icon of a footer link: the channel's own mark, or a general one. The marks are single-colour and take the text colour. */
 function footer_icon(string $kind): string
 {
-    $brand = fn(string $p) => '<svg class="icon foot-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">' . $p . '</svg>';
+    $brand = fn(string $p) => '<svg class="icon foot-ic" width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">' . $p . '</svg>';
     $line = fn(string $p) => '<svg class="icon foot-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $p . '</svg>';
     return match ($kind) {
         'instagram' => $line('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="0.6" fill="currentColor"/>'),

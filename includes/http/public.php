@@ -183,6 +183,7 @@ function h_checkout(): void
         redirect(url('/login', ['next' => $back]));
     }
     set_back($back);
+    if (($embed = str_in('_embed', 300)) !== '') set_back_site($embed);
     spam_check();
     do_action('gatecraft_checkout_verify', $evRow); // add-ons may add checks, such as a person check
     $consent = setting('contact_consent');

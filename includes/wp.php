@@ -199,8 +199,27 @@ function gatecraft_shortcode_event($atts): string
     $data = event_page_data($slug);
     if (!$data) return current_user_can('edit_posts') ? '<p><strong>Gatecraft:</strong> no published event has the address "' . esc_html($slug) . '".</p>' : '';
     unset($data['title']);
-    return '<div class="gatecraft gatecraft-embed gatecraft-event' . esc_attr(ui_class()) . ' shape-' . esc_attr(setting('button_shape')) . '">' . gatecraft_map_html(render_partial('public/event', $data)) . '</div>';
+    // The page this event is shown on (for example an Elementor page), so a checkout message brings the buyer back here.
+    $data['embed_path'] = (string)(wp_parse_url((string)get_permalink(), PHP_URL_PATH) ?? '');
+    // The same data attributes as the full ticket page (layout_public.php): the live price check needs the form tokens,
+    // and data-old refills the form after a checkout message.
+    return '<div class="gatecraft gatecraft-embed gatecraft-event' . esc_attr(ui_class()) . ' shape-' . esc_attr(setting('button_shape')) . '" data-csrf="' . esc_attr(csrf_token()) . '" data-nonce="' . esc_attr(wp_create_nonce('gatecraft')) . '" data-old="' . esc_attr(old_input_json()) . '">' . gatecraft_map_html(render_partial('public/event', $data)) . '</div>';
 }
+
+/**
+ * Pages that carry any Gatecraft shortcode (in the content or in Elementor's data) load our styles in the page head,
+ * so the block does not flash unstyled. Elementor's editor preview renders widgets after the page has loaded, so there
+ * the styles and script are always loaded.
+ */
+add_action('wp_enqueue_scripts', function () {
+    if (isset($_GET['elementor-preview'])) { gatecraft_enqueue_front(); return; } // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides whether to load our stylesheet
+    if (!is_singular()) return;
+    $post = get_queried_object();
+    if (!$post instanceof \WP_Post) return;
+    $content = (string)$post->post_content . (string)get_post_meta($post->ID, '_elementor_data', true);
+    if (str_contains($content, '[gatecraft_') || str_contains($content, '"widgetType":"gatecraft_')) gatecraft_enqueue_front();
+});
+add_action('elementor/preview/enqueue_styles', __NAMESPACE__ . '\\gatecraft_enqueue_front');
 
 /** Start the booking session before output on pages that carry [gatecraft_event], and keep them out of page caches. */
 add_action('template_redirect', function () {

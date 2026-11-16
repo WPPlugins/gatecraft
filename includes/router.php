@@ -58,6 +58,7 @@ function dispatch(array $routes, string $path): void
             if (str_starts_with(server('HTTP_ACCEPT'), 'application/json')) json_out(['ok' => false, 'error' => error_text($ex)], 422);
             flash('error', $ex->getMessage());
             gatecraft_remember_input($path);
+            if (($site = back_site_url()) !== '') { gatecraft_session_save(); nocache_headers(); wp_safe_redirect($site, 303); exit; }
             $back = safe_next(back_target() ?: (wp_parse_url(server('HTTP_REFERER'), PHP_URL_PATH) . (($qs = wp_parse_url(server('HTTP_REFERER'), PHP_URL_QUERY)) ? '?' . $qs : '')), '/');
             redirect($back);
         }

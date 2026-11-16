@@ -4,7 +4,7 @@ Tags: tickets, event tickets, events, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2026.1.3.12
+Stable tag: 2026.1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,11 +73,13 @@ Use the shortcodes:
 
     [gatecraft_events limit="6" category="Music"]   Grid of upcoming public events. Add view="small", "medium", "wide", "full" or "list" to change the layout.
     [gatecraft_button event="event-address" label="Get tickets"]   Button to one event's ticket page.
-    [gatecraft_event slug="event-address"]   The whole event page with booking, inside any page. In Elementor, add a Shortcode widget and paste it there.
+    [gatecraft_event slug="event-address"]   The whole event page with booking, inside any page.
+
+With Elementor, drag the Gatecraft event, Gatecraft events or Gatecraft ticket button widget from the Gatecraft group in the Elementor panel and pick the event from a list. No shortcode to type.
 
 = Does it work with my theme? =
 
-Ticket pages are wrapped in your theme's header and footer. They are tested with block themes (Twenty Twenty-Five) and classic themes (Twenty Twenty-One). Styles are scoped so they do not change the rest of your site.
+Ticket pages are wrapped in your theme's header and footer. Each release is tested with the most used themes: Twenty Twenty-Five, Twenty Twenty-Four, Hello Elementor, Astra, Kadence, GeneratePress, OceanWP, Blocksy and Neve, on desktop and phone. Styles are scoped so they do not change the rest of your site.
 
 = What are the WP-CLI commands? =
 
@@ -127,6 +129,13 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log.
 
 == Changelog ==
+
+= 2026.1.4.0 =
+* New: Elementor widgets. Drag Gatecraft event, Gatecraft events or Gatecraft ticket button from the Gatecraft group in the Elementor panel, then choose the event from a list.
+* Fixed: In the Elementor editor, an event added with the [gatecraft_event] shortcode now shows with its proper styles.
+* Fixed: On pages that show an event with the [gatecraft_event] shortcode, the total now updates as tickets are chosen, and the form keeps what the buyer typed after a checkout message.
+* Improved: Pages with a Gatecraft shortcode load its styles in the page head, so the block never flashes unstyled.
+* Tested with Elementor 4.4 and with the most used themes: Twenty Twenty-Five, Twenty Twenty-Four, Hello Elementor, Astra, Kadence, GeneratePress, OceanWP, Blocksy and Neve.
 
 = 2026.1.3.12 =
 * Changed: Unlisted events get a private code at the end of their address, so only people with the link can find them. They are also kept out of search engines.
