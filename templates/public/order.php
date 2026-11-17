@@ -26,11 +26,11 @@ $count = count($tickets);
     <p><?php echo esc_html( fill_vars($banner[2], $vars) ); ?></p>
     <?php if ($o['decision_note'] && in_array($o['status'], ['pending_payment', 'rejected', 'cancelled', 'refunded'], true)): ?><p class="small">Note from the organiser: <?php echo esc_html( $o['decision_note'] ); ?></p><?php endif; ?>
     <?php if (awaiting_email_confirm($o)): ?>
-      <form class="row mt-8" method="post" action="/order/<?php echo esc_attr( $o['public_token'] ); ?>/confirm/resend"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn" type="submit">Send the email again</button></form>
+      <form class="row mt-8" method="post" action="<?php echo esc_attr( order_path($o['public_token'], '/confirm/resend') ); ?>"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn" type="submit">Send the email again</button></form>
     <?php elseif ($o['status'] === 'pending_payment' && $o['payment_method'] === 'stripe' && ($o['pay_option'] ?? '') === 'Konbini'): ?>
-      <form class="row mt-8" method="post" action="/order/<?php echo esc_attr( $o['public_token'] ); ?>/pay"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-primary btn-lg" type="submit">Show the payment slip</button></form>
+      <form class="row mt-8" method="post" action="<?php echo esc_attr( order_path($o['public_token'], '/pay') ); ?>"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-primary btn-lg" type="submit">Show the payment slip</button></form>
     <?php elseif ($o['status'] === 'pending_payment' && $o['payment_method'] === 'stripe'): ?>
-      <form class="row mt-8" method="post" action="/order/<?php echo esc_attr( $o['public_token'] ); ?>/pay"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-primary btn-lg" type="submit">Pay <?php echo esc_html( money((int)$o['total']) ); ?></button></form>
+      <form class="row mt-8" method="post" action="<?php echo esc_attr( order_path($o['public_token'], '/pay') ); ?>"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-primary btn-lg" type="submit">Pay <?php echo esc_html( money((int)$o['total']) ); ?></button></form>
     <?php elseif ($o['status'] === 'pending_payment'): ?>
       <?php
         $left = $o['expires_at'] ? max(0, lstrtotime($o['expires_at']) - lstrtotime(now())) : 0;
@@ -74,8 +74,8 @@ $count = count($tickets);
         <div class="row-between no-print">
           <h2><?php echo $count === 1 ? 'Your ticket' : 'Your tickets'; ?></h2>
           <div class="row">
-            <a class="btn" href="/order/<?php echo esc_attr( $o['public_token'] ); ?>/calendar.ics"><?php echo wp_kses( icon('calendar'), allowed_html() ); ?> Add to calendar</a>
-            <a class="btn btn-save" href="/order/<?php echo esc_attr( $o['public_token'] ); ?>/tickets?print=1" target="_blank" rel="noopener"><?php echo wp_kses( icon('download'), allowed_html() ); ?> Download tickets (PDF)</a>
+            <a class="btn" href="<?php echo esc_attr( order_path($o['public_token'], '/calendar.ics') ); ?>"><?php echo wp_kses( icon('calendar'), allowed_html() ); ?> Add to calendar</a>
+            <a class="btn btn-save" href="<?php echo esc_attr( order_path($o['public_token'], '/tickets?print=1') ); ?>" target="_blank" rel="noopener"><?php echo wp_kses( icon('download'), allowed_html() ); ?> Download tickets (PDF)</a>
           </div>
         </div>
         <?php $tev = event_with_venue((int)$o['event_id']); $tc = ticket_card_ctx($o, $tev, $tickets); ?>
@@ -104,7 +104,7 @@ $count = count($tickets);
         <?php if (order_tax_label($o) !== '' && (int)$o['tax_amount'] > 0): ?><div class="line small"><span><?php echo esc_html( order_tax_label($o) ); ?></span><span><?php echo esc_html( ($o['tax_mode'] === 'exclusive' ? '+' : '') . money((int)$o['tax_amount']) ); ?></span></div><?php endif; ?>
         <div class="line total"><span>Total</span><span><?php echo (int)$o['total'] > 0 ? esc_html(money((int)$o['total'])) : 'Free'; ?></span></div>
       </div>
-      <?php if (!empty($o['invoice_number']) && feature('invoices')): ?><a class="btn btn-block" href="/order/<?php echo esc_attr( $o['public_token'] ); ?>/invoice" target="_blank" rel="noopener"><?php echo wp_kses( icon('download'), allowed_html() ); ?> Invoice <?php echo esc_html( $o['invoice_number'] ); ?></a><?php endif; ?>
+      <?php if (!empty($o['invoice_number']) && feature('invoices')): ?><a class="btn btn-block" href="<?php echo esc_attr( order_path($o['public_token'], '/invoice') ); ?>" target="_blank" rel="noopener"><?php echo wp_kses( icon('download'), allowed_html() ); ?> Invoice <?php echo esc_html( $o['invoice_number'] ); ?></a><?php endif; ?>
       <p class="tiny muted">Keep this page private. Anyone with the link can open these tickets.<?php echo current_user() ? '' : ' Sign in with the same email to see them under My tickets.'; ?></p>
     </aside>
   </div>

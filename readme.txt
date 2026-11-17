@@ -4,7 +4,7 @@ Tags: tickets, event tickets, events, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2026.1.4.0
+Stable tag: 2026.1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -129,6 +129,9 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log.
 
 == Changelog ==
+
+= 2026.1.4.1 =
+* Security and reliability improvements.
 
 = 2026.1.4.0 =
 * New: Elementor widgets. Drag Gatecraft event, Gatecraft events or Gatecraft ticket button from the Gatecraft group in the Elementor panel, then choose the event from a list.

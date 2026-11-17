@@ -35,7 +35,7 @@ function dispatch(array $routes, string $path): void
     $method = server('REQUEST_METHOD') ?: 'GET';
     if ($method === 'HEAD') $method = 'GET';
     $path = '/' . trim($path, '/');
-    $GLOBALS['gatecraft_path'] = $path;
+    $GLOBALS['gatecraft_path'] = (string)($GLOBALS['gatecraft_order_view']['path'] ?? $path); // links on the page use the address the buyer sees
 
     $allowed = [];
     foreach ($routes as [$m, $pattern, $handler, $perm]) {

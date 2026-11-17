@@ -261,7 +261,7 @@ function spam_check(): void
     $sig = (string)array_pop($parts);
     $signed = implode('.', $parts);
     if (!$parts || count($parts) > 2 || !ctype_digit($parts[0]) || (isset($parts[1]) && !preg_match('/^[a-f0-9]{16}$/', $parts[1]))
-        || !hash_equals(hash_hmac('sha256', 'gc-form|' . $signed, app_key()), $sig)) $fail('missing or forged timestamp');
+        || !array_filter(app_keys(), fn($k) => hash_equals(hash_hmac('sha256', 'gc-form|' . $signed, $k), $sig))) $fail('missing or forged timestamp');
     $age = time() - (int)$parts[0];
     if ($age < 2) $fail('submitted too fast');
     if ($age > 86400 * 2) $fail('form too old');
@@ -273,10 +273,8 @@ function spam_check(): void
 /** 32-byte key for encrypting 2FA secrets: GATECRAFT_APP_KEY if set, otherwise derived from the site's secret salts. */
 function app_key(): string
 {
-    if (defined('GATECRAFT_APP_KEY')) {
-        $k = base64_decode((string)GATECRAFT_APP_KEY, true);
-        if ($k !== false && strlen($k) === SODIUM_CRYPTO_SECRETBOX_KEYBYTES) return $k;
-    }
+    $k = app_key_own();
+    if ($k !== null) return $k;
     $salt = (defined('AUTH_KEY') ? AUTH_KEY : '') . (defined('SECURE_AUTH_KEY') ? SECURE_AUTH_KEY : '') . (defined('NONCE_SALT') ? NONCE_SALT : '');
     return hash_hmac('sha256', 'gatecraft-totp-key-v1', $salt, true);
 }
@@ -287,19 +285,46 @@ function encrypt_secret(string $plain): string
     return $nonce . sodium_crypto_secretbox($plain, $nonce, app_key());
 }
 
-/** The key derived from the site salts, still tried for secrets saved before a dedicated GATECRAFT_APP_KEY was set. */
-function app_key_previous(): ?string
+/** GATECRAFT_APP_KEY as 32 raw bytes, or null when it is missing or not a valid key. */
+function app_key_own(): ?string
 {
-    if (!defined('GATECRAFT_APP_KEY') || !defined('AUTH_KEY')) return null;
+    if (!defined('GATECRAFT_APP_KEY')) return null;
+    $k = base64_decode((string)GATECRAFT_APP_KEY, true);
+    return $k !== false && strlen($k) === SODIUM_CRYPTO_SECRETBOX_KEYBYTES ? $k : null;
+}
+
+/** True when a salt is missing, short or still the wp-config-sample.php placeholder, so a key made from them can be guessed. */
+function salts_weak(): bool
+{
+    foreach (['AUTH_KEY', 'SECURE_AUTH_KEY', 'NONCE_SALT'] as $c) {
+        $v = defined($c) ? (string)constant($c) : '';
+        if (strlen($v) < 32 || stripos($v, 'put your unique phrase here') !== false) return true;
+    }
+    return false;
+}
+
+/** The key derived from the site salts, still tried for secrets saved before a dedicated GATECRAFT_APP_KEY was set. */
+function app_key_previous(bool $stored = false): ?string
+{
+    if (app_key_own() === null || !defined('AUTH_KEY')) return null;
+    // Guessable salts: only secrets this site saved itself may still open with it, never anything a visitor sends.
+    if (!$stored && salts_weak()) return null;
     $salt = AUTH_KEY . (defined('SECURE_AUTH_KEY') ? SECURE_AUTH_KEY : '') . (defined('NONCE_SALT') ? NONCE_SALT : '');
     return hash_hmac('sha256', 'gatecraft-totp-key-v1', $salt, true);
 }
 
-function decrypt_secret(?string $blob): ?string
+/** The current key first, then the salt-derived one it replaced. $stored: for secrets saved in the database, not for links or cookies. */
+function app_keys(bool $stored = false): array
+{
+    return array_values(array_filter([app_key(), app_key_previous($stored)]));
+}
+
+/** $stored false for data a visitor sends back (the order cookie): then guessable salts are never tried. */
+function decrypt_secret(?string $blob, bool $stored = true): ?string
 {
     if (!$blob || strlen($blob) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) return null;
     $nonce = substr($blob, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-    foreach (array_filter([app_key(), app_key_previous()]) as $key) {
+    foreach (app_keys($stored) as $key) {
         $plain = sodium_crypto_secretbox_open(substr($blob, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $nonce, $key);
         if ($plain !== false) return $plain;
     }

@@ -42,6 +42,7 @@ add_action('template_redirect', function () {
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('X-Frame-Options: SAMEORIGIN');
+    if (str_starts_with('/' . ltrim((string)$path, '/'), '/order/')) private_page();
     if (!str_starts_with((string)$path, '/webhooks/')) gatecraft_session_start();
     gatecraft_virtual_page();
 }, 0);
@@ -51,7 +52,7 @@ add_action('template_redirect', function () {
 add_action('template_redirect', function () {
     $path = get_query_var('gatecraft_path');
     if ($path === '' || $path === null) return;
-    dispatch((array)apply_filters('gatecraft_public_routes', public_routes()), (string)$path);
+    dispatch((array)apply_filters('gatecraft_public_routes', public_routes()), order_view_route((string)$path));
     exit;
 }, PHP_INT_MAX - 100);
 
@@ -694,12 +695,14 @@ add_action('admin_init', function () {
  * asked to add a key of its own. Secrets saved before it was added keep working.
  */
 add_action('gatecraft_slot_dashboard_top', function () {
-    if (defined('GATECRAFT_APP_KEY') || !current_user_can('manage_options')) return;
+    if (app_key_own() !== null || !current_user_can('manage_options')) return;
+    $invalid = defined('GATECRAFT_APP_KEY');
     $line = "define('GATECRAFT_APP_KEY', '" . base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)) . "');";
     ?>
-<div class="alert alert-info">
-  <strong><?php echo esc_html('Give Gatecraft its own encryption key.'); ?></strong>
-  <?php echo esc_html('Authenticator secrets and saved passwords are now protected by the site salts in wp-config.php. If those salts ever change, every staff authenticator stops working. Add this line to wp-config.php, above "That\'s all, stop editing":'); ?>
+<div class="alert <?php echo esc_attr($invalid ? 'alert-error' : 'alert-info'); ?>">
+  <strong><?php echo esc_html($invalid ? 'GATECRAFT_APP_KEY is not valid, so Gatecraft is not using it.' : 'Give Gatecraft its own encryption key.'); ?></strong>
+  <?php echo esc_html('It protects staff sign-in codes, saved wallet passwords and the links in Gatecraft emails, even if the WordPress salts change.'); ?>
+  <?php echo esc_html($invalid ? 'Replace the GATECRAFT_APP_KEY line in wp-config.php with this one. Existing settings and email links keep working.' : 'Add this line to wp-config.php, above "That\'s all, stop editing". Existing settings and email links keep working.'); ?>
   <pre class="small" translate="no"><?php echo esc_html($line); ?></pre>
 </div>
 <?php

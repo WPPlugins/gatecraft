@@ -171,9 +171,15 @@ function free_booking_needs_confirm(array $o, ?array $user): bool
 }
 
 /** The secret part of the link that confirms a free booking. Not derivable from the booking page address. */
-function free_confirm_code(array $o): string
+function free_confirm_code(array $o, ?string $key = null): string
 {
-    return substr(hash_hmac('sha256', 'free-confirm|' . $o['id'] . '|' . $o['public_token'], app_key()), 0, 32);
+    return substr(hash_hmac('sha256', 'free-confirm|' . $o['id'] . '|' . $o['public_token'], $key ?? app_key()), 0, 32);
+}
+
+/** True when $code is the confirm code for $o, made with the current key or the one it replaced (emails sent before). */
+function free_confirm_ok(array $o, string $code): bool
+{
+    return $code !== '' && (bool)array_filter(app_keys(), fn($k) => hash_equals(free_confirm_code($o, $k), $code));
 }
 
 function free_confirm_url(array $o): string
@@ -216,6 +222,106 @@ function order_tickets(int $orderId): array
 function order_link(array $o): string
 {
     return url('/order/' . $o['public_token']);
+}
+
+// ---------------------------------------------------------------- private order address
+// Links in emails carry the order's secret token. Opening one stores the token in a private cookie and moves the buyer
+// to /order/view/<handle>, so the address the theme and its analytics scripts can see never holds the token. The handle
+// is useless without the cookie. The cookie remembers the last 5 orders, ends with the browser session, and each
+// entry is refused after 1 hour: the email link opens it again.
+
+const GATECRAFT_ORDER_COOKIE = 'gatecraft_orders';
+const GATECRAFT_ORDER_VIEW_TTL = 3600;
+
+/** A Secure cookie needs HTTPS (or localhost, for testing). Plain-HTTP sites keep the token address. */
+function order_view_enabled(): bool
+{
+    return is_ssl() || in_array((string)wp_parse_url(home_url('/'), PHP_URL_HOST), ['localhost', '127.0.0.1', '::1', '[::1]'], true);
+}
+
+function order_view_handle(string $token): string
+{
+    return substr(hash_hmac('sha256', 'order-view|' . $token, app_key()), 0, 16);
+}
+
+/** The valid entries of the cookie, newest first: [['t' => token, 'c' => confirm code, 'at' => time], ...]. */
+function order_view_entries(?array $set = null): array
+{
+    static $entries = null;
+    if ($set !== null) return $entries = $set;
+    if ($entries !== null) return $entries;
+    $raw = isset($_COOKIE[GATECRAFT_ORDER_COOKIE]) && is_string($_COOKIE[GATECRAFT_ORDER_COOKIE]) ? sanitize_text_field(wp_unslash($_COOKIE[GATECRAFT_ORDER_COOKIE])) : '';
+    $bin = $raw !== '' ? base64_decode(strtr($raw, '-_', '+/'), true) : false;
+    $list = $bin ? json_decode((string)decrypt_secret($bin, false), true) : null;
+    $now = time();
+    return $entries = array_values(array_filter(is_array($list) ? $list : [], fn($e) => is_array($e)
+        && is_string($e['t'] ?? null) && preg_match('/^[a-f0-9]{64}$/', $e['t'])
+        && is_string($e['c'] ?? null) && preg_match('/^[a-f0-9]{0,32}$/', $e['c'])
+        && is_int($e['at'] ?? null) && $e['at'] <= $now + 60 && $now - $e['at'] <= GATECRAFT_ORDER_VIEW_TTL));
+}
+
+/** Remember an order in the cookie (moving it to the front) and return its view address. */
+function order_view_remember(string $token, string $code = ''): string
+{
+    $old = array_values(array_filter(order_view_entries(), fn($e) => $e['t'] === $token))[0] ?? null;
+    $list = array_slice(array_merge([['t' => $token, 'c' => $code !== '' ? $code : (string)($old['c'] ?? ''), 'at' => time()]],
+        array_filter(order_view_entries(), fn($e) => $e['t'] !== $token)), 0, 5);
+    order_view_entries($list);
+    if (!headers_sent()) {
+        setcookie(GATECRAFT_ORDER_COOKIE, rtrim(strtr(base64_encode(encrypt_secret((string)wp_json_encode($list))), '+/', '-_'), '='), [
+            'expires' => 0, 'path' => (string)wp_parse_url(map_url('/order'), PHP_URL_PATH), 'secure' => true, 'httponly' => true, 'samesite' => 'Lax',
+        ]);
+    }
+    return '/order/view/' . order_view_handle($token);
+}
+
+/** The address for an order page: the view address when this browser holds the order, otherwise the token address. */
+function order_path(string $token, string $rest = ''): string
+{
+    foreach (order_view_entries() as $e) if ($e['t'] === $token) return '/order/view/' . order_view_handle($token) . $rest;
+    return '/order/' . $token . $rest;
+}
+
+/** Find the cookie entry for a view handle, or for a signed-in buyer one of their own orders. */
+function order_view_find(string $handle): ?array
+{
+    foreach (order_view_entries() as $e) if (hash_equals(order_view_handle($e['t']), $handle)) return $e;
+    $uid = current_user()['id'] ?? null;
+    if ($uid) {
+        foreach (q('SELECT public_token FROM {orders} WHERE user_id = ?', [$uid])->fetchAll() as $r) {
+            if (hash_equals(order_view_handle($r['public_token']), $handle)) return ['t' => $r['public_token'], 'c' => '', 'at' => time()];
+        }
+    }
+    return null;
+}
+
+/**
+ * Map /order/view/<handle>[/rest] to /order/<token>[/rest] for dispatch, so every existing handler and check applies.
+ * Without a matching cookie entry the page asks the buyer to open the email link again, and shows nothing else.
+ */
+function order_view_route(string $path): string
+{
+    if (!preg_match('#^/order/view/([a-f0-9]{16})(/.*)?$#', '/' . trim($path, '/'), $m)) return $path;
+    $e = order_view_find($m[1]);
+    if (!$e) abort(404, 'For your security, open the link in your order email again.');
+    if (!in_array($e['t'], array_column(order_view_entries(), 't'), true)) order_view_entries([$e, ...order_view_entries()]); // signed-in buyer
+    $GLOBALS['gatecraft_order_view'] = $e + ['path' => '/' . trim($path, '/')];
+    return '/order/' . $e['t'] . ($m[2] ?? '');
+}
+
+/** Headers and head tags for pages that show an order: never cached, never indexed, no referrer. */
+function private_page(): void
+{
+    if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
+    if (!headers_sent()) {
+        nocache_headers();
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0, private');
+        header('Vary: Cookie');
+        header('Referrer-Policy: no-referrer');
+        header('X-Robots-Tag: noindex, nofollow');
+    }
+    add_filter('wp_robots', 'wp_robots_no_robots');
+    add_action('wp_head', fn() => print('<meta name="referrer" content="no-referrer">' . "\n"), 1);
 }
 
 /** True if the items of an order still fit, ignoring this order's own hold. Call inside a transaction holding the event lock. */

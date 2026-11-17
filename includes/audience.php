@@ -99,9 +99,9 @@ function a_audience(): void
 
 // ---------------------------------------------------------------- unsubscribe links
 
-function audience_unsub_sig(int $id, string $email): string
+function audience_unsub_sig(int $id, string $email, ?string $key = null): string
 {
-    return substr(hash_hmac('sha256', 'unsubscribe|' . $id . '|' . strtolower($email), app_key()), 0, 32);
+    return substr(hash_hmac('sha256', 'unsubscribe|' . $id . '|' . strtolower($email), $key ?? app_key()), 0, 32);
 }
 
 function audience_unsub_url(int $id, string $email, bool $oneClick = false): string
@@ -115,7 +115,7 @@ function audience_contact_from_link(string $c): ?array
 {
     if (!preg_match('/^(\d+)\.([a-f0-9]{32})$/', $c, $m)) return null;
     $row = q1('SELECT * FROM {contacts} WHERE id = ?', [(int)$m[1]]);
-    return $row && hash_equals(audience_unsub_sig((int)$row['id'], $row['email']), $m[2]) ? $row : null;
+    return $row && array_filter(app_keys(), fn($k) => hash_equals(audience_unsub_sig((int)$row['id'], $row['email'], $k), $m[2])) ? $row : null;
 }
 
 function h_unsubscribe(): void

@@ -230,11 +230,12 @@ function load_order_or_404(string $token): array
 function h_order_confirm(string $token): void
 {
     $o = load_order_or_404($token);
-    $back = '/order/' . $o['public_token'];
+    $back = order_path($o['public_token']);
     if ($o['status'] === 'paid') redirect($back);
-    $code = get_str('c');
-    $valid = $code !== '' && hash_equals(free_confirm_code($o), $code);
-    header('Referrer-Policy: no-referrer');
+    $code = get_str('c') ?: (string)($GLOBALS['gatecraft_order_view']['c'] ?? '');
+    $valid = free_confirm_ok($o, $code);
+    // The email link: keep the token (and a valid code) in the private cookie and move to the address without them.
+    if (order_view_enabled() && empty($GLOBALS['gatecraft_order_view'])) redirect(order_view_remember($token, $valid ? $code : '') . '/confirm');
     render('public/confirm_email', ['title' => 'Confirm your booking', 'o' => $o, 'c' => $valid ? $code : '', 'valid' => $valid && awaiting_email_confirm($o), 'noindex' => true]);
 }
 
@@ -243,8 +244,8 @@ function h_order_confirm_post(string $token): void
 {
     rate_limit_or_abort('free-confirm', 30, 600);
     $o = load_order_or_404($token);
-    $back = '/order/' . $o['public_token'];
-    if (!hash_equals(free_confirm_code($o), post('c'))) { flash('error', 'This confirmation link is not valid. Use the newest email we sent.'); redirect($back); }
+    $back = order_path($o['public_token']);
+    if (!free_confirm_ok($o, post('c'))) { flash('error', 'This confirmation link is not valid. Use the newest email we sent.'); redirect($back); }
     if ($o['status'] === 'paid') redirect($back);
     // An expired link has already released its places (load_order_or_404 expires it), so it cannot be confirmed any more.
     if (!awaiting_email_confirm($o)) { flash('error', 'This link has expired and the places went back on sale. Book again from the event page if tickets are left.'); redirect($back); }
@@ -257,7 +258,7 @@ function h_order_confirm_post(string $token): void
 function h_order_confirm_resend(string $token): void
 {
     $o = load_order_or_404($token);
-    $back = '/order/' . $o['public_token'];
+    $back = order_path($o['public_token']);
     set_back($back);
     if (!awaiting_email_confirm($o)) redirect($back);
     if (!rate_limit('free-confirm-resend', (string)$o['id'], 3, 3600)) fail('We have sent this email several times already. Check your spam folder, or wait a little.');
@@ -269,8 +270,7 @@ function h_order_confirm_resend(string $token): void
 function h_order(string $token): void
 {
     $o = load_order_or_404($token);
-    header('Referrer-Policy: no-referrer');
-    header('X-Robots-Tag: noindex');
+    if (order_view_enabled() && empty($GLOBALS['gatecraft_order_view'])) redirect(order_view_remember($token) . (get_str('paid') === '1' ? '?paid=1' : ''));
     $tickets = $o['status'] === 'paid' ? order_tickets((int)$o['id']) : [];
     render('public/order', [
         'title' => 'Booking ' . $o['reference'], 'o' => $o, 'announcements' => live_announcements((int)$o['event_id']), 'items' => order_items((int)$o['id']), 'tickets' => $tickets,
@@ -282,7 +282,7 @@ function h_order(string $token): void
 function h_order_pay_link(string $token): void
 {
     $o = load_order_or_404($token);
-    redirect('/order/' . $o['public_token']);
+    redirect(order_path($o['public_token']));
 }
 
 /** Start the card payment (or show the konbini slip): the POST from the Pay button on the booking page. */
@@ -290,13 +290,13 @@ function h_order_pay(string $token): void
 {
     rate_limit_or_abort('pay', 20, 600);
     $o = load_order_or_404($token);
-    if ($o['status'] !== 'pending_payment') redirect('/order/' . $token);
-    if ($o['payment_method'] !== 'stripe') redirect('/order/' . $token);
+    if ($o['status'] !== 'pending_payment') redirect(order_path($token));
+    if ($o['payment_method'] !== 'stripe') redirect(order_path($token));
     if (($o['pay_option'] ?? '') === 'Konbini') {
         $slip = (string)($o['pay_instructions'] ?? '');
         if (str_starts_with($slip, 'https://')) redirect($slip);
         flash('info', 'We could not open the payment slip here. Use the link in the email we sent you, or contact the organiser.');
-        redirect('/order/' . $token);
+        redirect(order_path($token));
     }
     try {
         redirect(stripe_checkout_url($o));
@@ -305,7 +305,7 @@ function h_order_pay(string $token): void
     } catch (RuntimeException $ex) {
         flash('error', 'We could not start the card payment. Please try again in a moment.');
     }
-    redirect('/order/' . $token);
+    redirect(order_path($token));
 }
 
 function h_order_ics(string $token): void
@@ -326,9 +326,9 @@ function h_order_ics(string $token): void
 function h_order_tickets(string $token): void
 {
     $o = load_order_or_404($token);
-    if ($o['status'] !== 'paid') redirect('/order/' . $token);
+    if ($o['status'] !== 'paid') redirect(order_path($token));
     $tickets = array_values(array_filter(order_tickets((int)$o['id']), fn($t) => $t['status'] === 'valid'));
-    if (!$tickets) redirect('/order/' . $token);
+    if (!$tickets) redirect(order_path($token));
     header('Content-Type: text/html; charset=utf-8');
     header('Referrer-Policy: no-referrer');
     header('X-Robots-Tag: noindex, nofollow');

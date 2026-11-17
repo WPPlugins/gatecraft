@@ -29,9 +29,9 @@ function trust_days(): int
     return (int)setting('twofa_remember_days');
 }
 
-function trust_hash(string $token): string
+function trust_hash(string $token, ?string $key = null): string
 {
-    return hash_hmac('sha256', 'trusted-browser|' . $token, app_key());
+    return hash_hmac('sha256', 'trusted-browser|' . $token, $key ?? app_key());
 }
 
 /** Remember this browser for the signed-in person. Call right after a correct authenticator code. */
@@ -61,7 +61,8 @@ function trust_valid(int $userId): bool
     if (trust_days() <= 0) return false;
     $c = isset($_COOKIE[GATECRAFT_TRUST_COOKIE]) && is_string($_COOKIE[GATECRAFT_TRUST_COOKIE]) ? sanitize_text_field(wp_unslash($_COOKIE[GATECRAFT_TRUST_COOKIE])) : '';
     if (!preg_match('/^(\d+)\.([a-f0-9]{64})$/', $c, $m) || (int)$m[1] !== $userId) return false;
-    $row = q1('SELECT id, created_at FROM {trusted_browsers} WHERE user_id = ? AND token_hash = ? AND expires_at > ?', [$userId, trust_hash($m[2]), now()]);
+    $hashes = array_map(fn($k) => trust_hash($m[2], $k), app_keys()); // also browsers remembered before GATECRAFT_APP_KEY was added
+    $row = q1('SELECT id, created_at FROM {trusted_browsers} WHERE user_id = ? AND token_hash IN (' . implode(',', array_fill(0, count($hashes), '?')) . ') AND expires_at > ?', [$userId, ...$hashes, now()]);
     if (!$row) return false;
     // A shorter setting applies to browsers remembered earlier, too.
     if (lstrtotime($row['created_at']) + trust_days() * 86400 < time()) return false;
