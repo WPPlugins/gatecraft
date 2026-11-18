@@ -66,7 +66,7 @@
 .gatecraft:not(#gatecraft-x) .alert-info{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}
 .gatecraft:not(#gatecraft-x) .alert-warn{background:#fffbeb;border-color:#fde68a;color:#713f12}
 .gatecraft:not(#gatecraft-x) .flashes{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
-.gatecraft:not(#gatecraft-x) #checkout-form > .alert{grid-column:1/-1}
+.gatecraft:not(#gatecraft-x) .checkout-form > .alert{grid-column:1/-1}
 .gatecraft:not(#gatecraft-x) .field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .gatecraft:not(#gatecraft-x) .field>label{font-size:13px;font-weight:600}
 .gatecraft:not(#gatecraft-x) .req{color:var(--red)}
@@ -539,8 +539,8 @@
 .gatecraft:not(#gatecraft-x) .event-layout.is-below{flex-direction:column;flex-wrap:nowrap;align-items:stretch}
 .gatecraft:not(#gatecraft-x) .event-layout.is-below>.event-main,.gatecraft:not(#gatecraft-x) .event-layout.is-below>.ticket-panel{flex:none;width:100%}
 .gatecraft:not(#gatecraft-x) .event-layout.is-below>.ticket-panel{position:static}
-.gatecraft:not(#gatecraft-x) .event-layout.is-below #checkout-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
-@media (max-width:900px){.gatecraft:not(#gatecraft-x) .event-layout.is-below #checkout-form{grid-template-columns:minmax(0,1fr)}}
+.gatecraft:not(#gatecraft-x) .event-layout.is-below .checkout-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+@media (max-width:900px){.gatecraft:not(#gatecraft-x) .event-layout.is-below .checkout-form{grid-template-columns:minmax(0,1fr)}}
 .gatecraft:not(#gatecraft-x) .tcats,.gatecraft:not(#gatecraft-x) .checkout-rest{display:flex;flex-direction:column;gap:14px;min-width:0}
 .gatecraft:not(#gatecraft-x) .card-accent{border-top:5px solid var(--brand);background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 5%,#fff),#fff 90px)}
 .gatecraft:not(#gatecraft-x) .card-accent h2{font-size:22px;letter-spacing:-.01em}
@@ -826,8 +826,8 @@
 .gatecraft:not(#gatecraft-x) .event-layout.cols-side>.event-main{flex:1 1 420px}
 .gatecraft:not(#gatecraft-x) .event-layout.cols-equal>.event-side,.gatecraft:not(#gatecraft-x) .event-layout.cols-equal>.event-main{flex:1 1 440px}
 .gatecraft:not(#gatecraft-x) .event-layout.no-side.is-below>.event-main{flex:none;width:100%}
-.gatecraft:not(#gatecraft-x) .ev-zone-top #checkout-form,.gatecraft:not(#gatecraft-x) .ev-zone-bottom #checkout-form,.gatecraft:not(#gatecraft-x) .event-layout.no-main #checkout-form,.gatecraft:not(#gatecraft-x) .event-layout.no-side #checkout-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
-@media (max-width:900px){.gatecraft:not(#gatecraft-x) .ev-zone-top #checkout-form,.gatecraft:not(#gatecraft-x) .ev-zone-bottom #checkout-form,.gatecraft:not(#gatecraft-x) .event-layout.no-main #checkout-form,.gatecraft:not(#gatecraft-x) .event-layout.no-side #checkout-form{grid-template-columns:minmax(0,1fr)}}
+.gatecraft:not(#gatecraft-x) .ev-zone-top .checkout-form,.gatecraft:not(#gatecraft-x) .ev-zone-bottom .checkout-form,.gatecraft:not(#gatecraft-x) .event-layout.no-main .checkout-form,.gatecraft:not(#gatecraft-x) .event-layout.no-side .checkout-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+@media (max-width:900px){.gatecraft:not(#gatecraft-x) .ev-zone-top .checkout-form,.gatecraft:not(#gatecraft-x) .ev-zone-bottom .checkout-form,.gatecraft:not(#gatecraft-x) .event-layout.no-main .checkout-form,.gatecraft:not(#gatecraft-x) .event-layout.no-side .checkout-form{grid-template-columns:minmax(0,1fr)}}
 .gatecraft:not(#gatecraft-x) .ev-page .evb-has-bg>:first-child{background:var(--evb-bg)!important}
 .gatecraft:not(#gatecraft-x) .ev-page .evb-has-fg>:first-child,.gatecraft:not(#gatecraft-x) .ev-page .evb-has-fg>:first-child :where(h1,h2,h3,h4,p,span,label,small,li,strong,div,legend):not(.btn):not(.badge){color:var(--evb-fg)!important}
 .gatecraft:not(#gatecraft-x) .ev-page .evb-has-bd>:first-child{border:1px solid var(--evb-bd)!important}

@@ -84,7 +84,7 @@ $soon = $ev['status'] === 'cancelled' || $ts < time() || ($design['show_countdow
       <?php elseif (!$offer): ?>
         <div class="alert alert-info">Tickets are not on sale yet. Please check back soon.</div>
       <?php else: ?>
-      <form id="checkout-form" method="post" action="/checkout" class="stack" novalidate data-quote-url="/api/quote">
+      <form id="checkout-form" method="post" action="/checkout" class="stack checkout-form" novalidate data-quote-url="/api/quote">
         <?php echo wp_kses( csrf_field(), allowed_html() ); ?>
         <input type="hidden" name="event_id" value="<?php echo (int)$ev['id']; ?>">
         <input type="hidden" name="event_slug" value="<?php echo esc_attr( $ev['slug'] ); ?>">

@@ -88,11 +88,11 @@
   var nonce = csrfEl ? (csrfEl.getAttribute('data-nonce') || '') : '';
 
   // Refill the form that failed to save with what the user typed (the server kept it for one page view).
-  var oldEl = document.querySelector('[data-old]:not([data-old=""])');
+  var oldEl = document.querySelector('[data-old]:not([data-old=""])'), refilled = null;
   if (oldEl) {
     try {
       var old = JSON.parse(oldEl.getAttribute('data-old')), data = old.data || {}, target = new URL(old.action, location.href).href;
-      var keys = ['id', 'category_id', 'tier_id', 'question_id', 'section_id', 'tpl', 'tab'];
+      var keys = ['id', 'event_id', 'category_id', 'tier_id', 'question_id', 'section_id', 'tpl', 'tab'];
       var forms = Array.prototype.filter.call(document.querySelectorAll('form'), function (f) {
         if ((f.getAttribute('method') || '').toLowerCase() !== 'post' || f.action !== target) return false;
         return keys.every(function (k) {
@@ -101,7 +101,7 @@
         });
       });
       if (forms.length === 1) {
-        var f = forms[0], seen = {};
+        var f = refilled = forms[0], seen = {};
         Array.prototype.forEach.call(f.elements, function (el) {
           var n = el.name;
           if (!n || !(n in data) || /^(hidden|file|password|submit|button)$/.test(el.type)) return;
@@ -317,8 +317,9 @@
   });
 
   // ---------- Event page: steppers and live price quote ----------
-  var form = document.getElementById('checkout-form');
-  if (form) {
+  // Every booking form on the page, so several events embedded on one page each work on their own.
+  var checkoutForms = document.querySelectorAll('form[data-quote-url]');
+  checkoutForms.forEach(function (form) {
     var timer = null;
     var submit = form.querySelector('[data-submit]');
     var setText = function (k, v) { form.querySelectorAll('[data-q="' + k + '"]').forEach(function (el) { el.textContent = v; }); };
@@ -407,13 +408,13 @@
     // A checkout error is flashed at the top of the page; on a phone the form is far below it.
     // Show it again at the top of the form and bring it into view.
     var err = document.querySelector('.flashes .alert-error');
-    if (err && submit) {
+    if (err && submit && (checkoutForms.length === 1 || form === refilled)) {
       var copy = err.cloneNode(true);
       copy.setAttribute('role', 'alert');
       form.insertBefore(copy, form.firstChild);
       if (copy.scrollIntoView) copy.scrollIntoView({ block: 'center' });
     }
-  }
+  });
 
 
   // ---------- Colour picker: a saturation and brightness square, a hue slider and, where the browser has one, an eyedropper ----------

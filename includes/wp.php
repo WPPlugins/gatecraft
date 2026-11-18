@@ -204,7 +204,28 @@ function gatecraft_shortcode_event($atts): string
     $data['embed_path'] = (string)(wp_parse_url((string)get_permalink(), PHP_URL_PATH) ?? '');
     // The same data attributes as the full ticket page (layout_public.php): the live price check needs the form tokens,
     // and data-old refills the form after a checkout message.
-    return '<div class="gatecraft gatecraft-embed gatecraft-event' . esc_attr(ui_class()) . ' shape-' . esc_attr(setting('button_shape')) . '" data-csrf="' . esc_attr(csrf_token()) . '" data-nonce="' . esc_attr(wp_create_nonce('gatecraft')) . '" data-old="' . esc_attr(old_input_json()) . '">' . gatecraft_map_html(render_partial('public/event', $data)) . '</div>';
+    // The second and later events on one page get their own element ids, so each form, label and link finds its own.
+    static $count = 0;
+    $html = gatecraft_map_html(render_partial('public/event', $data));
+    if (++$count > 1) $html = gatecraft_suffix_ids($html, '-' . $count);
+    return '<div class="gatecraft gatecraft-embed gatecraft-event' . esc_attr(ui_class()) . ' shape-' . esc_attr(setting('button_shape')) . '" data-csrf="' . esc_attr(csrf_token()) . '" data-nonce="' . esc_attr(wp_create_nonce('gatecraft')) . '" data-old="' . esc_attr(old_input_json()) . '">' . $html . '</div>';
+}
+
+/** Add $suffix to every id in $html and to every reference to one (for, aria-*, data-toggle-target, href="#id", url(#id)). */
+function gatecraft_suffix_ids(string $html, string $suffix): string
+{
+    if (!preg_match_all('/\sid="([^"]+)"/', $html, $m)) return $html;
+    $ids = array_flip($m[1]);
+    $one = fn(string $id) => isset($ids[$id]) ? $id . $suffix : $id;
+    return preg_replace_callback('/\s(id|for|aria-labelledby|aria-describedby|aria-controls|data-toggle-target|href|xlink:href|fill|stroke|clip-path|mask|filter)="([^"]*)"/', function ($a) use ($one) {
+        [, $attr, $v] = $a;
+        $v = match (true) {
+            in_array($attr, ['href', 'xlink:href'], true) => str_starts_with($v, '#') ? '#' . $one(substr($v, 1)) : $v,
+            in_array($attr, ['fill', 'stroke', 'clip-path', 'mask', 'filter'], true) => (string)preg_replace_callback('/url\(#([^)]+)\)/', fn($r) => 'url(#' . $one($r[1]) . ')', $v),
+            default => implode(' ', array_map($one, explode(' ', $v))),
+        };
+        return ' ' . $attr . '="' . $v . '"';
+    }, $html) ?? $html; // a regex failure keeps the event as it was rather than dropping it
 }
 
 /**
@@ -648,6 +669,8 @@ add_action('admin_notices', function () {
 // on the Tickets screens only, so nobody is surprised (for example tickets selling without approval).
 add_action('admin_notices', function () {
     if (!gatecraft_is_our_admin_page() || !current_user_can('gatecraft_manage')) return;
+    // Pro installed: running, nothing is off; locked, its own notice gives the real reason.
+    if (defined('GATECRAFT_PRO_VERSION')) return;
     $upcoming = "SELECT id FROM {events} WHERE status = 'published' AND starts_at > ?";
     $checks = [
         'approvals' => ["SELECT COUNT(*) FROM {ticket_categories} WHERE requires_approval = 1 AND is_active = 1 AND event_id IN ($upcoming)", fn($n) => plural($n, 'ticket category', 'ticket categories') . ' set to need approval now ' . ($n === 1 ? 'sells' : 'sell') . ' without approval.'],

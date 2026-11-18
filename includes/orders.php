@@ -228,10 +228,11 @@ function order_link(array $o): string
 // Links in emails carry the order's secret token. Opening one stores the token in a private cookie and moves the buyer
 // to /order/view/<handle>, so the address the theme and its analytics scripts can see never holds the token. The handle
 // is useless without the cookie. The cookie remembers the last 5 orders, ends with the browser session, and each
-// entry is refused after 1 hour: the email link opens it again.
+// entry is refused after 1 hour without a visit, or 12 hours after the email link opened it: the email link opens it again.
 
 const GATECRAFT_ORDER_COOKIE = 'gatecraft_orders';
 const GATECRAFT_ORDER_VIEW_TTL = 3600;
+const GATECRAFT_ORDER_VIEW_MAX = 12 * 3600;
 
 /** A Secure cookie needs HTTPS (or localhost, for testing). Plain-HTTP sites keep the token address. */
 function order_view_enabled(): bool
@@ -244,7 +245,7 @@ function order_view_handle(string $token): string
     return substr(hash_hmac('sha256', 'order-view|' . $token, app_key()), 0, 16);
 }
 
-/** The valid entries of the cookie, newest first: [['t' => token, 'c' => confirm code, 'at' => time], ...]. */
+/** The valid entries of the cookie, newest first: [['t' => token, 'c' => confirm code, 'at' => last visit, 'f' => opened from the email], ...]. */
 function order_view_entries(?array $set = null): array
 {
     static $entries = null;
@@ -257,14 +258,15 @@ function order_view_entries(?array $set = null): array
     return $entries = array_values(array_filter(is_array($list) ? $list : [], fn($e) => is_array($e)
         && is_string($e['t'] ?? null) && preg_match('/^[a-f0-9]{64}$/', $e['t'])
         && is_string($e['c'] ?? null) && preg_match('/^[a-f0-9]{0,32}$/', $e['c'])
-        && is_int($e['at'] ?? null) && $e['at'] <= $now + 60 && $now - $e['at'] <= GATECRAFT_ORDER_VIEW_TTL));
+        && is_int($e['at'] ?? null) && $e['at'] <= $now + 60 && $now - $e['at'] <= GATECRAFT_ORDER_VIEW_TTL
+        && is_int($e['f'] ?? $e['at']) && ($e['f'] ?? $e['at']) <= $e['at'] && $now - ($e['f'] ?? $e['at']) <= GATECRAFT_ORDER_VIEW_MAX)); // no 'f': set before WF.2026.1.4.2
 }
 
-/** Remember an order in the cookie (moving it to the front) and return its view address. */
-function order_view_remember(string $token, string $code = ''): string
+/** Remember an order in the cookie (moving it to the front) and return its view address. $renew keeps the time the email link opened it. */
+function order_view_remember(string $token, string $code = '', bool $renew = false): string
 {
     $old = array_values(array_filter(order_view_entries(), fn($e) => $e['t'] === $token))[0] ?? null;
-    $list = array_slice(array_merge([['t' => $token, 'c' => $code !== '' ? $code : (string)($old['c'] ?? ''), 'at' => time()]],
+    $list = array_slice(array_merge([['t' => $token, 'c' => $code !== '' ? $code : (string)($old['c'] ?? ''), 'at' => time(), 'f' => $renew && $old ? (int)($old['f'] ?? $old['at']) : time()]],
         array_filter(order_view_entries(), fn($e) => $e['t'] !== $token)), 0, 5);
     order_view_entries($list);
     if (!headers_sent()) {
@@ -305,6 +307,7 @@ function order_view_route(string $path): string
     $e = order_view_find($m[1]);
     if (!$e) abort(404, 'For your security, open the link in your order email again.');
     if (!in_array($e['t'], array_column(order_view_entries(), 't'), true)) order_view_entries([$e, ...order_view_entries()]); // signed-in buyer
+    else order_view_remember($e['t'], '', true); // each visit renews the hour (up to 12 hours), so a buyer browsing their order is not sent back to the email
     $GLOBALS['gatecraft_order_view'] = $e + ['path' => '/' . trim($path, '/')];
     return '/order/' . $e['t'] . ($m[2] ?? '');
 }
@@ -312,7 +315,7 @@ function order_view_route(string $path): string
 /** Headers and head tags for pages that show an order: never cached, never indexed, no referrer. */
 function private_page(): void
 {
-    if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
+    if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the shared constant page cache plugins read
     if (!headers_sent()) {
         nocache_headers();
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0, private');
