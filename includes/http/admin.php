@@ -267,6 +267,9 @@ function a_event_save(): void
         if ($v !== '' && $v !== trim(str_replace("\r", '', $m['instructions']))) $payDetails[$mid] = $v;
     }
     $payDetailsJson = $payDetails ? wp_json_encode($payDetails, JSON_UNESCAPED_UNICODE) : null;
+    // A new bank account or PayPay ID for an event is where buyers send money: confirm it is you, and tell the admins.
+    $payChanged = $payDetailsJson !== null && ($id ? (string)($old['payment_details'] ?? '') !== $payDetailsJson : true);
+    if ($payChanged) sensitive_confirm('payments');
     $cover = handle_image_upload('cover', 1800);
     tx(function () use ($id, $data, $cover, $old, $payMethods, $payDetailsJson, &$newId) {
         if ($id) {
@@ -287,6 +290,7 @@ function a_event_save(): void
     });
     if ($old && ($cover || post_bool('remove_cover'))) delete_upload($old['cover_image']);
     do_action('gatecraft_event_saved', $newId, $old);
+    if ($payChanged) security_alert('Payment details changed for an event', 'The bank account or other payment details that buyers of "' . $title . '" see were changed. Check them before more people pay.', '/admin/events/' . $newId);
     audit($id ? 'event.update' : 'event.create', 'event', $newId, ['title' => $title, 'status' => $status]);
     flash('success', $id ? 'Event saved.' : 'Event created. Now add ticket categories.');
     back_to($id ? "/admin/events/$newId" : "/admin/events/$newId/tickets");
@@ -856,6 +860,7 @@ function a_export(string $kind): void
     [$eventId, $from, $to] = report_filters();
     $format = get_str('format');
     if (!in_array($format, (array)apply_filters('gatecraft_export_formats', []), true)) $format = 'csv';
+    if ($kind !== 'sales') sensitive_confirm('export');
     $slug = $eventId ? (string)qv('SELECT slug FROM {events} WHERE id = ?', [$eventId]) : 'all-events';
     audit('export.' . $kind, 'event', $eventId, ['format' => $format]);
     switch ($kind) {
@@ -900,6 +905,7 @@ function a_user_invite(): void
     $email = strtolower(str_in('email', 190, true, 'Email'));
     if (!is_email($email)) fail('Enter a valid email address.');
     $role = post('role') === 'manager' ? 'manager' : 'checkin';
+    sensitive_confirm('access');
     $u = get_user_by('email', $email);
     if ($u && strtolower($u->user_email) !== $email) $u = null;
     if ($u && $u->has_cap('manage_options')) fail('That person is a WordPress administrator and already has full access.');
@@ -938,10 +944,13 @@ function a_user_update(int $id): void
     $role = in_array(post('role'), ['customer', 'checkin', 'manager'], true) ? post('role') : 'customer';
     $status = post('status') === 'disabled' ? 'disabled' : 'active';
     $before = [gatecraft_role_of($u), account_row($id)['status']];
+    if ($before !== [$role, $status]) sensitive_confirm('access');
     gatecraft_set_staff_role($u, $role);
     account_touch($id);
     q('UPDATE {accounts} SET status = ? WHERE user_id = ?', [$status, $id]);
     if ($before !== [$role, $status]) revoke_sessions($id);
+    // Role changes are reported by the role hooks in guard.php; switching a staff account back on is reported here.
+    if ($status === 'active' && $before[1] !== 'active' && $role !== 'customer') security_alert('Staff account switched back on', $u->user_email . ' can sign in to the ticketing admin again as ' . $role . '.', '/admin/users');
     audit('user.update', 'user', $id, ['role' => $role, 'status' => $status, 'was' => $before]);
     flash('success', 'Access updated. Their open sessions were signed out.');
     back_to('/admin/users');
@@ -951,10 +960,12 @@ function a_user_reset_2fa(int $id): void
 {
     if ($id === (int)current_user()['id']) fail('Ask another admin to reset your own authenticator, or use: wp gatecraft reset-2fa.');
     if (user_can($id, 'manage_options') && !current_user_can('manage_options')) fail('Only a WordPress administrator can reset the authenticator of another WordPress administrator.');
+    sensitive_confirm('twofa');
     q('UPDATE {accounts} SET totp_secret_enc = NULL, totp_enabled = 0, totp_last_step = NULL WHERE user_id = ?', [$id]);
     revoke_sessions($id);
     audit('user.reset_2fa', 'user', $id);
     gatecraft_notify_security_change($id, 'An administrator reset the authenticator app on your account. You will set up a new one at your next sign-in');
+    security_alert('Authenticator removed from an account', 'The authenticator app was removed from ' . (string)(get_userdata($id)->user_email ?? 'user ' . $id) . '. They set up a new one at their next sign-in.', '/admin/users');
     flash('success', 'Authenticator reset. They will set it up again at their next password sign-in.');
     back_to('/admin/users');
 }
@@ -997,7 +1008,7 @@ function setting_rules(string $tab): array
             array_merge(...array_map(fn($k) => ["alert_{$k}_app" => ['bool'], "alert_{$k}_email" => ['bool']], array_keys(alert_types()))),
             ['capacity_threshold' => ['int', 1, 100], 'alert_recipients' => ['enum', ['staff', 'list']], 'alert_emails' => ['emails'],
              'expired_email' => ['bool'], 'daily_summary_enabled' => ['bool'], 'daily_summary_time' => ['time']]),
-        'security' => ['free_email_confirm' => ['bool'], 'staff_2fa' => ['bool'], 'session_idle_minutes' => ['int', 5, 1440],
+        'security' => ['free_email_confirm' => ['bool'], 'staff_2fa' => ['bool'], 'password_breach_check' => ['bool'], 'session_idle_minutes' => ['int', 5, 1440],
             'staff_session_hours' => ['int', 1, 24], 'login_max_attempts' => ['int', 3, 20], 'login_lock_minutes' => ['int', 1, 1440], 'code_tries' => ['int', 5, 200], 'admin_ip_allowlist' => ['ips']],
         'legal' => ['terms_text' => ['text', $t['doc']], 'refund_text' => ['text', $t['doc']], 'privacy_text' => ['text', $t['doc']], 'checkout_agreement' => ['text', 300], 'business_details' => ['text', 5000]],
         'regional' => ['date_format' => ['enum', ['en', 'ymd', 'us']], 'time_format' => ['enum', ['24', '12']], 'currency' => ['enum', ['JPY', 'USD', 'EUR', 'GBP', 'AUD', 'CAD', 'SGD', 'INR']], 'delete_data_on_uninstall' => ['bool']],
@@ -1072,6 +1083,9 @@ function a_settings_save(): void
     if ($tab === 'regional' && $out['currency'] !== setting('currency') && qv('SELECT 1 FROM {orders} LIMIT 1')) fail('The currency cannot change once bookings exist.');
     if ($tab === 'regional') $out['currency_decimals'] = in_array($out['currency'], ['JPY'], true) ? '0' : '2';
     if ($tab === 'branding' && $out['base_slug'] !== setting('base_slug')) update_option('gatecraft_flush_rewrites', 1);
+    if ($tab === 'security') foreach ($out as $k => $v) if (trim((string)$v) !== trim(setting($k))) { sensitive_confirm('security'); break; }
+    if ($tab === 'checkout' && offline_payment_details_changed(json_decode(setting('offline_methods'), true), json_decode($out['offline_methods'], true))) sensitive_confirm('payments');
+    $watch = settings_watch_changes($out);
 
     if ($tab === 'branding') {
         $old = [];
@@ -1084,6 +1098,7 @@ function a_settings_save(): void
     setting_save($out);
     foreach ($old ?? [] as $o) delete_upload($o ?: null);
     audit('settings.save', 'settings', null, ['tab' => $tab, 'keys' => array_keys($out)]);
+    if ($watch) security_alert('Settings changed: ' . implode(', ', array_keys($watch)), implode("\n", $watch), '/admin/settings?tab=' . $tab);
     flash('success', 'Saved. Changes are live.');
     back_to("/admin/settings?tab=$tab");
 }
@@ -1155,6 +1170,7 @@ function a_template_test(): void
 /** Clears settings made with Gatecraft Pro that have no effect without it (see the notice in wp.php). */
 function a_pro_settings_clear(): void
 {
+    sensitive_confirm('pro');
     $upcoming = "SELECT id FROM {events} WHERE status = 'published' AND starts_at > ?";
     $n = 0;
     if (!feature('approvals')) $n += q("UPDATE {ticket_categories} SET requires_approval = 0 WHERE requires_approval = 1 AND event_id IN ($upcoming)", [now()])->rowCount();
@@ -1242,6 +1258,7 @@ function a_event_export(int $id): void
     $pw = post_password('password');
     set_back('/admin/events/' . $id . '/backup');
     if ($with && strlen($pw) < 10) fail('A file with bookings must be encrypted. Use a password of at least 10 characters.');
+    if ($with) sensitive_confirm('export');
     try { $payload = eventpack_payload(eventpack_build($id, $with), $with ? $pw : ''); } catch (\Throwable $e) { fail('The export failed: ' . $e->getMessage()); }
     audit('event.export', 'event', $id, ['bookings' => $with]);
     $name = preg_replace('/[^A-Za-z0-9_-]+/', '-', $ev['slug']) . '-' . gmdate('Ymd') . ($with ? '-with-bookings' : '') . '.gcevent.json';

@@ -133,6 +133,8 @@ function login_user(int $userId, string $method, bool $remember = false): void
     wp_clear_auth_cookie();
     wp_set_current_user($userId);
     sess_set('_uid', $userId);
+    sess_set('login_via', $method); // Confirm it's you asks Google sign-ins for their code (or a recent sign-in), not a password
+    sess_set('login_at', time());
     wp_set_auth_cookie($userId, $remember, is_ssl());
     $u = get_userdata($userId);
     do_action('wp_login', $u->user_login, $u); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core hook, fired so other plugins see the sign-in

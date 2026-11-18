@@ -1659,3 +1659,24 @@
 @media (max-width:640px){.gatecraft:not(#gatecraft-x) .abw-compare{padding:20px}.gatecraft:not(#gatecraft-x) .abw-tbl thead th{width:70px}}
 @media (max-width:900px){.gatecraft:not(#gatecraft-x) .abw-tips{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.gatecraft:not(#gatecraft-x) .abw-tips{grid-template-columns:minmax(0,1fr)}}
+/* Confirm it's you, and the security check (Gatecraft Pro) */
+.gatecraft:not(#gatecraft-x) .cf-wrap{display:flex;justify-content:center;padding:24px 0}
+.gatecraft:not(#gatecraft-x) .cf-card{width:100%;max-width:480px}
+.gatecraft:not(#gatecraft-x) .cf-card h1{font-size:22px;margin:0}
+.gatecraft:not(#gatecraft-x) .cf-icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--line-2);color:var(--ink)}
+.gatecraft:not(#gatecraft-x) .cf-icon .icon{width:24px;height:24px}
+.gatecraft:not(#gatecraft-x) .cf-actions{gap:10px;flex-wrap:wrap}
+.gatecraft:not(#gatecraft-x) .sc-status{display:flex;gap:16px;align-items:center;border-left:4px solid var(--green)}
+.gatecraft:not(#gatecraft-x) .sc-status.bad{border-left-color:var(--red)}
+.gatecraft:not(#gatecraft-x) .sc-status h2{margin:0;font-size:18px}
+.gatecraft:not(#gatecraft-x) .sc-status p{margin:4px 0 0}
+.gatecraft:not(#gatecraft-x) .sc-icon{flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#dcfce7;color:var(--green)}
+.gatecraft:not(#gatecraft-x) .sc-status.bad .sc-icon{background:#fee2e2;color:var(--red)}
+.gatecraft:not(#gatecraft-x) .sc-h{font-size:15px;margin:8px 0 0;display:flex;gap:8px;align-items:center}
+.gatecraft:not(#gatecraft-x) .sc-files{margin:0;padding-left:18px;max-height:320px;overflow:auto;font-size:13.5px}
+.gatecraft:not(#gatecraft-x) .sc-files code{word-break:break-all}
+.gatecraft:not(#gatecraft-x) .sc-steps,.gatecraft:not(#gatecraft-x) .sc-advice,.gatecraft:not(#gatecraft-x) .sc-alerts{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.gatecraft:not(#gatecraft-x) .sc-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.gatecraft:not(#gatecraft-x) .sc-facts>div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.gatecraft:not(#gatecraft-x) .sc-facts strong{font-size:24px;font-variant-numeric:tabular-nums}
+.gatecraft:not(#gatecraft-x) .sc-facts span{color:var(--muted);font-size:13.5px}

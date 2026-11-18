@@ -275,6 +275,7 @@ $hours = fn(array $list, string $unit) => array_combine(array_map('strval', $lis
     <section class="card">
       <h2>Sign-in methods</h2>
       <?php echo wp_kses( $toggle('staff_2fa', 'Require an authenticator code for staff and administrators', 'After a correct WordPress password, staff confirm with a 6-digit code. Turn off only if another 2FA plugin already protects these accounts. Application passwords and XML-RPC sign-in are blocked for these accounts.'), allowed_html() ); ?>
+      <?php echo wp_kses( $toggle('password_breach_check', 'Refuse passwords found in data breaches', 'New passwords set on this site are checked against known data breaches with the Pwned Passwords service (api.pwnedpasswords.com). Only the first 5 characters of a hash of the password are sent, never the password. If the service cannot be reached, the password is accepted.'), allowed_html() ); ?>
       <div class="form-grid mb-16"><?php echo wp_kses( field('select', 'twofa_remember_days', 'Remember a browser after the code', $gc_s('twofa_remember_days'), ['options' => ['0' => 'Never: ask every time', '7' => 'For 7 days', '14' => 'For 14 days', '30' => 'For 30 days'], 'help' => 'Staff can tick "Remember this browser" when they enter their code, and are not asked again on that browser until then. Their password is still needed. Changing the password or resetting the authenticator forgets every remembered browser.']), allowed_html() ); ?></div>
       <?php slot('settings_signin_methods', ['s' => $gc_s, 'toggle' => $toggle]); ?>
     </section>

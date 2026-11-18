@@ -4,7 +4,7 @@ Tags: tickets, event tickets, events, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2026.1.4.2
+Stable tag: 2026.1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,6 +36,9 @@ Gatecraft turns a WordPress site into a box office for the events you run. Ticke
 * Door scanner that runs in a phone's browser, with duplicate and wrong-event detection.
 * A dashboard with revenue, upcoming events and a daily sales chart, sales reports, and CSV exports of bookings and attendees.
 * Staff roles for managers and door staff, two-step sign-in for staff with a trusted browser option, login lockout and an audit log. Uploaded images are re-encoded and strict security headers are sent.
+* Confirm it's you: before risky changes, such as giving someone staff access, changing payment details or sign-in settings, or downloading many people's details, staff enter their password (and authenticator code) again, at most once every 15 minutes.
+* Security alerts by email to every Gatecraft admin straight away: new WordPress administrators or ticketing managers, payment details or sign-in settings changed, authenticators removed and many failed staff sign-ins. Staff also get an email when their account signs in from a browser it has not used before.
+* An optional check that refuses passwords found in known data breaches (off until you switch it on).
 * Personal data export and erase through WordPress's privacy tools.
 
 = Gatecraft Pro =
@@ -107,6 +110,12 @@ Used when you add Stripe keys and turn on card payments. When a buyer chooses to
 Stripe Services Agreement: https://stripe.com/legal/ssa
 Stripe Privacy Policy: https://stripe.com/privacy
 
+= Pwned Passwords (breached password check) =
+
+Used only when an admin switches on "Refuse passwords found in data breaches" under Gatecraft > Settings > Sign-in and security. When someone sets a new password on the site, the plugin sends the first 5 characters of the password's SHA-1 hash to api.pwnedpasswords.com and checks the answer on your server. The password itself, and the rest of its hash, never leave the site. Nothing else is sent.
+Have I Been Pwned API terms: https://haveibeenpwned.com/API/v3
+Have I Been Pwned Privacy Policy: https://haveibeenpwned.com/Privacy
+
 = YouTube and Vimeo (videos in event descriptions) =
 
 Used only when you paste a YouTube or Vimeo link into an event description. The video is shown in an embedded player, which the visitor's browser loads from YouTube (www.youtube-nocookie.com) or Vimeo (player.vimeo.com) when they open the event page. The plugin itself sends nothing to these services; the visitor's browser sends its usual request (IP address, browser details) to load the player.
@@ -126,9 +135,15 @@ All code and the stylesheet are human-readable and unminified. There is no build
 
 == Privacy ==
 
-The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log.
+The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log. For staff accounts, a cookie (gatecraft_dev) and a list of up to 20 browsers the account has used are kept, to send the new-browser notice.
 
 == Changelog ==
+
+= 2026.1.5.0 =
+* New: Confirm it's you. Staff enter their password again before risky changes such as staff access, payment details, sign-in settings and large exports.
+* New: security alerts by email to every Gatecraft admin, and a notice to staff when their account signs in from a new browser.
+* New: an optional check that refuses passwords found in known data breaches.
+* Security and reliability improvements.
 
 = 2026.1.4.2 =
 * New: show several Gatecraft events on one page, with shortcodes or Elementor widgets. Each one books on its own.

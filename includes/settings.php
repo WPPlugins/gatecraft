@@ -106,6 +106,7 @@ const SETTING_DEFAULTS = [
     'base_slug' => 'events',
     'show_ticket_bar' => '1',
     'staff_2fa' => '1',
+    'password_breach_check' => '0', // contacts an outside service, so off until an admin switches it on
     'free_email_confirm' => '1',
     'delete_data_on_uninstall' => '0',
     'currency' => 'JPY',

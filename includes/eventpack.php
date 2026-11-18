@@ -254,6 +254,9 @@ function eventpack_import(array $pkg, bool $withBookings, ?int $userId = null): 
             if ($missing) $notes[] = $missing . ' section(s) in the file are not part of the existing venue here, so tickets for them have no section.';
         }
         $e = eventpack_row($pkg['event']);
+        // Where buyers send money is never taken from a file: the event uses this site's payment details until someone edits it here (and confirms it is them).
+        if (!empty($e['payment_details'])) $notes[] = 'Payment details in the file were left out. The event uses this site\'s payment details; change them on the event page if needed.';
+        unset($e['payment_details']);
         if (isset($e['description'])) $e['description'] = rich_clean((string)$e['description']);
         $e['slug'] = eventpack_unique_slug((string)($e['slug'] ?? $e['title']));
         if (($e['visibility'] ?? 'public') === 'unlisted') $e['slug'] = event_private_slug(event_slug_base($e['slug']));

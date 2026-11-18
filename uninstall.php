@@ -26,6 +26,7 @@ remove_role('gatecraft_checkin');
 foreach (wp_roles()->role_objects as $gatecraft_role) foreach (['gatecraft_checkin', 'gatecraft_manage', 'gatecraft_admin'] as $gatecraft_cap) $gatecraft_role->remove_cap($gatecraft_cap);
 foreach (['gatecraft_db_version', 'gatecraft_flush_rewrites', 'gatecraft_sheets_status'] as $gatecraft_opt) delete_option($gatecraft_opt);
 delete_metadata('user', 0, 'gatecraft_pro_notice_dismissed', '', true);
+delete_metadata('user', 0, 'gatecraft_devices', '', true);
 delete_transient('gatecraft_google_jwks');
 $gatecraft_dir = wp_upload_dir(null, false)['basedir'] . '/gatecraft';
 if (is_dir($gatecraft_dir)) {
