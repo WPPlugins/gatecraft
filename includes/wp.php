@@ -117,6 +117,13 @@ function gatecraft_enqueue_front(): void
 }
 
 // Standalone pages (door scanner) send a strict Content-Security-Policy: our inline scripts carry the page nonce.
+// The choices the events block offers (layouts, and the categories of published events), for its settings panel.
+add_action('enqueue_block_editor_assets', function () {
+    if (!current_user_can('edit_posts')) return;
+    $cats = array_values(array_filter(array_map('strval', q("SELECT DISTINCT category FROM {events} WHERE status = 'published' AND visibility = 'public' AND category IS NOT NULL AND category <> '' ORDER BY category LIMIT 100")->fetchAll(Result::COLUMN))));
+    wp_add_inline_script('gatecraft-events-block', 'window.gcEventsBlock=' . wp_json_encode(['views' => event_list_views(), 'categories' => $cats], JSON_HEX_TAG | JSON_HEX_AMP) . ';', 'before');
+});
+
 add_filter('wp_inline_script_attributes', function (array $attrs) {
     if (isset($attrs['id']) && str_starts_with((string)$attrs['id'], 'gatecraft')) $attrs['nonce'] = csp_nonce();
     return $attrs;
@@ -129,6 +136,18 @@ add_filter('wp_inline_script_attributes', function (array $attrs) {
  * templates/theme_page.php prints the theme's header, the page body and the theme's footer.
  */
 add_action('init', function () {
+    // "Gatecraft events" for the block editor: the [gatecraft_events] list, cards or month calendar, drawn on the server.
+    wp_register_script('gatecraft-events-block', GATECRAFT_URL . 'assets/js/events-block.js', ['wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render'], GATECRAFT_VERSION, true);
+    register_block_type('gatecraft/events', [
+        'api_version' => 3,
+        'title' => 'Gatecraft events',
+        'category' => 'widgets',
+        'editor_script' => 'gatecraft-events-block',
+        'attributes' => ['view' => ['type' => 'string', 'default' => ''], 'limit' => ['type' => 'number', 'default' => 6], 'category' => ['type' => 'string', 'default' => '']],
+        'supports' => ['html' => false],
+        'render_callback' => fn(array $a) => gatecraft_shortcode_events(['limit' => max(1, min(60, (int)($a['limit'] ?? 6))), 'category' => (string)($a['category'] ?? ''),
+            'view' => isset(event_list_views()[(string)($a['view'] ?? '')]) ? (string)$a['view'] : '']),
+    ]);
     register_block_type('gatecraft/page', [
         'api_version' => 3,
         'title' => 'Gatecraft ticketing page',
@@ -152,6 +171,8 @@ function gatecraft_output_in_theme(string $html, string $title): void
     gatecraft_enqueue_front();
     add_filter('pre_get_document_title', fn() => ($title !== '' ? $title . ' | ' : '') . get_bloginfo('name'), 99);
     add_filter('body_class', fn($c) => array_merge($c, ['gatecraft-page']));
+    // The theme prints <html lang>: say the language the ticketing page is in, for screen readers and translation tools.
+    if (current_language() !== 'en') add_filter('language_attributes', fn($a) => (string)preg_replace('/\blang="[^"]*"/', 'lang="' . esc_attr(language_bcp47(current_language())) . '"', (string)$a), 99);
     // Our markup is final: no curly quotes or smiley images inside the ticketing page body.
     add_filter('no_texturize_tags', fn($t) => array_merge((array)$t, ['main']));
     add_filter('pre_option_use_smilies', '__return_zero');
@@ -170,7 +191,7 @@ function gatecraft_output_in_theme(string $html, string $title): void
     ob_end_flush();
 }
 
-/* Shortcodes for normal pages: [gatecraft_events limit="6" category="Music" view="list"] (view: small, medium, wide, full or list) and [gatecraft_button event="slug"] */
+/* Shortcodes for normal pages: [gatecraft_events limit="6" category="Music" view="list"] (view: small, medium, wide, full, list or calendar) and [gatecraft_button event="slug"] */
 function gatecraft_shortcode_events($atts): string
 {
     $a = shortcode_atts(['limit' => 6, 'category' => '', 'view' => ''], $atts, 'gatecraft_events');
@@ -182,7 +203,7 @@ function gatecraft_shortcode_events($atts): string
     $events = q($sql . ' ORDER BY e.starts_at LIMIT ?', array_merge($args, [max(1, min(60, (int)$a['limit']))]))->fetchAll();
     foreach ($events as &$ev) { $offer = event_offer($ev); $ev['from_price'] = event_from_price($offer); $ev['state'] = event_state_label($offer); }
     unset($ev);
-    return '<div class="gatecraft gatecraft-embed' . esc_attr(ui_class()) . ' shape-' . esc_attr(setting('button_shape')) . '">' . gatecraft_map_html(render_partial('public/partials/event_grid', ['events' => $events, 'view' => $a['view'] !== '' ? (string)$a['view'] : null])) . '</div>';
+    return '<div class="gatecraft gatecraft-embed' . esc_attr(ui_class()) . ' shape-' . esc_attr(setting('button_shape')) . '">' . gatecraft_map_html(render_partial('public/partials/event_grid', ['events' => $events, 'view' => $a['view'] !== '' ? (string)$a['view'] : null, 'category' => (string)$a['category']])) . '</div>';
 }
 
 /**
@@ -676,7 +697,6 @@ add_action('admin_notices', function () {
         'approvals' => ["SELECT COUNT(*) FROM {ticket_categories} WHERE requires_approval = 1 AND is_active = 1 AND event_id IN ($upcoming)", fn($n) => plural($n, 'ticket category', 'ticket categories') . ' set to need approval now ' . ($n === 1 ? 'sells' : 'sell') . ' without approval.'],
         'auto_discounts' => ["SELECT COUNT(*) FROM {discounts} WHERE auto_apply = 1 AND is_active = 1 AND (event_id IS NULL OR event_id IN ($upcoming))", fn($n) => plural($n, 'automatic discount') . ($n === 1 ? ' is' : ' are') . ' not applied at checkout.'],
         'questions' => ["SELECT COUNT(*) FROM {event_questions} WHERE event_id IN ($upcoming)", fn($n) => plural($n, 'checkout question') . ($n === 1 ? ' is' : ' are') . ' not asked.'],
-        'bot_check' => ["SELECT COUNT(*) FROM {events} WHERE bot_check = 1 AND id IN (SELECT id FROM ($upcoming) u)", fn($n) => plural($n, 'event') . ' set to high-demand protection ' . ($n === 1 ? 'sells' : 'sell') . ' without the person check.'],
     ];
     $lines = [];
     foreach ($checks as $feature => [$sql, $text]) {

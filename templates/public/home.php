@@ -47,10 +47,11 @@ endif; ?>
   </form>
   <?php endif; ?>
 
-  <?php if (!$events): ?>
+  <?php if (!$events && event_list_view() !== 'calendar'): ?>
     <div class="empty"><?php echo esc_html( $q !== '' || $cat !== '' ? 'No events match your search.' : setting('empty_message') ); ?></div>
   <?php else: ?>
-  <?php include_template('public/partials/event_grid', ['events' => $events]); ?>
+  <?php include_template('public/partials/event_grid', ['events' => $events, 'category' => $cat]); ?>
+  <p class="small muted ev-feed"><a href="<?php echo esc_url( url('/calendar.ics') ); ?>"><?php echo wp_kses( icon('calendar'), allowed_html() ); ?> Subscribe to these events in your calendar app</a></p>
   <?php endif; ?>
   <?php endif; ?>
 </section>

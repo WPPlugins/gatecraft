@@ -21,7 +21,7 @@ $ready = $steps && !empty($ev['venue_id']) && $cats > 0;
   <div>
     <a class="back" href="/admin/events"><?php echo wp_kses( icon('arrow-left'), allowed_html() ); ?> Events</a>
     <h1 class="mt-8"><?php echo esc_html( $ev['title'] ); ?></h1>
-    <div class="row small muted mt-8"><?php echo wp_kses( badge($ev['status']), allowed_html() ); ?> <?php echo esc_html( fmt_dt($ev['starts_at']) ); ?><?php echo !empty($ev['venue_name']) ? ' · ' . esc_html($ev['venue_name']) : ''; ?></div>
+    <div class="row small muted mt-8"><?php echo wp_kses( badge($ev['status']), allowed_html() ); ?> <?php echo esc_html( fmt_dt($ev['starts_at'], $ev) ); ?><?php echo !empty($ev['venue_name']) ? ' · ' . esc_html($ev['venue_name']) : ''; ?></div>
   </div>
   <div class="row">
     <a class="btn" href="/e/<?php echo esc_attr( $ev['slug'] ); ?>" target="_blank"><?php echo wp_kses( icon('external'), allowed_html() ); ?> <?php echo esc_html( $ev['status'] === 'published' ? 'View public page' : 'Preview' ); ?></a>

@@ -95,6 +95,7 @@ function admin_event(int $id): array
 {
     $ev = event_with_venue($id);
     if (!$ev) abort(404, 'Event not found.');
+    display_tz($ev, true); // the screens of one event show its times in its time zone
     return $ev;
 }
 
@@ -229,10 +230,13 @@ function a_event_save(): void
     // An unlisted event's address gets a private part, so it cannot be guessed from the title.
     if (post('visibility') === 'unlisted') $slug = event_private_slug($slug);
     if (qv('SELECT 1 FROM {events} WHERE slug = ? AND id <> ?', [$slug, $id])) $slug = post('visibility') === 'unlisted' ? event_private_slug(event_slug_base($slug)) : substr($slug, 0, 110) . '-' . strtolower(random_code(4));
-    $start = dt_in(post('starts_at'));
+    // Times are typed in the event's time zone ('' = the site's) and stored in the site's.
+    $tz = post('timezone');
+    $tz = $tz !== '' && tz_valid($tz) ? $tz : null;
+    $start = dt_in(post('starts_at'), $tz);
     if (!$start) fail('Start date and time are required.');
-    $end = dt_in(post('ends_at'));
-    $doors = dt_in(post('doors_at'));
+    $end = dt_in(post('ends_at'), $tz);
+    $doors = dt_in(post('doors_at'), $tz);
     if ($end && $end < $start) fail('The end time must be after the start time.');
     if ($doors && $doors > $start) fail('Doors must open before the event starts.');
     $venueId = post_int('venue_id') ?: null;
@@ -254,7 +258,7 @@ function a_event_save(): void
     ];
     // Payment methods allowed for this event. Ticking every method that is on stores "all" (NULL), so methods
     // you add later are offered too.
-    $choices = array_merge(card_enabled() ? ['card'] : [], array_keys(offline_methods()));
+    $choices = array_merge(card_enabled() ? ['card'] : [], paypal_enabled() ? ['paypal'] : [], array_keys(offline_methods()));
     $picked = array_values(array_intersect($choices, array_map('strval', post_list('pay_methods'))));
     if ($choices && post_has('pay_methods_sent') && !$picked) fail('Choose at least one payment method for this event.');
     $payMethods = (!post_has('pay_methods_sent') || count($picked) === count($choices)) ? null : wp_json_encode($picked);
@@ -271,7 +275,7 @@ function a_event_save(): void
     $payChanged = $payDetailsJson !== null && ($id ? (string)($old['payment_details'] ?? '') !== $payDetailsJson : true);
     if ($payChanged) sensitive_confirm('payments');
     $cover = handle_image_upload('cover', 1800);
-    tx(function () use ($id, $data, $cover, $old, $payMethods, $payDetailsJson, &$newId) {
+    tx(function () use ($id, $data, $cover, $old, $payMethods, $payDetailsJson, $tz, &$newId) {
         if ($id) {
             q('UPDATE {events} SET title=?, slug=?, summary=?, category=?, description=?, venue_id=?, capacity=?, starts_at=?, ends_at=?, doors_at=?, status=?, visibility=?, max_per_order=?, terms=?, email_note=?, updated_at=? WHERE id=?',
                 array_merge($data, [now(), $id]));
@@ -282,9 +286,9 @@ function a_event_save(): void
             $newId = (int)db_insert_id();
         }
         $designJson = $old['design'] ?? null; // the page designer (Gatecraft Pro) saves designs on its own screen
-        q('UPDATE {events} SET payment_details = ? WHERE id = ?', [$payDetailsJson, $newId]);
+        q('UPDATE {events} SET payment_details = ?, timezone = ? WHERE id = ?', [$payDetailsJson, $tz, $newId]);
         q('UPDATE {events} SET payment_methods = ?, hero_overlay = ?, bot_check = ?, design = ? WHERE id = ?', [$payMethods, post_bool('hero_overlay') ? 1 : 0, (post_has('bot_check_sent') ? post_bool('bot_check') : !empty($old['bot_check'])) ? 1 : 0, $designJson, $newId]);
-        if (post_has('language')) q('UPDATE {events} SET language = ? WHERE id = ?', [isset(GATECRAFT_LANGUAGES[post('language')]) ? post('language') : null, $newId]);
+        if (post_has('language')) q('UPDATE {events} SET language = ? WHERE id = ?', [language_installed(post('language')) ? post('language') : null, $newId]);
         if ($cover) q('UPDATE {events} SET cover_image = ? WHERE id = ?', [$cover, $newId]);
         elseif (post_bool('remove_cover')) q('UPDATE {events} SET cover_image = NULL WHERE id = ?', [$newId]);
     });
@@ -293,6 +297,7 @@ function a_event_save(): void
     if ($payChanged) security_alert('Payment details changed for an event', 'The bank account or other payment details that buyers of "' . $title . '" see were changed. Check them before more people pay.', '/admin/events/' . $newId);
     audit($id ? 'event.update' : 'event.create', 'event', $newId, ['title' => $title, 'status' => $status]);
     flash('success', $id ? 'Event saved.' : 'Event created. Now add ticket categories.');
+    if ($old && (string)($old['timezone'] ?? '') !== (string)($tz ?? '')) flash('info', 'The time zone changed. Announcement times and ticket sale windows keep their moment in time, so check them on their tabs.');
     back_to($id ? "/admin/events/$newId" : "/admin/events/$newId/tickets");
 }
 
@@ -351,7 +356,7 @@ function a_event_duplicate(int $id): void
     $ev = q1('SELECT * FROM {events} WHERE id = ?', [$id]) ?? abort(404);
     set_back("/admin/events/$id/duplicate");
     $title = str_in('title', 190, true, 'Title');
-    $start = dt_in(post_text('starts_at'));
+    $start = dt_in(post_text('starts_at'), $ev);
     if (!$start) fail('Enter the start date and time of the copy.');
     $r = tx(fn() => event_clone($id, ['starts_at' => $start, 'title' => $title, 'slug' => slugify($title) ?: $ev['slug'], 'status' => 'draft',
         'series_id' => null, 'user_id' => current_user()['id'], 'copy' => event_copy_from_post()]));
@@ -445,8 +450,9 @@ function a_announcement_save(int $eventId): void
     $title = str_in('title', 190, true, 'Headline');
     $body = rich_in('body', 5000);
     $level = in_array(post('level'), ['info', 'important', 'urgent'], true) ? post('level') : 'info';
-    $from = dt_in(post('show_from'));
-    $until = dt_in(post('show_until'));
+    $ev = q1('SELECT timezone FROM {events} WHERE id = ?', [$eventId]) ?: [];
+    $from = dt_in(post('show_from'), $ev);
+    $until = dt_in(post('show_until'), $ev);
     if ($from && $until && $until <= $from) fail('The hide date must be after the show date.');
     $active = post_bool('is_active');
     if ($id) {
@@ -981,6 +987,7 @@ function a_settings(): void
 {
     $tab = get_str('tab', 'branding');
     if (!isset(setting_tabs()[$tab])) $tab = 'branding';
+    if ($tab === 'regional') delete_transient('gatecraft_languages'); // show a translation added a moment ago
     $tpl = get_str('tpl', 'tickets');
     if (!isset(email_templates()[$tpl])) $tpl = 'tickets';
     render('admin/settings', ['title' => 'Settings', 'tab' => $tab, 'tpl' => $tpl, 'nav' => 'settings',
@@ -1002,16 +1009,16 @@ function setting_rules(string $tab): array
             'support_email' => ['email'], 'support_phone' => ['text', 40], 'social_instagram' => ['url'], 'social_x' => ['url'], 'social_linkedin' => ['url'], 'social_facebook' => ['url'], 'social_website' => ['url'], 'footer_links' => ['links'], 'meta_description' => ['text', 300]],
         'emails' => ['mail_from_name' => ['text', 80], 'mail_from_address' => ['email'], 'reply_to' => ['email'], 'email_footer' => ['text', 300]],
         'checkout' => ['pay_card' => ['bool'], 'guest_checkout' => ['bool'], 'phone_mode' => ['enum', ['optional', 'required', 'hidden']],
-            'require_terms' => ['bool'], 'hold_minutes' => ['int', 10, 120], 'offline_hold_hours' => ['int', 1, 336], 'pay_konbini' => ['bool'], 'pay_paypay_stripe' => ['bool'], 'konbini_days' => ['int', 1, 14],
+            'require_terms' => ['bool'], 'hold_minutes' => ['int', 10, 120], 'offline_hold_hours' => ['int', 1, 336], 'pay_konbini' => ['bool'], 'pay_paypay_stripe' => ['bool'], 'konbini_days' => ['int', 1, 14], 'pay_local_eu' => ['bool'], 'pay_sepa' => ['bool'],
             'tax_note' => ['text', 200]],
         'notifications' => array_merge(
             array_merge(...array_map(fn($k) => ["alert_{$k}_app" => ['bool'], "alert_{$k}_email" => ['bool']], array_keys(alert_types()))),
             ['capacity_threshold' => ['int', 1, 100], 'alert_recipients' => ['enum', ['staff', 'list']], 'alert_emails' => ['emails'],
              'expired_email' => ['bool'], 'daily_summary_enabled' => ['bool'], 'daily_summary_time' => ['time']]),
-        'security' => ['free_email_confirm' => ['bool'], 'staff_2fa' => ['bool'], 'password_breach_check' => ['bool'], 'session_idle_minutes' => ['int', 5, 1440],
+        'security' => ['free_email_confirm' => ['bool'], 'staff_2fa' => ['bool'], 'password_breach_check' => ['bool'], 'security_check_wporg' => ['bool'], 'session_idle_minutes' => ['int', 5, 1440],
             'staff_session_hours' => ['int', 1, 24], 'login_max_attempts' => ['int', 3, 20], 'login_lock_minutes' => ['int', 1, 1440], 'code_tries' => ['int', 5, 200], 'admin_ip_allowlist' => ['ips']],
         'legal' => ['terms_text' => ['text', $t['doc']], 'refund_text' => ['text', $t['doc']], 'privacy_text' => ['text', $t['doc']], 'checkout_agreement' => ['text', 300], 'business_details' => ['text', 5000]],
-        'regional' => ['date_format' => ['enum', ['en', 'ymd', 'us']], 'time_format' => ['enum', ['24', '12']], 'currency' => ['enum', ['JPY', 'USD', 'EUR', 'GBP', 'AUD', 'CAD', 'SGD', 'INR']], 'delete_data_on_uninstall' => ['bool']],
+        'regional' => ['date_format' => ['enum', ['en', 'ymd', 'us']], 'time_format' => ['enum', ['24', '12']], 'currency' => ['enum', ['JPY', 'USD', 'EUR', 'GBP', 'AUD', 'CAD', 'SGD', 'INR', 'PLN', 'CHF', 'SEK', 'DKK']], 'delete_data_on_uninstall' => ['bool']],
         default => [],
     }, $tab);
 }
@@ -1024,7 +1031,7 @@ function a_settings_save(): void
     $out = [];
     foreach (setting_rules($tab) as $k => $rule) {
         // A setting whose field is not on the form keeps its value (unticked checkboxes are never sent, so they still count as off).
-        if ($rule[0] !== 'bool' && !post_has($k)) continue;
+        if (!in_array($rule[0], ['bool', 'langs'], true) && !post_has($k)) continue;
         $v = post_text($k);
         $label = ucfirst(str_replace('_', ' ', $k));
         switch ($rule[0]) {
@@ -1064,6 +1071,11 @@ function a_settings_save(): void
                 foreach ($list as $d) if (!preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $d)) fail("\"$d\" is not a valid domain.");
                 $v = implode(', ', $list);
                 break;
+            case 'langs':
+                // Ticked languages that are installed here; the earlier Japanese switch follows the list.
+                $v = implode(',', array_values(array_intersect(array_keys(languages_installed()), array_map('strval', post_list($k)))));
+                $out['language_ja'] = in_array('ja', explode(',', $v), true) ? '1' : '0';
+                break;
             case 'ips':
                 $list = array_filter(array_map('trim', preg_split('/[\s,]+/', $v) ?: []));
                 foreach ($list as $ip) if (!valid_ip_or_cidr($ip)) fail("\"$ip\" is not a valid IP address or range.");
@@ -1076,7 +1088,7 @@ function a_settings_save(): void
     if ($tab === 'checkout') {
         $out['offline_methods'] = wp_json_encode(parse_offline_methods_post(), JSON_UNESCAPED_UNICODE);
         $anyOffline = (bool)array_filter(json_decode($out['offline_methods'], true), fn($m) => $m['on']);
-        if (!$anyOffline && ($out['pay_card'] === '0' || cfg('stripe_secret', '') === '')) fail('Keep at least one payment method on.');
+        if (!$anyOffline && ($out['pay_card'] === '0' || cfg('stripe_secret', '') === '') && (($out['pay_paypal'] ?? '0') === '0' || !paypal_ready())) fail('Keep at least one payment method on.');
     }
     if ($tab === 'checkout' && isset($out['tax_reg_number'])) $out['tax_reg_number'] = strtoupper((string)preg_replace('/\s+/', '', $out['tax_reg_number']));
     if ($tab === 'checkout' && isset($out['tax_mode']) && $out['tax_mode'] !== 'none' && (float)($out['tax_rate'] ?? 0) <= 0) fail('Enter a tax rate above zero, or choose No tax line.');
@@ -1096,6 +1108,7 @@ function a_settings_save(): void
         }
     }
     setting_save($out);
+    if ($tab === 'regional') delete_transient('gatecraft_languages');
     foreach ($old ?? [] as $o) delete_upload($o ?: null);
     audit('settings.save', 'settings', null, ['tab' => $tab, 'keys' => array_keys($out)]);
     if ($watch) security_alert('Settings changed: ' . implode(', ', array_keys($watch)), implode("\n", $watch), '/admin/settings?tab=' . $tab);
@@ -1176,7 +1189,6 @@ function a_pro_settings_clear(): void
     if (!feature('approvals')) $n += q("UPDATE {ticket_categories} SET requires_approval = 0 WHERE requires_approval = 1 AND event_id IN ($upcoming)", [now()])->rowCount();
     if (!feature('auto_discounts')) $n += q("UPDATE {discounts} SET is_active = 0 WHERE auto_apply = 1 AND is_active = 1 AND (event_id IS NULL OR event_id IN ($upcoming))", [now()])->rowCount();
     if (!feature('questions')) $n += q("DELETE FROM {event_questions} WHERE event_id IN ($upcoming)", [now()])->rowCount();
-    if (!feature('bot_check')) $n += q("UPDATE {events} SET bot_check = 0 WHERE bot_check = 1 AND id IN (SELECT id FROM ($upcoming) u)", [now()])->rowCount();
     audit('settings.pro_cleared', null, null, ['changed' => $n]);
     flash('success', 'Done. ' . plural($n, 'setting') . ' cleared.');
     back_to('/admin');
@@ -1223,7 +1235,7 @@ function a_audit(): void
 
 function a_event_import(): void
 {
-    render('admin/event_import', ['title' => 'Import an event', 'nav' => 'events', 'canBookings' => can('settings')]);
+    render('admin/event_import', ['title' => 'Import an event', 'nav' => 'events', 'canBookings' => can('settings'), 'sources' => migrate_sources()]);
 }
 
 function a_event_import_do(): void

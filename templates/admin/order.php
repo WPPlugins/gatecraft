@@ -27,7 +27,7 @@ $pay = $o['payment_method'] === 'stripe' ? 'Card (Stripe)' : (payment_label($o) 
     </section>
 
     <section class="card card-flush">
-      <div class="card-head"><h2>Items</h2><a class="small strong" href="/admin/events/<?php echo (int)$o['event_id']; ?>"><?php echo esc_html( $o['event_title'] ); ?>, <?php echo esc_html( fmt_date($o['starts_at']) ); ?></a></div>
+      <div class="card-head"><h2>Items</h2><a class="small strong" href="/admin/events/<?php echo (int)$o['event_id']; ?>"><?php echo esc_html( $o['event_title'] ); ?>, <?php echo esc_html( fmt_date($o['starts_at'], $o) ); ?></a></div>
       <div class="card-body summary">
         <?php foreach ($items as $it): ?><div class="line"><span><?php echo (int)$it['qty']; ?> × <?php echo esc_html( $it['category_name'] ); ?></span><span><?php echo esc_html( money($it['qty'] * $it['unit_price']) ); ?></span></div><?php endforeach; ?>
         <?php if ((int)$o['discount_amount'] > 0): ?><div class="line disc"><span>Discount<?php echo $discount ? ': ' . esc_html($discount['code'] ?: $discount['name']) : ''; ?></span><span>-<?php echo esc_html( money((int)$o['discount_amount']) ); ?></span></div><?php endif; ?>

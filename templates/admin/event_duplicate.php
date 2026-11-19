@@ -6,7 +6,7 @@
   <section class="card form-grid">
     <div class="span-all"><h2>Duplicate this event</h2><p class="sub">The copy is a draft with the same venue, ticket categories and prices. Bookings are not copied. End time, doors, ticket sale windows and discount dates move with the new start.</p></div>
     <?php echo wp_kses( field('text', 'title', 'Title of the copy', $ev['title'], ['required' => true, 'maxlength' => 190]), allowed_html() ); ?>
-    <?php echo wp_kses( field('datetime-local', 'starts_at', 'Starts', dt_val($ev['starts_at']), ['required' => true]), allowed_html() ); ?>
+    <?php echo wp_kses( field('datetime-local', 'starts_at', 'Starts', dt_val($ev['starts_at'], $ev), ['required' => true]), allowed_html() ); ?>
     <div class="span-all stack-sm">
       <strong class="small">Also copy</strong>
       <?php foreach (EVENT_COPY_PARTS as $k => $label): ?>

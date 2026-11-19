@@ -90,7 +90,7 @@ class Elementor_Events_Widget extends Elementor_Widget
         $this->add_control('limit', ['label' => t('Number of events'), 'type' => \Elementor\Controls_Manager::NUMBER, 'min' => 1, 'max' => 60, 'default' => 6]);
         $this->add_control('category', ['label' => t('Category'), 'type' => \Elementor\Controls_Manager::SELECT, 'options' => elementor_category_options(), 'default' => '']);
         $this->add_control('view', ['label' => t('Layout'), 'type' => \Elementor\Controls_Manager::SELECT, 'default' => '', 'options' => [
-            '' => t('Default (as in Gatecraft settings)'), 'small' => t('Small cards'), 'medium' => t('Medium cards'), 'wide' => t('Wide cards'), 'full' => t('Full width cards'), 'list' => t('List'),
+            '' => t('Default (as in Gatecraft settings)'), 'small' => t('Small cards'), 'medium' => t('Medium cards'), 'wide' => t('Wide cards'), 'full' => t('Full width cards'), 'list' => t('List'), 'calendar' => t('Month calendar'),
         ]]);
         $this->end_controls_section();
     }

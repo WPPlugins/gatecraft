@@ -40,10 +40,13 @@ if (!defined('ABSPATH')) exit;
  *   gatecraft_order_paid        order id: a booking was confirmed (paid, free or added by staff)
  */
 
-/** True when an add-on provides this feature (for example "approvals"). Used to show or hide related screens. */
+/** Features the free plugin has itself (they were in Gatecraft Pro before WF.2026.3.0.0). */
+const GATECRAFT_FREE_FEATURES = ['series', 'bot_check', 'security_check'];
+
+/** True when this plugin or an add-on provides this feature (for example "approvals"). Used to show or hide related screens. */
 function feature(string $name): bool
 {
-    return in_array($name, (array)apply_filters('gatecraft_features', []), true);
+    return in_array($name, GATECRAFT_FREE_FEATURES, true) || in_array($name, (array)apply_filters('gatecraft_features', []), true);
 }
 
 /** A named place in a template where add-ons print their own (escaped) markup. */

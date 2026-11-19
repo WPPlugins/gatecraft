@@ -1,8 +1,8 @@
 <?php namespace Gatecraft; defined('ABSPATH') || exit; // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound, WordPress.WP.GlobalVariablesOverride.Prohibited -- templates run inside include_template(), so their variables are local ?>
 <?php
 $evOpts = ['' => 'Choose an event'];
-foreach ($events as $x) $evOpts[$x['id']] = $x['title'] . ' (' . fmt_date($x['starts_at']) . ')';
-if ($ev && !isset($evOpts[$ev['id']])) $evOpts[$ev['id']] = $ev['title'] . ' (' . fmt_date($ev['starts_at']) . ')';
+foreach ($events as $x) $evOpts[$x['id']] = $x['title'] . ' (' . fmt_date($x['starts_at'], $x) . ')';
+if ($ev && !isset($evOpts[$ev['id']])) $evOpts[$ev['id']] = $ev['title'] . ' (' . fmt_date($ev['starts_at'], $ev) . ')';
 $help = [
     'comp' => 'Free tickets for guests, artists, press and sponsors. Counted as tickets, not as revenue.',
     'cash' => 'Someone paying in cash at the door or the box office. Counted as revenue at the normal price.',

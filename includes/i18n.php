@@ -10,49 +10,129 @@ if (!defined('ABSPATH')) exit;
  *
  * Pages are written in English. When another language is active, the finished HTML is translated on its way out:
  * text between tags and the readable attributes (placeholder, title, aria-label, alt, button values, confirm texts)
- * are looked up in a dictionary of exact phrases, then in a short list of patterns for phrases with a value inside
- * them. Anything not found stays in English, so a missing phrase never breaks a page. Text that people type
- * (event titles, descriptions, venue names) is left alone unless it happens to be an exact dictionary phrase;
- * anything inside an element marked translate="no" is never touched.
+ * are looked up as exact phrases, then as patterns for phrases with a value inside them ("3 tickets left"). Anything
+ * not found stays in English, so a missing phrase never breaks a page. Text that people type (event titles,
+ * descriptions, venue names) is left alone unless it happens to be an exact phrase; anything inside an element marked
+ * translate="no" is never touched.
  *
- * Which language a page uses, first match wins:
+ * The phrases are standard WordPress translations (gettext), in the text domain "gatecraft" (and "gatecraft-pro" for
+ * the add-on). Every phrase is listed in includes/i18n-strings.php, so wp i18n make-pot, translate.wordpress.org and
+ * Loco Translate find it; patterns are in includes/i18n-catalogue.php. bin/i18n rebuilds the files. For each language
+ * the files are read in this order, the first one that has a phrase wins:
+ *   1. wp-content/languages/loco/plugins/<domain>-<locale>.mo (Loco Translate's custom translations)
+ *   2. wp-content/languages/plugins/<domain>-<locale>.mo (WordPress.org language packs)
+ *   3. the plugin's own languages/<domain>-<locale>.mo (Japanese ships with the plugin)
+ * (WordPress uses the faster .l10n.php file beside a .mo when there is one.)
+ *
+ * Language codes: "en", "ja", or another WordPress locale such as "de_DE". Which language a page uses, first match wins:
  *   1. ?lang=xx in the address (also remembered, see 2 and 3)
  *   2. the signed-in person's own choice
  *   3. the visitor's choice, remembered in a cookie
  *   4. on public pages for one event or booking: that event's language
- *   5. the site's default language
+ *   5. the site's default language (set under Settings > Regional, or else the WordPress site language when Gatecraft
+ *      has that translation)
  */
 
+/** The languages that are always known by name. Others are named from the table in language_name(). */
 const GATECRAFT_LANGUAGES = ['en' => 'English', 'ja' => '日本語'];
 
-add_filter('gatecraft_setting_defaults', fn(array $d) => $d + ['language_default' => 'en', 'language_ja' => '0', 'language_switcher' => '1']);
+add_filter('gatecraft_setting_defaults', fn(array $d) => $d + ['language_default' => '', 'language_ja' => '0', 'languages_on' => '', 'language_switcher' => '1']);
 add_filter('gatecraft_setting_rules', function (array $r, string $tab) {
     if ($tab !== 'regional') return $r;
-    return $r + ['language_default' => ['enum', array_keys(GATECRAFT_LANGUAGES)], 'language_ja' => ['bool'], 'language_switcher' => ['bool']];
+    return $r + ['language_default' => ['enum', array_merge([''], array_keys(languages_installed()))], 'languages_on' => ['langs'], 'language_switcher' => ['bool']];
 }, 10, 2);
 
-/** The file with the phrases of a language that ships with the plugin, or '' when there is none. */
-function language_file(string $lang): string
+/** A language code Gatecraft can store: "en", "ja" or a WordPress locale such as "pt_BR" or "de_DE_formal". */
+function language_code_ok($c): bool
 {
-    if (!preg_match('/^[a-z]{2}$/', $lang)) return '';
-    $f = GATECRAFT_DIR . 'languages/' . $lang . '.php';
-    return is_file($f) ? $f : '';
+    return is_string($c) && strlen($c) <= 20 && (bool)preg_match('/^[a-z]{2,3}(_[A-Z]{2}(_[a-z0-9]+)?)?$/', $c);
+}
+
+/** The WordPress locale of a language code. */
+function language_locale(string $lang): string
+{
+    return $lang === 'en' ? 'en_US' : $lang;
+}
+
+/** For the lang attribute of HTML: "de-DE". */
+function language_bcp47(string $lang): string
+{
+    return str_replace('_', '-', preg_replace('/_(formal|informal)$/', '', $lang) ?? $lang);
+}
+
+/** Native names of common languages, for menus. Anything else shows its code. */
+function language_name(string $lang): string
+{
+    static $names = [
+        'en' => 'English', 'ja' => '日本語', 'de_DE' => 'Deutsch', 'de_DE_formal' => 'Deutsch (Sie)', 'de_CH' => 'Deutsch (Schweiz)', 'de_AT' => 'Deutsch (Österreich)',
+        'fr_FR' => 'Français', 'fr_CA' => 'Français (Canada)', 'fr_BE' => 'Français (Belgique)', 'es_ES' => 'Español', 'es_MX' => 'Español (México)', 'it_IT' => 'Italiano',
+        'nl_NL' => 'Nederlands', 'nl_NL_formal' => 'Nederlands (formeel)', 'nl_BE' => 'Nederlands (België)', 'pt_PT' => 'Português', 'pt_BR' => 'Português do Brasil',
+        'pl_PL' => 'Polski', 'sv_SE' => 'Svenska', 'da_DK' => 'Dansk', 'nb_NO' => 'Norsk bokmål', 'fi' => 'Suomi', 'cs_CZ' => 'Čeština', 'sk_SK' => 'Slovenčina',
+        'hu_HU' => 'Magyar', 'ro_RO' => 'Română', 'el' => 'Ελληνικά', 'tr_TR' => 'Türkçe', 'ru_RU' => 'Русский', 'uk' => 'Українська', 'he_IL' => 'עברית',
+        'ar' => 'العربية', 'hi_IN' => 'हिन्दी', 'th' => 'ไทย', 'vi' => 'Tiếng Việt', 'id_ID' => 'Bahasa Indonesia', 'ms_MY' => 'Bahasa Melayu',
+        'ko_KR' => '한국어', 'zh_CN' => '简体中文', 'zh_TW' => '繁體中文', 'zh_HK' => '香港中文', 'en_GB' => 'English (UK)', 'en_AU' => 'English (Australia)', 'en_CA' => 'English (Canada)',
+    ];
+    return $names[$lang] ?? $lang;
+}
+
+/** Text domains and the folder each plugin keeps its own translations in. Gatecraft Pro adds its own. */
+function i18n_domains(): array
+{
+    return (array)apply_filters('gatecraft_text_domains', ['gatecraft' => GATECRAFT_DIR . 'languages/']);
+}
+
+/** Translation files of one domain and locale, best first (see the top of this file). */
+function i18n_files(string $domain, string $dir, string $locale): array
+{
+    $out = [];
+    foreach ([WP_LANG_DIR . '/loco/plugins/', WP_LANG_DIR . '/plugins/', $dir] as $base) {
+        $mo = $base . $domain . '-' . $locale . '.mo';
+        if (is_file($mo) || is_file(substr($mo, 0, -3) . '.l10n.php')) $out[] = $mo;
+    }
+    return $out;
 }
 
 /**
- * True when the phrases for a language are installed. English is built in and Japanese ships in languages/ja.php.
- * Add-ons can supply more languages through the gatecraft_language_installed and gatecraft_dictionary filters.
+ * Every language with a Gatecraft translation on this site: English, plus each locale that has a "gatecraft" file in
+ * one of the three places. Add-ons can add languages with the gatecraft_language_installed filter.
  */
-function language_installed(string $lang): bool
+function languages_installed(): array
 {
-    return $lang === 'en' || language_file($lang) !== '' || (bool)apply_filters('gatecraft_language_installed', false, $lang);
+    static $found = null;
+    if ($found !== null) return $found;
+    // Kept for an hour (and cleared when plugins or translations are updated), so pages do not scan folders every time.
+    $c = get_transient('gatecraft_languages');
+    if (is_array($c) && isset($c['en'])) return $found = $c;
+    $found = ['en' => language_name('en')];
+    foreach ([WP_LANG_DIR . '/loco/plugins/', WP_LANG_DIR . '/plugins/', GATECRAFT_DIR . 'languages/'] as $base) {
+        foreach (array_merge((array)glob($base . 'gatecraft-*.mo'), (array)glob($base . 'gatecraft-*.l10n.php')) as $f) {
+            if (!preg_match('/^gatecraft-(.+?)\.(mo|l10n\.php)$/', basename((string)$f), $m)) continue;
+            $code = $m[1] === 'en_US' ? 'en' : $m[1];
+            if (language_code_ok($code)) $found[$code] = language_name($code);
+        }
+    }
+    foreach (['ja', 'ko_KR', 'zh_CN', 'zh_TW', 'de_DE', 'fr_FR', 'es_ES'] as $c) {
+        if (!isset($found[$c]) && apply_filters('gatecraft_language_installed', false, $c)) $found[$c] = language_name($c);
+    }
+    set_transient('gatecraft_languages', $found, HOUR_IN_SECONDS);
+    return $found;
 }
 
-/** Languages people can choose on this site. English is always available. */
+add_action('upgrader_process_complete', fn() => delete_transient('gatecraft_languages'));
+
+/** True when a language's translation is on this site. English is built in. */
+function language_installed(string $lang): bool
+{
+    return isset(languages_installed()[$lang]);
+}
+
+/** Languages people can choose on this site: English, and every installed language an admin switched on. */
 function languages_enabled(): array
 {
-    $out = ['en' => GATECRAFT_LANGUAGES['en']];
-    if (setting_on('language_ja') && language_installed('ja')) $out['ja'] = GATECRAFT_LANGUAGES['ja'];
+    $out = ['en' => language_name('en')];
+    $on = array_filter(explode(',', setting('languages_on')));
+    if (setting_on('language_ja')) $on[] = 'ja'; // the setting from before other languages could be added
+    foreach (languages_installed() as $code => $name) if ($code !== 'en' && in_array($code, $on, true)) $out[$code] = $name;
     return $out;
 }
 
@@ -61,11 +141,26 @@ function language_valid($l): bool
     return is_string($l) && isset(languages_enabled()[$l]);
 }
 
-/** The site default, falling back to English when the default language is switched off. */
+/** A code as sent in an address or a cookie (case and separator may differ), matched to an enabled language, or null. */
+function language_pick($raw): ?string
+{
+    if (!is_string($raw) || $raw === '' || strlen($raw) > 20) return null;
+    $k = strtolower(str_replace('-', '_', $raw));
+    foreach (array_keys(languages_enabled()) as $code) if (strtolower($code) === $k) return $code;
+    return null;
+}
+
+/** The site default: the setting, else the WordPress site language when it is enabled here, else English. */
 function language_default(): string
 {
     $d = setting('language_default');
-    return language_valid($d) ? $d : 'en';
+    if (language_valid($d)) return $d;
+    if ($d === '') {
+        $site = get_locale();
+        $code = $site === 'en_US' ? 'en' : $site;
+        if (language_valid($code)) return $code;
+    }
+    return 'en';
 }
 
 /** Set by a public page about one event or booking, so its language applies when the visitor has not chosen one. */
@@ -80,7 +175,7 @@ function language_context($lang = null, bool $set = false): ?string
 function language_force(?string $lang = null, bool $set = false): ?string
 {
     static $f = null;
-    if ($set) $f = $lang !== null && isset(GATECRAFT_LANGUAGES[$lang]) ? $lang : null;
+    if ($set) $f = $lang !== null && language_installed($lang) ? $lang : null;
     return $f;
 }
 
@@ -103,17 +198,17 @@ function current_language(): string
     static $chosen = false;
     if ($chosen === false) {
         $chosen = null;
-        // ?lang= is a display choice for this browser, compared with the enabled languages (language_valid()). It is saved
-        // on the signed-in account only when the link carries our nonce (language_save_from_link()).
-        $q = isset($_GET['lang']) && is_string($_GET['lang']) ? strtolower(substr(sanitize_key(wp_unslash($_GET['lang'])), 0, 5)) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display choice for this browser; the account is only changed after the nonce check in language_save_from_link()
-        if (language_valid($q)) {
+        // ?lang= is a display choice for this browser, matched against the enabled languages (language_pick()). It is
+        // saved on the signed-in account only when the link carries our nonce (language_save_from_link()).
+        $q = isset($_GET['lang']) && is_string($_GET['lang']) ? language_pick(sanitize_text_field(wp_unslash($_GET['lang']))) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display choice for this browser; the account is only changed after the nonce check in language_save_from_link()
+        if ($q !== null) {
             $chosen = $q;
             language_remember($q);
             language_save_from_link($q);
         } else {
             $u = PHP_SAPI === 'cli' ? null : current_user();
             $pref = $u ? user_language((int)$u['id']) : null;
-            $cookie = $GLOBALS['gatecraft_lang_chosen'] ?? (isset($_COOKIE['gc_lang']) && is_string($_COOKIE['gc_lang']) ? sanitize_key(wp_unslash($_COOKIE['gc_lang'])) : null);
+            $cookie = $GLOBALS['gatecraft_lang_chosen'] ?? (isset($_COOKIE['gc_lang']) && is_string($_COOKIE['gc_lang']) ? language_pick(sanitize_text_field(wp_unslash($_COOKIE['gc_lang']))) : null);
             if (language_valid($pref)) $chosen = $pref;
             elseif (language_valid($cookie)) $chosen = $cookie;
         }
@@ -162,7 +257,7 @@ function user_language(int $userId): ?string
 
 function user_language_set(int $userId, ?string $lang): void
 {
-    $lang = $lang !== null && isset(GATECRAFT_LANGUAGES[$lang]) ? $lang : null;
+    $lang = $lang !== null && language_installed($lang) ? $lang : null;
     try {
         q('UPDATE {' . user_language_table() . '} SET language = ? WHERE ' . user_language_key() . ' = ?', [$lang, $userId]);
     } catch (\Throwable $e) {
@@ -218,31 +313,34 @@ function language_menu_html(bool $force = false): string
     $cur = current_language();
     $out = '<nav class="lang-switch" aria-label="Language" translate="no">';
     foreach ($langs as $k => $name) {
-        $label = '<span class="ls-long">' . e($name) . '</span><span class="ls-short" aria-hidden="true">' . e(strtoupper($k)) . '</span>';
-        $out .= $k === $cur ? '<span class="lang-on" lang="' . e($k) . '" aria-current="true" aria-label="' . e($name) . '">' . $label . '</span>'
-            : '<a href="' . e(language_link_url($k)) . '" lang="' . e($k) . '" hreflang="' . e($k) . '" rel="nofollow" aria-label="' . e($name) . '">' . $label . '</a>';
+        $tag = language_bcp47($k);
+        $label = '<span class="ls-long">' . e($name) . '</span><span class="ls-short" aria-hidden="true">' . e(strtoupper(explode('_', $k)[0])) . '</span>';
+        $out .= $k === $cur ? '<span class="lang-on" lang="' . e($tag) . '" aria-current="true" aria-label="' . e($name) . '">' . $label . '</span>'
+            : '<a href="' . e(language_link_url($k)) . '" lang="' . e($tag) . '" hreflang="' . e($tag) . '" rel="nofollow" aria-label="' . e($name) . '">' . $label . '</a>';
     }
     return $out . '</nav>';
 }
 
-/** Choices for a language select. $inherit adds an empty "use the default" option. */
+/** Choices for a language select: the languages switched on here. $inherit adds an empty "use the default" option. */
 function language_options(string $inherit = ''): array
 {
     $o = $inherit !== '' ? ['' => $inherit] : [];
-    return $o + GATECRAFT_LANGUAGES;
+    return $o + languages_enabled();
 }
 
 // ---------------------------------------------------------------- dates
 
-/** ldate() for dates people read: month and weekday names follow the language. */
-function ldate_h(string $format, ?int $ts = null): string
+/** ldate() for dates people read, in time zone $tz (default the site's): month and weekday names follow the language. */
+function ldate_h(string $format, ?int $ts = null, ?\DateTimeZone $tz = null): string
 {
     $ts ??= time();
-    if (current_language() !== 'ja') return ldate($format, $ts);
+    $d = (new \DateTimeImmutable('@' . $ts))->setTimezone($tz ?? wp_timezone());
+    $ldate = fn(string $f) => $d->format($f);
+    if (current_language() !== 'ja') return $ldate($format);
     static $map = ['j M Y' => 'Y年n月j日', 'j M' => 'n月j日', 'M' => 'n月', 'F Y' => 'Y年n月', 'g:i a' => 'A g:i'];
     $format = $map[$format] ?? $format;
     $days = ['日', '月', '火', '水', '木', '金', '土'];
-    $w = (int)ldate('w', $ts);
+    $w = (int)$ldate('w');
     $out = '';
     $len = strlen($format);
     for ($i = 0; $i < $len; $i++) {
@@ -251,9 +349,9 @@ function ldate_h(string $format, ?int $ts = null): string
         $out .= match ($c) {
             'D' => $days[$w],
             'l' => $days[$w] . '曜日',
-            'M', 'F' => ldate('n', $ts) . '月',
-            'A', 'a' => (int)ldate('G', $ts) < 12 ? '午前' : '午後',
-            default => ctype_alpha($c) ? ldate($c, $ts) : $c,
+            'M', 'F' => $ldate('n') . '月',
+            'A', 'a' => (int)$ldate('G') < 12 ? '午前' : '午後',
+            default => ctype_alpha($c) ? $ldate($c) : $c,
         };
     }
     return $out;
@@ -261,22 +359,77 @@ function ldate_h(string $format, ?int $ts = null): string
 
 // ---------------------------------------------------------------- translation
 
+/**
+ * The translations of one language, loaded once per request: each domain's files under a private domain name
+ * ("gatecraft@de_DE"), so one page can build an email in another language without switching the whole site.
+ * Returns the loaded domain names, best first.
+ */
+function i18n_loaded(string $lang): array
+{
+    static $loaded = [];
+    if (isset($loaded[$lang])) return $loaded[$lang];
+    $out = [];
+    $locale = language_locale($lang);
+    foreach (i18n_domains() as $domain => $dir) {
+        $files = i18n_files((string)$domain, (string)$dir, $locale);
+        if (!$files) continue;
+        $name = $domain . '@' . $locale;
+        // Loaded best last: WordPress merges a domain's files, and an entry already loaded is kept.
+        foreach ($files as $f) load_textdomain($name, $f, $locale);
+        $out[] = $name;
+    }
+    return $loaded[$lang] = $out;
+}
+
+/** One phrase in a language from the gettext files, or null when no file has it. */
+function i18n_lookup(string $text, string $lang): ?string
+{
+    // The translation controller tells a missing phrase (false) from one translated to the same words ("Excel").
+    $locale = language_locale($lang);
+    foreach (i18n_loaded($lang) as $name) {
+        $tr = \WP_Translation_Controller::get_instance()->translate($text, '', $name, $locale);
+        if (is_string($tr) && $tr !== '') return $tr;
+    }
+    return null;
+}
+
+/** The English patterns of every plugin: [regex, sentence with %1$s, a piece of text the English must contain, translated values, order]. */
+function i18n_catalogue(): array
+{
+    static $c = null;
+    if ($c !== null) return $c;
+    $c = (array)apply_filters('gatecraft_i18n_catalogue', (array)include __DIR__ . '/i18n-catalogue.php');
+    $c += ['patterns' => [], 'js' => []];
+    $c['js'] += ['phrases' => [], 'patterns' => []];
+    // One order across the plugins (the fifth value): a specific sentence is tried before a general one.
+    usort($c['patterns'], fn($a, $b) => ($a[4] ?? PHP_INT_MAX) <=> ($b[4] ?? PHP_INT_MAX));
+    return $c;
+}
+
+/** Phrases and patterns that add-ons give the old way (gatecraft_dictionary), looked up after the gettext files. */
 function i18n_dictionary(string $lang): array
 {
     static $cache = [];
     if (isset($cache[$lang])) return $cache[$lang];
-    $own = $lang === 'en' ? '' : language_file($lang);
-    $d = $lang === 'en' ? [] : (array)apply_filters('gatecraft_dictionary', $own !== '' ? (array)include $own : [], $lang);
+    $d = $lang === 'en' ? [] : (array)apply_filters('gatecraft_dictionary', [], $lang);
     $d += ['phrases' => [], 'patterns' => []];
-    // Phrases are matched with their spacing tidied, so a line break in a template does not stop a match.
     $phrases = [];
     foreach ($d['phrases'] as $en => $tr) $phrases[i18n_norm((string)$en)] = (string)$tr;
-    return $cache[$lang] = ['phrases' => $phrases, 'patterns' => (array)$d['patterns'], 'js' => (array)($d['js'] ?? [])];
+    return $cache[$lang] = ['phrases' => $phrases, 'patterns' => (array)$d['patterns']];
 }
 
 function i18n_norm(string $s): string
 {
     return trim((string)preg_replace('/\s+/u', ' ', $s));
+}
+
+/** Put the values into a translated sentence: %n$s is the n-th value, translated itself when n is in $translated. */
+function i18n_fill(string $sentence, array $m, array $translated, string $lang): string
+{
+    return (string)preg_replace_callback('/%(\d+)\$s/', function ($r) use ($m, $translated, $lang) {
+        $v = (string)($m[(int)$r[1]] ?? '');
+        return in_array((int)$r[1], $translated, true) ? t($v, $lang) : $v;
+    }, $sentence);
 }
 
 /** Translate one phrase. Returns it unchanged when there is nothing to do. */
@@ -288,10 +441,20 @@ function t(string $s, ?string $lang = null): string
     if ($key === '' || !preg_match('/[A-Za-z]{2}/', $key)) return $s;
     static $memo = [];
     if (isset($memo[$lang][$key])) return $memo[$lang][$key] === false ? $s : $memo[$lang][$key];
+    $tr = i18n_lookup($key, $lang);
+    if ($tr !== null) return $memo[$lang][$key] = $tr;
+    // Patterns: the English sentence is matched, and its translation filled with the values from the match.
+    foreach (i18n_catalogue()['patterns'] as $p) {
+        [$re, $sentence, $needle, $translated] = $p + [2 => '', 3 => []];
+        if ($needle !== '' && !str_contains($key, $needle)) continue;
+        if (!preg_match($re, $key, $m)) continue;
+        $tr = i18n_lookup($sentence, $lang);
+        if ($tr === null) break; // this language has no translation of the sentence: keep the English
+        return $memo[$lang][$key] = i18n_fill($tr, $m, (array)$translated, $lang);
+    }
+    // Add-ons that still give their phrases the old way.
     $d = i18n_dictionary($lang);
     if (isset($d['phrases'][$key])) return $memo[$lang][$key] = $d['phrases'][$key];
-    // Patterns: [regex, replacement, a fixed piece of text the phrase must contain]. In the replacement, {n} is the
-    // n-th value, itself translated when it is a known phrase (a payment method, a status), and $n is the raw value.
     foreach ($d['patterns'] as $p) {
         [$re, $rep] = $p;
         $needle = $p[2] ?? '';
@@ -356,7 +519,7 @@ function i18n_html(string $html, ?string $lang = null): string
             $out .= $p;
             continue;
         }
-        if ($tag === 'html') $p = (string)preg_replace('/\blang="[^"]*"/', 'lang="' . $lang . '"', $p);
+        if ($tag === 'html') $p = (string)preg_replace('/\blang="[^"]*"/', 'lang="' . language_bcp47($lang) . '"', $p);
         $selfClose = isset($void[$tag]) || str_ends_with($p, '/>');
         $no = (bool)preg_match('/\btranslate="no"|\bclass="[^"]*\bnotranslate\b/', $p);
         if (!$no && !$noDepth) $p = i18n_attrs($p, $tag, $lang);
@@ -410,9 +573,15 @@ function i18n_attach_script(string $handle): void
 {
     $lang = current_language();
     if ($lang === 'en') return;
-    $js = i18n_dictionary($lang)['js'] ?? [];
-    if (!$js) return;
-    $json = wp_json_encode(['lang' => $lang, 'phrases' => (object)($js['phrases'] ?? []), 'patterns' => $js['patterns'] ?? []], JSON_HEX_TAG | JSON_HEX_AMP);
+    $js = i18n_catalogue()['js'];
+    $phrases = [];
+    foreach ($js['phrases'] as $en) if (($tr = i18n_lookup((string)$en, $lang)) !== null) $phrases[(string)$en] = $tr;
+    $patterns = [];
+    foreach ($js['patterns'] as [$re, $sentence]) {
+        // The scripts fill {n} with the n-th value (translated when it is a known phrase).
+        if (($tr = i18n_lookup((string)$sentence, $lang)) !== null) $patterns[] = [(string)$re, (string)preg_replace('/%(\d+)\$s/', '{$1}', $tr)];
+    }
+    if (!$phrases && !$patterns) return;
+    $json = wp_json_encode(['lang' => $lang, 'phrases' => (object)$phrases, 'patterns' => $patterns], JSON_HEX_TAG | JSON_HEX_AMP);
     if ($json) wp_add_inline_script($handle, 'window.gcI18n=' . $json . ';', 'before');
 }
-

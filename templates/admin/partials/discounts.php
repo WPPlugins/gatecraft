@@ -4,7 +4,7 @@
 $return = $eventId ? "/admin/events/$eventId/discounts" : '/admin/discounts';
 $d = $edit;
 $evOpts = ['' => 'All events'];
-foreach ($events as $x) $evOpts[$x['id']] = $x['title'] . ' (' . fmt_date($x['starts_at']) . ')';
+foreach ($events as $x) $evOpts[$x['id']] = $x['title'] . ' (' . fmt_date($x['starts_at'], $x) . ')';
 $catOpts = ['' => 'All categories'];
 foreach ($cats as $c) $catOpts[$c['id']] = $c['name'];
 $n = now();
@@ -24,7 +24,7 @@ $n = now();
           <td class="small"><?php echo esc_html( discount_describe($r) ); ?></td>
           <td class="small"><?php echo esc_html( $r['event_title'] ?: 'All events' ); ?><?php echo $r['cat_name'] ? ' · ' . esc_html($r['cat_name']) : ''; ?></td>
           <td class="small"><?php echo (int)$r['uses']; ?><?php echo esc_html( $r['max_uses'] !== null ? ' / ' . (int)$r['max_uses'] : '' ); ?><?php echo esc_html( $r['max_per_email'] ? ', ' . (int)$r['max_per_email'] . ' per email' : '' ); ?></td>
-          <td class="small"><?php echo $r['starts_at'] || $r['ends_at'] ? esc_html(trim(($r['starts_at'] ? fmt_date($r['starts_at']) : '') . ' to ' . ($r['ends_at'] ? fmt_date($r['ends_at']) : 'open'))) : 'Always'; ?></td>
+          <td class="small"><?php echo $r['starts_at'] || $r['ends_at'] ? esc_html(trim(($r['starts_at'] ? fmt_date($r['starts_at'], wp_timezone()) : '') . ' to ' . ($r['ends_at'] ? fmt_date($r['ends_at'], wp_timezone()) : 'open'))) : 'Always'; ?></td>
           <td><span class="badge badge-<?php echo esc_attr( $tone ); ?>"><?php echo esc_html( $sl ); ?></span></td>
           <td class="num"><a class="btn btn-sm" href="?edit=<?php echo (int)$r['id']; ?>">Edit</a></td>
         </tr>

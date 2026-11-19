@@ -12,6 +12,8 @@ function public_routes(): array
     return [
         ['GET', '/', 'h_home', null],
         ['GET', '/e/{slug}', 'h_event', null],
+        ['GET', '/e/{slug}/calendar.ics', 'h_event_ics', null],
+        ['GET', '/calendar.ics', 'h_calendar_feed', null],
         ['POST', '/api/quote', 'h_quote', null],
         ['POST', '/checkout', 'h_checkout', null],
         ['GET', '/order/{token}', 'h_order', null],
@@ -21,6 +23,7 @@ function public_routes(): array
         ['POST', '/order/{token}/confirm', 'h_order_confirm_post', null],
         ['POST', '/order/{token}/confirm/resend', 'h_order_confirm_resend', null],
         ['GET', '/order/{token}/calendar.ics', 'h_order_ics', null],
+        ['GET', '/order/{token}/paypal', 'h_paypal_return', null],
         ['GET', '/order/{token}/tickets', 'h_order_tickets', null],
         ['GET', '/login', 'h_login', null],
         ['GET', '/login/2fa', 'h_twofa', null],
@@ -30,6 +33,7 @@ function public_routes(): array
         ['GET', '/account/security', 'h_security', null],
         ['POST', '/account/security/forget-browsers', 'h_trust_forget', null],
         ['POST', '/webhooks/stripe', 'h_stripe_webhook', null],
+        ['POST', '/webhooks/paypal', 'h_paypal_webhook', null],
         ['GET', '/unsubscribe', 'h_unsubscribe', null],
         ['POST', '/unsubscribe', 'h_unsubscribe_post', null],
         ['POST', '/unsubscribe/one-click', 'h_unsubscribe_one_click', null],
@@ -124,6 +128,7 @@ function h_event(string $slug): void
 {
     $data = event_page_data($slug) ?? abort(404, 'This event could not be found.');
     language_context($data['ev']['language'] ?? null, true);
+    display_tz($data['ev'], true);
     if (($data['ev']['visibility'] ?? 'public') === 'unlisted') {
         // Unlisted: keep the page out of search engines, and do not pass its private address on to other sites.
         header('X-Robots-Tag: noindex, nofollow');
@@ -148,6 +153,7 @@ function h_quote(): void
     $ev = q1("SELECT * FROM {events} WHERE id = ? AND status = 'published'", [post_int('event_id')]);
     if (!$ev || !event_reachable($ev)) json_out(['ok' => false, 'error' => 'Event not available.'], 404);
     language_context($ev['language'] ?? null, true);
+    display_tz($ev, true);
     $qty = post_list('qty');
     // Per-email code limits are only checked at checkout, so this endpoint cannot be used to learn who used a code.
     $email = current_user()['email'] ?? '';
@@ -177,6 +183,7 @@ function h_checkout(): void
     if (!$evRow) { flash('error', 'This event is not available.'); redirect('/'); }
     $slug = (string)$evRow['slug'];
     language_context($evRow['language'] ?: null, true);
+    display_tz($evRow, true);
     $back = '/e/' . $slug;
     if (!$user && setting('guest_checkout') !== '1') {
         flash('info', 'Please sign in to buy tickets.');
@@ -199,6 +206,14 @@ function h_checkout(): void
     $own = $user && strtolower((string)$user['email']) === strtolower((string)$order['buyer_email']);
     if ($consent !== 'off' && post_bool('contact_ok')) contact_upsert($order['buyer_email'], $order['buyer_name'], $order['language'] ?? current_language(), 'checkout', '', $own);
     sess_push('recent_orders', $order['public_token']);
+    if ($order['status'] === 'pending_payment' && $order['payment_method'] === 'paypal') {
+        try {
+            paypal_redirect(paypal_checkout_url($order));
+        } catch (RuntimeException $ex) {
+            if ($ex instanceof UserError) throw $ex;
+            flash('error', 'We could not reach PayPal. Your tickets are reserved, please try paying again.');
+        }
+    }
     if ($order['status'] === 'pending_payment' && $order['payment_method'] === 'stripe') {
         try {
             redirect(stripe_checkout_url($order));
@@ -215,6 +230,7 @@ function load_order_or_404(string $token): array
     $o = get_order_by_token($token);
     if (!$o) abort(404, 'Booking not found.');
     language_context($o['language'] ?: qv('SELECT language FROM {events} WHERE id = ?', [$o['event_id']]), true);
+    display_tz((string)qv('SELECT timezone FROM {events} WHERE id = ?', [$o['event_id']]), true);
     if (in_array($o['status'], ['pending_payment', 'awaiting_approval'], true) && $o['expires_at'] <= now()) {
         expire_orders();
         $o = get_order((int)$o['id']);
@@ -291,7 +307,15 @@ function h_order_pay(string $token): void
     rate_limit_or_abort('pay', 20, 600);
     $o = load_order_or_404($token);
     if ($o['status'] !== 'pending_payment') redirect(order_path($token));
+    if ($o['payment_method'] === 'paypal') {
+        try { paypal_redirect(paypal_checkout_url($o)); }
+        catch (UserError $ex) { flash('error', $ex->getMessage()); }
+        catch (RuntimeException $ex) { flash('error', 'We could not reach PayPal. Please try again in a moment.'); }
+        redirect(order_path($token));
+    }
     if ($o['payment_method'] !== 'stripe') redirect(order_path($token));
+    // A SEPA Direct Debit is already on its way: never start a second payment.
+    if (($o['pay_option'] ?? '') === 'SEPA Direct Debit') { flash('info', 'Your bank is still confirming your payment. Your tickets arrive by email once it is confirmed.'); redirect(order_path($token)); }
     if (($o['pay_option'] ?? '') === 'Konbini') {
         $slip = (string)($o['pay_instructions'] ?? '');
         if (str_starts_with($slip, 'https://')) redirect($slip);
@@ -313,11 +337,32 @@ function h_order_ics(string $token): void
     $o = load_order_or_404($token);
     $ics = event_ics((int)$o['event_id']);
     if ($ics === null) abort(404, 'We could not find that event.');
-    // A calendar file, never HTML: fixed headers (no request data in them) and nosniff, so a browser cannot treat it as a page.
+    send_ics($ics, 'event.ics', 'no-store');
+}
+
+/** The calendar file of one published event (its address is enough, as for the event page). */
+function h_event_ics(string $slug): void
+{
+    $row = q1("SELECT id, visibility FROM {events} WHERE slug = ? AND status = 'published'", [$slug]);
+    $ics = $row ? event_ics((int)$row['id']) : null;
+    if ($ics === null) abort(404, 'We could not find that event.');
+    if ($row['visibility'] === 'unlisted') { header('X-Robots-Tag: noindex, nofollow'); header('Referrer-Policy: no-referrer'); }
+    send_ics($ics, 'event.ics', 'no-store');
+}
+
+/** The public calendar feed of upcoming public events, for calendar apps to subscribe to. */
+function h_calendar_feed(): void
+{
+    send_ics(events_feed_ics(), 'events.ics', 'public, max-age=900');
+}
+
+/** A calendar file, never HTML: fixed headers (no request data in them) and nosniff, so a browser cannot treat it as a page. */
+function send_ics(string $ics, string $file, string $cache): never
+{
     header('Content-Type: text/calendar; charset=utf-8');
-    header('Content-Disposition: attachment; filename="event.ics"');
+    header('Content-Disposition: ' . ($file === 'events.ics' ? 'inline' : 'attachment') . '; filename="' . $file . '"');
     header('X-Content-Type-Options: nosniff');
-    header('Cache-Control: no-store');
+    header('Cache-Control: ' . $cache);
     echo $ics; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- text/calendar file, not HTML; every value is escaped for iCalendar by ics_text() in mailer.php
     exit;
 }
@@ -400,7 +445,7 @@ function h_logout(): void
 function h_account(): void
 {
     $u = require_login();
-    $orders = q('SELECT o.*, e.title AS event_title, e.starts_at, e.slug, e.cover_image, v.name AS venue_name, v.city AS venue_city,
+    $orders = q('SELECT o.*, e.title AS event_title, e.starts_at, e.timezone, e.slug, e.cover_image, v.name AS venue_name, v.city AS venue_city,
                  (SELECT COUNT(*) FROM {tickets} t WHERE t.order_id = o.id AND t.status = \'valid\') AS ticket_count
                  FROM {orders} o JOIN {events} e ON e.id = o.event_id LEFT JOIN {venues} v ON v.id = e.venue_id
                  WHERE o.user_id = ? ORDER BY e.starts_at DESC', [$u['id']])->fetchAll();

@@ -76,7 +76,7 @@ function ticket_card_ctx(array $o, array $ev, array $tickets): array
     $cover = upload_url($ev['cover_image'] ?? '');
     $brandName = setting('brand_name');
     $place = array_filter([$ev['venue_name'], $ev['venue_address'], trim(($ev['venue_postal'] ?? '') . ' ' . ($ev['venue_city'] ?? ''))]);
-    $times = array_filter([$ev['doors_at'] ? 'Doors ' . fmt_time($ev['doors_at']) : '', 'Starts ' . fmt_time($ev['starts_at']), $ev['ends_at'] ? 'Ends ' . fmt_time($ev['ends_at']) : '']);
+    $times = array_filter([$ev['doors_at'] ? 'Doors ' . fmt_time($ev['doors_at'], $ev) : '', 'Starts ' . fmt_time($ev['starts_at'], $ev), $ev['ends_at'] ? 'Ends ' . fmt_time($ev['ends_at'], $ev) : '']);
     $cats = [];
     foreach ($tickets as $t) {
         $hex = ticket_color($ev, $t);

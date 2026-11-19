@@ -17,7 +17,7 @@
           <?php foreach ($list as $o): ?>
             <tr>
               <td><a class="rowlink" href="/order/<?php echo esc_attr( $o['public_token'] ); ?>"><?php echo esc_html( $o['event_title'] ); ?></a><div class="tiny muted"><?php echo esc_html( implode(', ', array_filter([$o['venue_name'], $o['venue_city']])) ); ?></div></td>
-              <td><?php echo esc_html( fmt_dt($o['starts_at']) ); ?></td>
+              <td><?php echo esc_html( fmt_dt($o['starts_at'], $o) ); ?></td>
               <td><?php echo (int)$o['ticket_count']; ?></td>
               <td><?php echo wp_kses( order_badge($o), allowed_html() ); ?></td>
               <td class="num"><a class="btn btn-sm" href="/order/<?php echo esc_attr( $o['public_token'] ); ?>">Open</a></td>

@@ -91,7 +91,7 @@ function stripe_checkout_url(array $order): string
             // A method not switched on in the Stripe Dashboard makes Stripe refuse the session. Cards always work.
             foreach (array_keys($f) as $k) if (str_starts_with($k, 'payment_method_types[') || str_starts_with($k, 'payment_method_options[')) unset($f[$k]);
             $f['payment_method_types[0]'] = 'card';
-            notify_staff('payment', 'Stripe refused PayPay or konbini', 'Only card payment was offered for booking ' . $o['reference'] . '. Check that these methods are switched on in your Stripe Dashboard, under Payment methods.', '/admin/settings?tab=checkout');
+            notify_staff('payment', 'Stripe refused a payment method', 'Only card payment was offered for booking ' . $o['reference'] . ' (' . implode(', ', array_slice($methods['types'], 1)) . ' refused). Check that these methods are switched on in your Stripe Dashboard, under Payment methods.', '/admin/settings?tab=checkout');
             $s = stripe_api('POST', 'checkout/sessions', $f, 'order-' . $o['id'] . '-' . $exp . '-card');
         }
         if (empty($s['url']) || empty($s['id'])) throw new RuntimeException('Payment provider error');
@@ -111,12 +111,40 @@ function konbini_days_for(string $startsAt): int
     return max(0, min($days, $untilEvent));
 }
 
+/**
+ * Local payment methods Stripe Checkout offers in Europe: [currencies, smallest total in minor units, name buyers see].
+ * Each is paid on Stripe's page and confirmed at once, like a card. Each must also be switched on in the Stripe Dashboard;
+ * if one is not, Stripe refuses the session and Gatecraft falls back to cards (stripe_checkout_url()).
+ */
+const STRIPE_LOCAL_METHODS = [
+    'ideal' => [['eur'], 50, 'iDEAL'],
+    'bancontact' => [['eur'], 50, 'Bancontact'],
+    'eps' => [['eur'], 100, 'EPS'],
+    'p24' => [['eur', 'pln'], 100, 'Przelewy24'],
+    'blik' => [['pln'], 100, 'BLIK'],
+    'twint' => [['chf'], 100, 'TWINT'],
+];
+
+/** SEPA Direct Debit takes up to 14 days to clear, so it is only offered for events at least this many days away. */
+const STRIPE_SEPA_MIN_DAYS = 14;
+
 /** Payment method types for a Stripe Checkout session, and the konbini window. Cards are always offered. */
 function stripe_session_methods(array $o, array $order): array
 {
     $types = ['card']; $days = 0;
-    $jpy = strtolower((string)$o['currency']) === 'jpy';
+    $cur = strtolower((string)$o['currency']);
+    $jpy = $cur === 'jpy';
     $total = (int)$o['total'];
+    if (setting_on('pay_local_eu')) {
+        foreach (STRIPE_LOCAL_METHODS as $type => [$currencies, $min]) if (in_array($cur, $currencies, true) && $total >= $min) $types[] = $type;
+    }
+    if ($cur === 'eur' && setting_on('pay_sepa') && $total >= 50 && empty($o['decided_at'])) {
+        $starts = (string)($order['starts_at'] ?? qv('SELECT starts_at FROM {events} WHERE id = ?', [$o['event_id']]));
+        // One debit clearing at a time per buyer and per address: a debit holds seats for days, so it cannot be used to block an event.
+        $open = (int)qv("SELECT COUNT(*) FROM {orders} WHERE status = 'pending_payment' AND pay_option = 'SEPA Direct Debit' AND id <> ? AND (buyer_email = ? OR (ip_hash IS NOT NULL AND ip_hash = ?))",
+            [(int)($o['id'] ?? 0), (string)($o['buyer_email'] ?? ''), (string)($o['ip_hash'] ?? '')]);
+        if (lstrtotime($starts) - time() >= STRIPE_SEPA_MIN_DAYS * DAY_IN_SECONDS && $open === 0) $types[] = 'sepa_debit';
+    }
     if ($jpy && setting_on('pay_paypay_stripe') && $total >= 50 && $total <= 1000000) $types[] = 'paypay';
     if ($jpy && setting_on('pay_konbini') && $total >= 120 && $total <= 300000 && empty($o['decided_at'])) {
         $days = konbini_days_for((string)($order['starts_at'] ?? qv('SELECT starts_at FROM {events} WHERE id = ?', [$o['event_id']])));
@@ -129,23 +157,47 @@ function stripe_session_methods(array $o, array $order): array
 function stripe_choice_label(): string
 {
     $parts = ['Card', 'Apple Pay', 'Google Pay'];
-    if (strtolower((string)cfg('currency')) === 'jpy') {
+    $cur = strtolower((string)cfg('currency'));
+    if ($cur === 'jpy') {
         if (setting_on('pay_paypay_stripe')) $parts[] = 'PayPay';
         if (setting_on('pay_konbini')) $parts[] = 'convenience store';
     }
+    if (setting_on('pay_local_eu')) foreach (STRIPE_LOCAL_METHODS as [$currencies, $min, $name]) if (in_array($cur, $currencies, true)) $parts[] = $name;
+    if ($cur === 'eur' && setting_on('pay_sepa')) $parts[] = 'SEPA Direct Debit';
     $last = array_pop($parts);
     return implode(', ', $parts) . ' or ' . $last;
 }
 
+/** A checkout that completed unpaid: SEPA Direct Debit still clearing, else konbini (its payment slip). */
+function stripe_delayed_started(array $o, array $session): void
+{
+    // Which method it was decides how long the seats are held, so it must be known: when Stripe cannot be asked now,
+    // the webhook answers 500 and Stripe sends it again later (stripe_handle_webhook()).
+    $pi = !empty($session['payment_intent']) ? stripe_api('GET', 'payment_intents/' . rawurlencode((string)$session['payment_intent'])) : [];
+    $types = (array)($pi['payment_method_types'] ?? []);
+    if (($pi['status'] ?? '') === 'processing' && in_array('sepa_debit', $types, true)) { stripe_sepa_started($o); return; }
+    if (strtolower((string)$o['currency']) === 'jpy' && (!$types || in_array('konbini', $types, true))) { stripe_konbini_started($o, $session, $pi); return; }
+    log_debug('stripe checkout completed unpaid with an unexpected method for booking ' . (int)$o['id']);
+}
+
+/** SEPA Direct Debit is on its way: keep the seats until the debit clears (async_payment_succeeded or _failed), at most until the event. */
+function stripe_sepa_started(array $o): void
+{
+    // At most until an hour before the event, and never longer than the debit can take (so seats cannot be blocked for weeks).
+    $until = min(lstrtotime((string)$o['starts_at']) - 3600, time() + (STRIPE_SEPA_MIN_DAYS + 1) * DAY_IN_SECONDS);
+    q("UPDATE {orders} SET pay_option = 'SEPA Direct Debit', expires_at = GREATEST(expires_at, ?) WHERE id = ? AND status = 'pending_payment'", [ldate('Y-m-d H:i:s', $until), $o['id']]);
+    audit('order.sepa_started', 'order', (int)$o['id'], ['until' => ldate('Y-m-d H:i:s', $until)]);
+}
+
 /** The buyer chose konbini on Stripe's page: keep the seats until the payment slip expires. */
-function stripe_konbini_started(array $o, array $session): void
+function stripe_konbini_started(array $o, array $session, ?array $pi = null): void
 {
     $days = konbini_days_for((string)$o['starts_at']);
     $slipEnds = time() + max(1, $days) * 86400 + 86400;
     $voucher = null;
     try {
         // The payment slip (hosted voucher) and its exact expiry come from the payment intent.
-        $pi = !empty($session['payment_intent']) ? stripe_api('GET', 'payment_intents/' . rawurlencode((string)$session['payment_intent'])) : [];
+        $pi ??= !empty($session['payment_intent']) ? stripe_api('GET', 'payment_intents/' . rawurlencode((string)$session['payment_intent'])) : [];
         $k = $pi['next_action']['konbini_display_details'] ?? [];
         if (!empty($k['expires_at'])) $slipEnds = (int)$k['expires_at'];
         if (!empty($k['hosted_voucher_url']) && str_starts_with((string)$k['hosted_voucher_url'], 'https://')) $voucher = (string)$k['hosted_voucher_url'];
@@ -188,10 +240,12 @@ function stripe_handle_webhook(string $payload, string $sigHeader): int
     $type = $event['type'] ?? '';
     $obj = $event['data']['object'] ?? [];
     if (in_array($type, ['checkout.session.completed', 'checkout.session.async_payment_failed'], true) && ($obj['payment_status'] ?? '') === 'unpaid') {
-        // Konbini: the buyer has a payment slip (completed) or let it expire (failed).
+        // Paid later: konbini (the buyer has a payment slip) or SEPA Direct Debit (the debit is on its way); or it failed.
         $o = get_order((int)($obj['client_reference_id'] ?? 0));
         if (!$o || $o['status'] !== 'pending_payment' || (string)$o['stripe_session_id'] !== (string)($obj['id'] ?? '')) return 200;
-        if ($type === 'checkout.session.completed') stripe_konbini_started($o, $obj);
+        if ($type === 'checkout.session.completed') {
+            try { stripe_delayed_started($o, $obj); } catch (RuntimeException $ex) { return 500; } // Stripe retries
+        }
         else {
             q('UPDATE {orders} SET expires_at = ? WHERE id = ? AND status = ?', [now(), $o['id'], 'pending_payment']);
             expire_orders();

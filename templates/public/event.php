@@ -35,11 +35,12 @@ $soon = $ev['status'] === 'cancelled' || $ts < time() || ($design['show_countdow
         <?php if ($ev['summary']): ?><p class="lead" translate="no"><?php echo esc_html( $ev['summary'] ); ?></p><?php endif; ?>
         <div class="ev-facts">
           <div class="ev-fact">
-            <div class="ev-datetile" aria-hidden="true"><span class="m"><?php echo esc_html( ldate_h('M', $ts) ); ?></span><span class="d"><?php echo esc_html( ldate_h('j', $ts) ); ?></span></div>
+            <div class="ev-datetile" aria-hidden="true"><span class="m"><?php echo esc_html( ldate_h('M', $ts, event_tz($ev)) ); ?></span><span class="d"><?php echo esc_html( ldate_h('j', $ts, event_tz($ev)) ); ?></span></div>
             <div class="ev-fact-text">
               <div class="k">Date and time</div>
-              <div class="v"><?php echo esc_html( fmt_date($ev['starts_at']) ); ?></div>
-              <div class="s"><?php echo $ev['doors_at'] ? 'Doors ' . esc_html(fmt_time($ev['doors_at'])) . ' · ' : ''; ?>Starts <?php echo esc_html( fmt_time($ev['starts_at']) ); ?><?php echo $ev['ends_at'] ? ' · Ends ' . esc_html(fmt_time($ev['ends_at'])) : ''; ?></div>
+              <div class="v"><?php echo esc_html( fmt_date($ev['starts_at'], $ev) ); ?></div>
+              <div class="s"><?php echo $ev['doors_at'] ? 'Doors ' . esc_html(fmt_time($ev['doors_at'], $ev)) . ' · ' : ''; ?>Starts <?php echo esc_html( fmt_time($ev['starts_at'], $ev) ); ?><?php echo $ev['ends_at'] ? ' · Ends ' . esc_html(fmt_time($ev['ends_at'], $ev)) : ''; ?></div>
+              <div class="s ev-cal"><a href="<?php echo esc_url( url('/e/' . $ev['slug'] . '/calendar.ics') ); ?>">Add to calendar</a> · <a href="<?php echo esc_url( google_calendar_url($ev) ); ?>" target="_blank" rel="noopener nofollow">Google Calendar</a></div>
             </div>
           </div>
           <?php if ($ev['venue_name']): ?>

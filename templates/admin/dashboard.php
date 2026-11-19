@@ -41,7 +41,7 @@
     <?php foreach ($events as $ev): $pct = $ev['cap'] ? min(100, round($ev['sold'] * 100 / $ev['cap'])) : 0; ?>
       <tr>
         <td><a class="rowlink" href="/admin/events/<?php echo (int)$ev['id']; ?>"><?php echo esc_html( $ev['title'] ); ?></a></td>
-        <td><?php echo esc_html( fmt_dt($ev['starts_at']) ); ?></td>
+        <td><?php echo esc_html( fmt_dt($ev['starts_at'], $ev) ); ?></td>
         <td><?php echo esc_html( $ev['venue_name'] ?? '' ); ?></td>
         <td><div class="small"><?php echo (int)$ev['sold']; ?><?php echo esc_html( $ev['cap'] ? ' of ' . (int)$ev['cap'] : '' ); ?></div><div class="meter<?php echo $pct >= 100 ? ' full' : ''; ?>"><span data-width="<?php echo esc_attr( $pct ); ?>"></span></div></td>
         <td class="num"><?php echo esc_html( money($ev['revenue']) ); ?></td>

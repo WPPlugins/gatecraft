@@ -1,7 +1,7 @@
 <?php namespace Gatecraft; defined('ABSPATH') || exit; // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound, WordPress.WP.GlobalVariablesOverride.Prohibited -- templates run inside include_template(), so their variables are local ?>
 <?php
 $evOpts = ['' => 'All events'];
-foreach ($events as $x) $evOpts[$x['id']] = $x['title'] . ' (' . fmt_date($x['starts_at']) . ')';
+foreach ($events as $x) $evOpts[$x['id']] = $x['title'] . ' (' . fmt_date($x['starts_at'], $x) . ')';
 $qs = http_build_query(array_filter(['event' => $ev['id'] ?? null, 'from' => $from, 'to' => $to]));
 $x = fn(string $kind, string $fmt) => '/admin/export/' . $kind . '?' . $qs . ($qs ? '&' : '') . 'format=' . $fmt . '&_wpnonce=' . wp_create_nonce('gatecraft_export');
 $gc_s = $summary;

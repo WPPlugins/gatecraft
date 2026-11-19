@@ -8,7 +8,9 @@ $banner = match ($o['status']) {
         ? ['sb-amber', 'Check your email to get your tickets', 'We sent a link to ' . $o['buyer_email'] . '. Open it by {pay_deadline} to confirm your booking. Until then the places are held for you.']
         : (($o['pay_option'] ?? '') === 'Konbini' && $o['payment_method'] === 'stripe'
         ? ['sb-amber', 'Pay at the convenience store', 'Pay {amount} at the store by {pay_deadline}, using the payment slip from the payment page. Your QR tickets arrive by email as soon as the store confirms the payment.']
-        : ['sb-amber', $o['decided_at'] ? 'Approved. Complete payment to confirm.' : 'Complete your payment', setting('msg_pending_payment')]),
+        : (($o['pay_option'] ?? '') === 'SEPA Direct Debit' && $o['payment_method'] === 'stripe'
+        ? ['sb-amber', 'Your bank payment is on its way', 'Your bank is confirming the SEPA Direct Debit of {amount}. This usually takes a few working days. Your QR tickets arrive by email as soon as it is confirmed, and your places are held until then.']
+        : ['sb-amber', $o['decided_at'] ? 'Approved. Complete payment to confirm.' : 'Complete your payment', setting('msg_pending_payment')])),
     'refunded' => ['sb-red', 'This booking was refunded', setting('msg_closed')],
     'rejected' => ['sb-red', 'Request declined', setting('msg_closed')],
     'expired' => ['sb-red', 'This reservation expired', setting('msg_closed')],
@@ -19,7 +21,7 @@ $count = count($tickets);
 <section class="wrap page stack-lg">
   <?php include_template('partials/flashes'); ?>
   <?php include_template('public/partials/announcements', ['announcements' => $announcements]); ?>
-  <?php if ($justPaid && $o['status'] === 'pending_payment' && ($o['pay_option'] ?? '') !== 'Konbini'): ?><div class="alert alert-info">Thanks. We are confirming your payment with the bank. This page updates in a few seconds.</div><span data-refresh="5" hidden></span><?php endif; ?>
+  <?php if ($justPaid && $o['status'] === 'pending_payment' && !in_array($o['pay_option'] ?? '', ['Konbini', 'SEPA Direct Debit'], true)): ?><div class="alert alert-info">Thanks. We are confirming your payment with the bank. This page updates in a few seconds.</div><span data-refresh="5" hidden></span><?php endif; ?>
 
   <section class="status-banner <?php echo esc_attr( $banner[0] ); ?>">
     <h1><?php echo esc_html( $banner[1] ); ?></h1>
@@ -29,7 +31,9 @@ $count = count($tickets);
       <form class="row mt-8" method="post" action="<?php echo esc_attr( order_path($o['public_token'], '/confirm/resend') ); ?>"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn" type="submit">Send the email again</button></form>
     <?php elseif ($o['status'] === 'pending_payment' && $o['payment_method'] === 'stripe' && ($o['pay_option'] ?? '') === 'Konbini'): ?>
       <form class="row mt-8" method="post" action="<?php echo esc_attr( order_path($o['public_token'], '/pay') ); ?>"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-primary btn-lg" type="submit">Show the payment slip</button></form>
-    <?php elseif ($o['status'] === 'pending_payment' && $o['payment_method'] === 'stripe'): ?>
+    <?php elseif ($o['status'] === 'pending_payment' && $o['payment_method'] === 'paypal'): ?>
+      <form class="row mt-8" method="post" action="<?php echo esc_attr( order_path($o['public_token'], '/pay') ); ?>"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-primary btn-lg" type="submit">Pay <?php echo esc_html( money((int)$o['total']) ); ?> with PayPal</button></form>
+    <?php elseif ($o['status'] === 'pending_payment' && $o['payment_method'] === 'stripe' && ($o['pay_option'] ?? '') !== 'SEPA Direct Debit'): ?>
       <form class="row mt-8" method="post" action="<?php echo esc_attr( order_path($o['public_token'], '/pay') ); ?>"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-primary btn-lg" type="submit">Pay <?php echo esc_html( money((int)$o['total']) ); ?></button></form>
     <?php elseif ($o['status'] === 'pending_payment'): ?>
       <?php
@@ -75,6 +79,7 @@ $count = count($tickets);
           <h2><?php echo $count === 1 ? 'Your ticket' : 'Your tickets'; ?></h2>
           <div class="row">
             <a class="btn" href="<?php echo esc_attr( order_path($o['public_token'], '/calendar.ics') ); ?>"><?php echo wp_kses( icon('calendar'), allowed_html() ); ?> Add to calendar</a>
+            <?php $gc_cal = event_with_venue((int)$o['event_id']); if ($gc_cal): ?><a class="btn" href="<?php echo esc_url( google_calendar_url($gc_cal) ); ?>" target="_blank" rel="noopener nofollow"><?php echo wp_kses( icon('calendar'), allowed_html() ); ?> Google Calendar</a><?php endif; ?>
             <a class="btn btn-save" href="<?php echo esc_attr( order_path($o['public_token'], '/tickets?print=1') ); ?>" target="_blank" rel="noopener"><?php echo wp_kses( icon('download'), allowed_html() ); ?> Download tickets (PDF)</a>
           </div>
         </div>
@@ -95,7 +100,7 @@ $count = count($tickets);
     <aside class="order-aside">
       <div class="row-between"><h2>Booking <span class="mono"><?php echo esc_html( $o['reference'] ); ?></span></h2><?php echo wp_kses( order_badge($o), allowed_html() ); ?></div>
       <a class="strong" href="/e/<?php echo esc_attr( $o['event_slug'] ); ?>"><?php echo esc_html( $o['event_title'] ); ?></a>
-      <p class="small muted"><?php echo esc_html( fmt_dt($o['starts_at']) ); ?><?php if ($o['venue_name']): ?><br><?php echo esc_html( implode(', ', array_filter([$o['venue_name'], $o['venue_address'], $o['venue_city']])) ); ?><?php endif; ?></p>
+      <p class="small muted"><?php echo esc_html( fmt_dt($o['starts_at'], $o) ); ?><?php if ($o['venue_name']): ?><br><?php echo esc_html( implode(', ', array_filter([$o['venue_name'], $o['venue_address'], $o['venue_city']])) ); ?><?php endif; ?></p>
       <div class="summary">
         <?php foreach ($items as $it): ?>
           <div class="line small"><span><?php echo (int)$it['qty']; ?> × <?php echo esc_html( $it['category_name'] ); ?></span><span><?php echo (int)$it['unit_price'] > 0 ? esc_html(money($it['qty'] * $it['unit_price'])) : 'Free'; ?></span></div>

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Gatecraft
  * Description:       Sell tickets for your own events: priced categories, card and offline payments, QR tickets by email, and a phone camera door scanner.
- * Version:           2026.1.5.0
+ * Version:           2026.3.0.0
  * Requires at least: 6.7
  * Requires PHP:      8.1
  * Author:            Gatecraft
@@ -25,8 +25,8 @@ if (defined('GATECRAFT_VERSION')) {
     return;
 }
 
-define('GATECRAFT_VERSION', '2026.1.5.0');
-define('GATECRAFT_DB_VERSION', 18);
+define('GATECRAFT_VERSION', '2026.3.0.0');
+define('GATECRAFT_DB_VERSION', 20);
 define('GATECRAFT_FILE', __FILE__);
 define('GATECRAFT_DIR', plugin_dir_path(__FILE__));
 define('GATECRAFT_URL', plugin_dir_url(__FILE__));
@@ -63,9 +63,22 @@ spl_autoload_register(function (string $class) {
 });
 
 foreach (['helpers', 'security', 'settings', 'auth', 'totp', 'view', 'mailer', 'notify', 'inventory', 'discounts',
-          'orders', 'tax', 'i18n', 'trust', 'audience', 'adminui', 'manual', 'eventclone', 'infopages', 'brand', 'card-payments', 'qr', 'export', 'reports', 'upload', 'eventpack', 'richtext', 'design', 'ticketcard', 'install', 'wp', 'guard', 'extend', 'elementor'] as $gatecraft_file) {
+          'orders', 'tax', 'i18n', 'trust', 'audience', 'adminui', 'manual', 'eventclone', 'infopages', 'brand', 'card-payments', 'qr', 'paypal', 'export', 'reports', 'upload', 'eventpack', 'richtext', 'design', 'ticketcard', 'install', 'wp', 'guard', 'migrate', 'extend', 'elementor'] as $gatecraft_file) {
     require_once GATECRAFT_DIR . 'includes/' . $gatecraft_file . '.php';
 }
+// Repeating events, high-demand protection and the Security check came over from Gatecraft Pro in 2026.3.0.0. An older
+// Gatecraft Pro still brings its own copies of them (at plugins_loaded, priority 20), so Gatecraft loads its own just
+// before, and only when no older Pro is installed; until Pro is updated, Pro's copies keep working.
+add_action('plugins_loaded', function () {
+    if (defined('GATECRAFT_PRO_VERSION') && version_compare(GATECRAFT_PRO_VERSION, '2026.3.0.0', '<')) {
+        add_action('admin_notices', function () {
+            if (!current_user_can('activate_plugins')) return;
+            echo '<div class="notice notice-warning"><p>' . esc_html('Please update Gatecraft Pro to 2026.3.0.0 or later. Repeating events, high-demand protection and the Security check are now part of Gatecraft, and an older Gatecraft Pro still runs its own copies of them until it is updated.') . '</p></div>';
+        });
+        return;
+    }
+    foreach (['series', 'botcheck', 'security-check'] as $gatecraft_late) require_once GATECRAFT_DIR . 'includes/' . $gatecraft_late . '.php';
+}, 5);
 require_once GATECRAFT_DIR . 'includes/http/public.php';
 require_once GATECRAFT_DIR . 'includes/http/admin.php';
 

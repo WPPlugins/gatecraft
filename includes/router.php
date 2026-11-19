@@ -44,7 +44,7 @@ function dispatch(array $routes, string $path): void
         // 1. Every POST must carry a valid nonce and session token, or the request stops here. The two exceptions are
         //    authenticated another way: the Stripe webhook by its signature (h_stripe_webhook()), the one-click
         //    unsubscribe by the HMAC-signed link (audience_contact_from_link()).
-        if ($method === 'POST' && !in_array($pattern, ['/webhooks/stripe', '/unsubscribe/one-click'], true)) csrf_verify();
+        if ($method === 'POST' && !in_array($pattern, ['/webhooks/stripe', '/webhooks/paypal', '/unsubscribe/one-click'], true)) csrf_verify();
         // 2. Routes limited to staff check the capability with current_user_can() (require_perm()).
         if ($perm !== null) require_perm($perm);
         // Only {id} parts become numbers. A slug or token can be all digits ("2027") and must stay text.

@@ -5,7 +5,7 @@
 $brand = css_hex(brand_color(), '#0b0b0c');
 $on = css_hex(brand_on_color(), '#ffffff');
 $logo = upload_url(setting('brand_logo_dark') ?: setting('brand_logo'));
-$when = $order ? fmt_dt($order['starts_at']) : '';
+$when = $order ? fmt_dt($order['starts_at'], $order) : '';
 $where = $order ? implode(', ', array_filter([$order['venue_name'], $order['venue_city']])) : '';
 ?><!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?php echo esc_html( $heading ); ?></title></head>
@@ -27,6 +27,7 @@ $where = $order ? implode(', ', array_filter([$order['venue_name'], $order['venu
         <strong style="font-size:15px;color:#111827"><?php echo esc_html( $order['event_title'] ); ?></strong><br>
         <?php echo esc_html( $when ); ?><?php if ($where): ?><br><?php echo esc_html( $where ); ?><?php endif; ?>
         <br><span style="color:#6b7280">Reference <?php echo esc_html( $order['reference'] ); ?></span>
+        <?php $gc_cal = !empty($order['event_id']) ? event_with_venue((int)$order['event_id']) : null; if ($gc_cal): ?><br><a href="<?php echo esc_url( google_calendar_url($gc_cal) ); ?>" style="color:#2563eb">Add to Google Calendar</a><?php endif; ?>
       </td></tr>
       <?php if ($items): ?><tr><td style="padding:0 18px 14px">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;color:#374151">

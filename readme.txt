@@ -4,7 +4,7 @@ Tags: tickets, event tickets, events, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2026.1.5.0
+Stable tag: 2026.3.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,9 @@ Gatecraft turns a WordPress site into a box office for the events you run. Ticke
 * Events and venues, with ticket categories that each have a price and a capacity (for example Gold 5,000, Silver 2,500, Standard 1,500).
 * Overselling is prevented with database row locks, also when many people buy at once.
 * Card payments with Stripe Checkout, and offline payments you define yourself (bank transfer, PayPay, cash and so on) with your own instructions. Choose which methods each event allows. Offline bookings wait as "Payment to confirm" until you confirm the payment, then the buyer receives their tickets.
-* Konbini and PayPay through Stripe next to cards, refunds from the booking page, a tax rate and name, and the currency you sell in.
+* Local payment methods through Stripe next to cards: iDEAL, Bancontact, EPS, Przelewy24, BLIK, TWINT and SEPA Direct Debit in Europe, konbini and PayPay in Japan. Refunds from the booking page, a tax rate and name, and the currency you sell in.
+* A time zone per event, for events in another country or online. Dates, times and prices follow each visitor's language.
+* Add to calendar and Google Calendar buttons on the event page, the booking page and the ticket email, and a calendar feed of your public events that calendar apps can subscribe to.
 * Optional agreement to your terms at checkout, policy pages, and a business details page for the Japanese Specified Commercial Transactions notice.
 * Discount codes, limited by event, ticket category, dates, number of uses and minimum tickets.
 * Emails with QR code tickets and a calendar invite. Edit every email's wording. An email log shows what was sent, and failed emails are retried.
@@ -30,15 +32,20 @@ Gatecraft turns a WordPress site into a box office for the events you run. Ticke
 * Links in the footer of your ticket pages: Instagram, Facebook, X, LinkedIn and your website with their own icons, and up to 8 other links with a general icon.
 * Free bookings confirmed by email before tickets are issued, so bots cannot claim every free place.
 * Duplicate an event to a new date, or cancel an event in one step with an optional email to the buyers.
+* Repeating events: create many dates at once (daily, weekly on chosen days, monthly on a date or a weekday such as the second Friday, or a list of dates), with dates to skip. Each date is its own event, and changes can be applied to the others. Event pages let visitors pick a date.
+* High-demand protection: a quick person check at checkout (Cloudflare Turnstile) for events where bots would otherwise take the tickets.
+* A month calendar of your events, as a layout of the events list, the shortcode, the Elementor widget and the new Gatecraft events block for the block editor.
+* Import events, venues and tickets from The Events Calendar and Events Manager, as drafts to check and publish.
 * The living gate on event pages: a gate of dots that fills in as tickets sell. Status wording such as Sold out and Few left, and link previews with the event image.
 * Consent to hear from you collected at checkout, and an Audience list to view who agreed, with the wording and date.
-* Ticket pages, emails, tickets and the admin in English and Japanese, with a language switcher for visitors, buyers and staff.
+* Ticket pages, emails, tickets and the admin in English and Japanese, and in every language translated on translate.wordpress.org or added with a plugin such as Loco Translate. A language switcher for visitors, buyers and staff, a language per event, and emails in each buyer's language.
 * Door scanner that runs in a phone's browser, with duplicate and wrong-event detection.
 * A dashboard with revenue, upcoming events and a daily sales chart, sales reports, and CSV exports of bookings and attendees.
 * Staff roles for managers and door staff, two-step sign-in for staff with a trusted browser option, login lockout and an audit log. Uploaded images are re-encoded and strict security headers are sent.
 * Confirm it's you: before risky changes, such as giving someone staff access, changing payment details or sign-in settings, or downloading many people's details, staff enter their password (and authenticator code) again, at most once every 15 minutes.
 * Security alerts by email to every Gatecraft admin straight away: new WordPress administrators or ticketing managers, payment details or sign-in settings changed, authenticators removed and many failed staff sign-ins. Staff also get an email when their account signs in from a browser it has not used before.
 * An optional check that refuses passwords found in known data breaches (off until you switch it on).
+* Security check: every Gatecraft program file is compared once an hour with the file list of the release (and, if you switch it on, with the checksums WordPress.org publishes). Changed, missing or unexpected files, including program files in the Gatecraft uploads folder, are reported to every admin at once.
 * Personal data export and erase through WordPress's privacy tools.
 
 = Gatecraft Pro =
@@ -55,14 +62,19 @@ An optional paid add-on for organisers who need more. It adds Sign in with Googl
     define('GATECRAFT_STRIPE_SECRET', 'sk_live_...');
     define('GATECRAFT_STRIPE_WEBHOOK_SECRET', 'whsec_...');
 
-5. Stripe: register the webhook address shown in Gatecraft > Settings > Integrations, events "checkout.session.completed", "checkout.session.async_payment_succeeded" and "checkout.session.async_payment_failed" (the last two are needed for konbini).
+   High-demand protection (a person check at checkout for chosen events) needs Cloudflare Turnstile keys:
+
+    define('GATECRAFT_TURNSTILE_SITE_KEY', '...');
+    define('GATECRAFT_TURNSTILE_SECRET', '...');
+
+5. Stripe: register the webhook address shown in Gatecraft > Settings > Integrations, events "checkout.session.completed", "checkout.session.async_payment_succeeded" and "checkout.session.async_payment_failed" (the last two are needed for konbini and SEPA Direct Debit).
 
 Background work (emails and expiring unpaid holds) runs every minute through WP-Cron. On a live site, run it from a real cron job:
 
     define('DISABLE_WP_CRON', true);
     * * * * * cd /path/to/site && wp gatecraft worker --quiet
 
-Requires the PHP extensions sodium, gd, mbstring and openssl. The plugin shows a notice if one is missing.
+Requires the PHP extensions sodium, gd, mbstring and openssl. The plugin shows a notice if one is missing. The intl extension is recommended: with it, dates and prices follow each visitor's language beyond English and Japanese.
 
 == Frequently Asked Questions ==
 
@@ -79,6 +91,10 @@ Use the shortcodes:
     [gatecraft_event slug="event-address"]   The whole event page with booking, inside any page.
 
 With Elementor, drag the Gatecraft event, Gatecraft events or Gatecraft ticket button widget from the Gatecraft group in the Elementor panel and pick the event from a list. No shortcode to type.
+
+= Can I use Gatecraft in my language? =
+
+Yes. Gatecraft uses standard WordPress translations. Japanese ships with the plugin; other languages come from translate.wordpress.org, or you can make your own with a plugin such as Loco Translate. Switch each language on under Gatecraft > Settings > Regional. With no default chosen, visitors see the site's WordPress language when Gatecraft has it.
 
 = Does it work with my theme? =
 
@@ -99,6 +115,9 @@ Ticket pages are wrapped in your theme's header and footer. Each release is test
 5. The dashboard: sales, tickets issued, and payments waiting for you to confirm.
 6. Ticket categories, each with its own price and capacity.
 7. Bookings waiting for an offline payment, ready to confirm.
+8. The month calendar of your events, with category filters. It can be the events list on your ticket pages, or a Gatecraft events block anywhere on your site.
+9. Payment methods: Stripe, PayPal, and local methods in Japan and Europe, each switched on when you want it.
+10. The Security check: every program file is compared with the release once an hour, with plain advice for your site.
 
 == External services ==
 
@@ -110,11 +129,35 @@ Used when you add Stripe keys and turn on card payments. When a buyer chooses to
 Stripe Services Agreement: https://stripe.com/legal/ssa
 Stripe Privacy Policy: https://stripe.com/privacy
 
+= PayPal (payments) =
+
+Used when you add PayPal keys in wp-config.php and turn on PayPal. When a buyer chooses PayPal, the plugin sends PayPal the booking's total, currency, booking number, event title and the addresses to return to, and the buyer pays on PayPal's page. Gatecraft then asks PayPal to take the payment and checks it, receives payment updates from PayPal's webhook (each one checked with PayPal), and sends refunds you start from the booking page. The buyer's details on PayPal are handled by PayPal.
+PayPal User Agreement: https://www.paypal.com/legalhub/useragreement-full
+PayPal Privacy Statement: https://www.paypal.com/myaccount/privacy/privacyhub
+
+= Google Calendar (calendar links) =
+
+The Google Calendar buttons are plain links. Nothing is sent until a visitor clicks one: their browser then opens calendar.google.com with the event's title, times, address and page link filled in.
+Google Terms of Service: https://policies.google.com/terms
+Google Privacy Policy: https://policies.google.com/privacy
+
 = Pwned Passwords (breached password check) =
 
 Used only when an admin switches on "Refuse passwords found in data breaches" under Gatecraft > Settings > Sign-in and security. When someone sets a new password on the site, the plugin sends the first 5 characters of the password's SHA-1 hash to api.pwnedpasswords.com and checks the answer on your server. The password itself, and the rest of its hash, never leave the site. Nothing else is sent.
 Have I Been Pwned API terms: https://haveibeenpwned.com/API/v3
 Have I Been Pwned Privacy Policy: https://haveibeenpwned.com/Privacy
+
+= Cloudflare Turnstile (high-demand protection) =
+
+Used only when you add Turnstile keys in wp-config.php and switch on "High-demand protection" for an event. On that event's page the Turnstile script is loaded from challenges.cloudflare.com and checks that the buyer is a person. When the buyer books, Gatecraft sends the Turnstile answer and the buyer's IP address to Cloudflare to verify it. No other data is sent.
+Cloudflare Website and Online Services Terms: https://www.cloudflare.com/website-terms/
+Cloudflare Turnstile Privacy Addendum: https://www.cloudflare.com/turnstile-privacy-policy/
+Cloudflare Privacy Policy: https://www.cloudflare.com/privacypolicy/
+
+= WordPress.org checksums (Security check) =
+
+Used only when an admin switches on "Compare program files with WordPress.org" under Gatecraft > Settings > Sign-in and security. The Security check then downloads the published file checksums of the installed Gatecraft version from downloads.wordpress.org, once per version. The request sends only the version number (and your site's usual request details such as its IP address).
+WordPress.org Privacy Policy: https://wordpress.org/about/privacy/
 
 = YouTube and Vimeo (videos in event descriptions) =
 
@@ -138,6 +181,19 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log. For staff accounts, a cookie (gatecraft_dev) and a list of up to 20 browsers the account has used are kept, to send the new-browser notice.
 
 == Changelog ==
+
+= 2026.3.0.0 =
+* New: repeating events, high-demand protection and the Security check, now in the free plugin.
+* New: a month calendar layout for the events list, the shortcode and the Elementor widget, and a Gatecraft events block for the block editor.
+* New: import events, venues and tickets from The Events Calendar and Events Manager.
+* Security and reliability improvements.
+
+= 2026.2.0.0 =
+* New: standard WordPress translations. Gatecraft can now be translated on translate.wordpress.org or with Loco Translate into any language, and uses the site language by default.
+* New: a time zone per event, and dates, times and prices in the format of each visitor's language.
+* New: iDEAL, Bancontact, EPS, Przelewy24, BLIK, TWINT and SEPA Direct Debit through Stripe, and the currencies PLN, CHF, SEK and DKK.
+* New: Google Calendar links, calendar buttons on the event page and a calendar feed of public events.
+* Security and reliability improvements.
 
 = 2026.1.5.0 =
 * New: Confirm it's you. Staff enter their password again before risky changes such as staff access, payment details, sign-in settings and large exports.

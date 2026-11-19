@@ -29,8 +29,8 @@ $tone = ['info' => 'blue', 'important' => 'amber', 'urgent' => 'red'];
           <label for="gatecraft_ann_body">Message (optional)</label>
           <?php rich_editor('gatecraft_ann_body', 'body', $edit['body'] ?? '', false, 160); ?>
         </div>
-        <?php echo wp_kses( field('datetime-local', 'show_from', 'Show from (optional)', dt_val($edit['show_from'] ?? null), ['help' => 'Leave empty to show it straight away.']), allowed_html() ); ?>
-        <?php echo wp_kses( field('datetime-local', 'show_until', 'Hide after (optional)', dt_val($edit['show_until'] ?? null), ['help' => 'Leave empty to keep it up until you hide it.']), allowed_html() ); ?>
+        <?php echo wp_kses( field('datetime-local', 'show_from', 'Show from (optional)', dt_val($edit['show_from'] ?? null, display_tz()), ['help' => 'Leave empty to show it straight away.']), allowed_html() ); ?>
+        <?php echo wp_kses( field('datetime-local', 'show_until', 'Hide after (optional)', dt_val($edit['show_until'] ?? null, display_tz()), ['help' => 'Leave empty to keep it up until you hide it.']), allowed_html() ); ?>
       </div>
       <?php echo wp_kses( field('checkbox', 'is_active', 'Show this announcement on the event page', $editing ? (int)$edit['is_active'] : true), allowed_html() ); ?>
       <div class="form-actions">

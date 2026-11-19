@@ -350,7 +350,35 @@ function allowed_html(): array
 /** How the list of events is laid out on the home page and in the events shortcode: value => label. */
 function event_list_views(): array
 {
-    return ['small' => 'Small', 'medium' => 'Medium', 'wide' => 'Wide', 'full' => 'Full width', 'list' => 'List'];
+    return ['small' => 'Small', 'medium' => 'Medium', 'wide' => 'Wide', 'full' => 'Full width', 'list' => 'List', 'calendar' => 'Month calendar'];
+}
+
+/**
+ * The month calendar view: public events of one month ("2027-03"; default this month, or ?gc_month= in the address),
+ * each on its own local date (the event's time zone), with links to the months before and after.
+ */
+function events_calendar_data(?string $month = null, string $category = ''): array
+{
+    $month ??= get_str('gc_month');
+    if (!preg_match('/^(20\d\d)-(0[1-9]|1[0-2])$/', (string)$month)) $month = ldate('Y-m');
+    $first = $month . '-01';
+    $days = (int)ldate('t', (int)lstrtotime($first . ' 12:00:00'));
+    // A day either side, so an event shown on its own local date is not missed at the month's edges.
+    $from = ldate('Y-m-d H:i:s', (int)lstrtotime($first . ' 00:00:00') - DAY_IN_SECONDS);
+    $to = ldate('Y-m-d H:i:s', (int)lstrtotime($month . '-' . $days . ' 23:59:59') + DAY_IN_SECONDS);
+    $sql = "SELECT e.*, v.name AS venue_name, v.city AS venue_city FROM {events} e LEFT JOIN {venues} v ON v.id = e.venue_id
+            WHERE e.status = 'published' AND e.visibility = 'public' AND e.starts_at BETWEEN ? AND ?";
+    $args = [$from, $to];
+    if ($category !== '') { $sql .= ' AND e.category = ?'; $args[] = $category; }
+    $byDay = [];
+    foreach (q($sql . ' ORDER BY e.starts_at LIMIT 300', $args)->fetchAll() as $ev) {
+        $day = event_local($ev['starts_at'], $ev, 'Y-m-d');
+        if (str_starts_with($day, $month . '-')) $byDay[(int)substr($day, 8, 2)][] = $ev;
+    }
+    $prev = ldate('Y-m', (int)lstrtotime($first . ' 12:00:00 -1 month'));
+    $next = ldate('Y-m', (int)lstrtotime($first . ' 12:00:00 +1 month'));
+    return ['month' => $month, 'days' => $days, 'start' => (int)ldate('N', (int)lstrtotime($first . ' 12:00:00')), 'byDay' => $byDay,
+        'prev' => $prev, 'next' => $next, 'today' => ldate('Y-m-d'), 'ts' => (int)lstrtotime($first . ' 12:00:00')];
 }
 
 function event_list_view(?string $v = null): string

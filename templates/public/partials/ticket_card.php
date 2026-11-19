@@ -12,7 +12,7 @@ $code = format_code($t['code']);
 ?>
 <article class="tk cat-<?php echo esc_attr( $catKey ); ?><?php echo $state ? ' ' . esc_attr( $state ) : ''; ?>">
   <div class="tk-stub">
-    <div class="tk-m"><span class="tk-m-title"><?php echo esc_html( $ev['title'] ); ?></span><span class="tk-m-when"><?php echo esc_html( fmt_date($ev['starts_at']) ); ?> · <?php echo esc_html( 'Starts ' . fmt_time($ev['starts_at']) ); ?></span></div>
+    <div class="tk-m"><span class="tk-m-title"><?php echo esc_html( $ev['title'] ); ?></span><span class="tk-m-when"><?php echo esc_html( fmt_date($ev['starts_at'], $ev) ); ?> · <?php echo esc_html( 'Starts ' . fmt_time($ev['starts_at'], $ev) ); ?></span></div>
     <div class="tk-qr" role="img" aria-label="QR code for ticket <?php echo esc_attr( $code ); ?>"<?php echo ($void || $used) ? '' : ' data-qr-zoom="' . esc_attr( $code ) . '"'; ?>>
       <?php echo wp_kses( qr_svg($t['code']), allowed_html() ); ?>
       <?php if ($void): ?><span class="tk-flag">No longer valid</span><?php elseif ($used): ?><span class="tk-flag">Checked in<br><?php echo esc_html( fmt_dt($t['checked_in_at']) ); ?></span><?php endif; ?>
@@ -36,7 +36,7 @@ $code = format_code($t['code']);
       <div class="tk-grid">
         <div class="tk-block tk-when">
           <span class="tk-k">Date and time</span>
-          <strong><?php echo esc_html( fmt_date($ev['starts_at']) ); ?></strong>
+          <strong><?php echo esc_html( fmt_date($ev['starts_at'], $ev) ); ?></strong>
           <span><?php echo esc_html( implode(' · ', $c['times']) ); ?></span>
         </div>
         <div class="tk-block tk-venue">

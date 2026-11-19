@@ -22,7 +22,7 @@ function gatecraft_schema(): array
           totp_enabled TINYINT(1) NOT NULL DEFAULT 0,
           totp_last_step BIGINT NULL,
           last_login_at DATETIME NULL,
-          language VARCHAR(8) NULL,
+          language VARCHAR(20) NULL,
           created_at DATETIME NOT NULL
         ) $cs",
         "CREATE TABLE IF NOT EXISTS {sessions} (
@@ -62,7 +62,7 @@ function gatecraft_schema(): array
           summary VARCHAR(300) NULL, category VARCHAR(60) NULL, description MEDIUMTEXT NULL,
           venue_id INT UNSIGNED NULL,
           capacity INT UNSIGNED NULL,
-          starts_at DATETIME NOT NULL, ends_at DATETIME NULL, doors_at DATETIME NULL,
+          starts_at DATETIME NOT NULL, ends_at DATETIME NULL, doors_at DATETIME NULL, timezone VARCHAR(64) NULL,
           cover_image VARCHAR(120) NULL,
           status ENUM('draft','published','cancelled','archived') NOT NULL DEFAULT 'draft',
           visibility ENUM('public','unlisted') NOT NULL DEFAULT 'public',
@@ -70,7 +70,7 @@ function gatecraft_schema(): array
           hero_overlay TINYINT(1) NOT NULL DEFAULT 1,
           bot_check TINYINT(1) NOT NULL DEFAULT 0,
           design TEXT NULL,
-          language VARCHAR(8) NULL, series_id INT UNSIGNED NULL,
+          language VARCHAR(20) NULL, series_id INT UNSIGNED NULL,
           terms TEXT NULL, payment_methods VARCHAR(500) NULL, payment_details TEXT NULL,
           reminder_sent_at DATETIME NULL, capacity_alerted_at DATETIME NULL, email_note VARCHAR(1000) NULL,
           created_by BIGINT UNSIGNED NULL,
@@ -162,14 +162,14 @@ function gatecraft_schema(): array
           status ENUM('awaiting_approval','pending_payment','paid','rejected','cancelled','expired','refunded') NOT NULL,
           answers TEXT NULL, decision_note VARCHAR(500) NULL, decided_by BIGINT UNSIGNED NULL, decided_at DATETIME NULL,
           expires_at DATETIME NULL,
-          payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported') NULL, stripe_session_id VARCHAR(255) NULL, created_by BIGINT UNSIGNED NULL,
+          payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported','paypal') NULL, stripe_session_id VARCHAR(255) NULL, paypal_order_id VARCHAR(40) NULL, paypal_capture_id VARCHAR(40) NULL, created_by BIGINT UNSIGNED NULL,
           import_source VARCHAR(40) NULL, external_ref VARCHAR(100) NULL,
           pay_option VARCHAR(80) NULL, pay_instructions TEXT NULL, ip_hash CHAR(16) NULL,
           tax_mode VARCHAR(10) NULL, tax_rate DECIMAL(5,2) NULL, tax_label VARCHAR(60) NULL, tax_amount INT UNSIGNED NOT NULL DEFAULT 0,
           buyer_company VARCHAR(190) NULL, buyer_tax_id VARCHAR(40) NULL, buyer_address VARCHAR(500) NULL,
-          invoice_number VARCHAR(40) NULL UNIQUE, invoiced_at DATETIME NULL, invoice_meta TEXT NULL, language VARCHAR(8) NULL,
+          invoice_number VARCHAR(40) NULL UNIQUE, invoiced_at DATETIME NULL, invoice_meta TEXT NULL, language VARCHAR(20) NULL,
           paid_at DATETIME NULL, closed_at DATETIME NULL, created_at DATETIME NOT NULL,
-          KEY idx_event_status (event_id, status), KEY idx_email (buyer_email), KEY idx_user (user_id), KEY idx_status_exp (status, expires_at), KEY idx_event_ip (event_id, ip_hash), UNIQUE KEY uniq_import (import_source, external_ref),
+          KEY idx_event_status (event_id, status), KEY idx_email (buyer_email), KEY idx_user (user_id), KEY idx_status_exp (status, expires_at), KEY idx_event_ip (event_id, ip_hash), KEY idx_paypal (paypal_order_id), UNIQUE KEY uniq_import (import_source, external_ref),
           FOREIGN KEY (event_id) REFERENCES {events}(id),
           FOREIGN KEY (discount_id) REFERENCES {discounts}(id) ON DELETE SET NULL
         ) $cs",
@@ -223,7 +223,7 @@ function gatecraft_schema(): array
           id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
           email VARCHAR(190) NOT NULL UNIQUE,
           name VARCHAR(120) NOT NULL DEFAULT '',
-          language VARCHAR(8) NULL,
+          language VARCHAR(20) NULL,
           status ENUM('subscribed','unsubscribed') NOT NULL DEFAULT 'subscribed',
           source VARCHAR(20) NOT NULL DEFAULT 'checkout',
           consent_at DATETIME NULL, consent_text VARCHAR(500) NULL, unsubscribed_at DATETIME NULL,
@@ -255,7 +255,7 @@ function gatecraft_schema(): array
           event_id INT UNSIGNED NOT NULL, category_id INT UNSIGNED NULL,
           name VARCHAR(120) NOT NULL, email VARCHAR(190) NOT NULL, qty INT UNSIGNED NOT NULL DEFAULT 1,
           status ENUM('waiting','notified','booked','lapsed','removed') NOT NULL DEFAULT 'waiting',
-          token CHAR(32) NOT NULL UNIQUE, language VARCHAR(8) NULL,
+          token CHAR(32) NOT NULL UNIQUE, language VARCHAR(20) NULL,
           notified_at DATETIME NULL, created_at DATETIME NOT NULL,
           UNIQUE KEY uniq_event_email (event_id, email), KEY idx_event_status (event_id, status, id),
           FOREIGN KEY (event_id) REFERENCES {events}(id) ON DELETE CASCADE
@@ -443,11 +443,29 @@ function gatecraft_migrate(int $from): void
             ADD COLUMN buyer_company VARCHAR(190) NULL AFTER tax_amount, ADD COLUMN buyer_tax_id VARCHAR(40) NULL AFTER buyer_company,
             ADD COLUMN buyer_address VARCHAR(500) NULL AFTER buyer_tax_id, ADD COLUMN invoice_number VARCHAR(40) NULL UNIQUE AFTER buyer_address,
             ADD COLUMN invoiced_at DATETIME NULL AFTER invoice_number, ADD COLUMN invoice_meta TEXT NULL AFTER invoiced_at,
-            ADD COLUMN language VARCHAR(8) NULL AFTER invoice_meta');
-        if (!gatecraft_column_exists('events', 'language')) q('ALTER TABLE {events} ADD COLUMN language VARCHAR(8) NULL AFTER design');
+            ADD COLUMN language VARCHAR(20) NULL AFTER invoice_meta');
+        if (!gatecraft_column_exists('events', 'language')) q('ALTER TABLE {events} ADD COLUMN language VARCHAR(20) NULL AFTER design');
         foreach (['accounts', 'users'] as $t) {
             if (qv('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [tbl($t)]) && !gatecraft_column_exists($t, 'language')) {
-                q("ALTER TABLE {{$t}} ADD COLUMN language VARCHAR(8) NULL");
+                q("ALTER TABLE {{$t}} ADD COLUMN language VARCHAR(20) NULL");
+            }
+        }
+    }
+    if ($from < 19) {
+        // A time zone per event (stored times stay in the site's zone), and room for locale codes such as de_DE_formal.
+        if (!gatecraft_column_exists('events', 'timezone')) q('ALTER TABLE {events} ADD COLUMN timezone VARCHAR(64) NULL AFTER doors_at');
+        // Sites from before this update keep English as their default language; new sites follow the WordPress site language.
+        if ($from > 0 && !qv('SELECT 1 FROM {settings} WHERE k = ?', ['language_default'])) q('INSERT INTO {settings} (k, v) VALUES (?, ?)', ['language_default', 'en']);
+    }
+    if ($from < 20) {
+        // Sites with Gatecraft Pro had the WordPress.org comparison in Pro's Security check: they keep it.
+        if ($from > 0 && in_array('gatecraft-pro/gatecraft-pro.php', (array)get_option('active_plugins', []), true) && !qv('SELECT 1 FROM {settings} WHERE k = ?', ['security_check_wporg'])) q('INSERT INTO {settings} (k, v) VALUES (?, ?)', ['security_check_wporg', '1']);
+        // PayPal payments: the method, and the PayPal order and capture a booking belongs to.
+        q("ALTER TABLE {orders} MODIFY COLUMN payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported','paypal') NULL");
+        if (!gatecraft_column_exists('orders', 'paypal_order_id')) q('ALTER TABLE {orders} ADD COLUMN paypal_order_id VARCHAR(40) NULL AFTER stripe_session_id, ADD COLUMN paypal_capture_id VARCHAR(40) NULL AFTER paypal_order_id, ADD KEY idx_paypal (paypal_order_id)');
+        foreach (['events', 'orders', 'accounts', 'users', 'contacts', 'waitlist'] as $t) {
+            if (qv('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [tbl($t)]) && gatecraft_column_exists($t, 'language')) {
+                q("ALTER TABLE {{$t}} MODIFY COLUMN language VARCHAR(20) NULL");
             }
         }
     }

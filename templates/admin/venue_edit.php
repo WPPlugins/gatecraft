@@ -102,7 +102,7 @@ $secRow = function (array $gc_s, int $i): string {
       <div class="row-between"><h2>Upcoming here</h2><a class="small strong" href="/admin/events?venue=<?php echo (int)$v['id']; ?>"><?php echo esc_html( (int)$stats['upcoming'] . ' upcoming, ' . (int)$stats['past'] . ' past' ); ?></a></div>
       <?php if (!$next): ?><p class="small muted">No upcoming events.</p><?php endif; ?>
       <?php foreach ($next as $n): ?>
-        <a class="mini-event" href="/admin/events/<?php echo (int)$n['id']; ?>"><?php $nts = lstrtotime($n['starts_at']); ?><span class="me-date"><b><?php echo esc_html( ldate('j', $nts) ); ?></b><?php echo esc_html( current_language() === 'ja' ? ldate('n', $nts) . '月' : ldate('M', $nts) ); ?></span><span class="me-t"><span translate="no"><?php echo esc_html( $n['title'] ); ?></span><span class="tiny muted"><?php echo esc_html( fmt_dt($n['starts_at']) ); ?></span></span><?php echo wp_kses( badge($n['status']), allowed_html() ); ?></a>
+        <a class="mini-event" href="/admin/events/<?php echo (int)$n['id']; ?>"><?php $nts = lstrtotime($n['starts_at']); ?><span class="me-date"><b><?php echo esc_html( ldate('j', $nts) ); ?></b><?php echo esc_html( current_language() === 'ja' ? ldate('n', $nts) . '月' : ldate('M', $nts) ); ?></span><span class="me-t"><span translate="no"><?php echo esc_html( $n['title'] ); ?></span><span class="tiny muted"><?php echo esc_html( fmt_dt($n['starts_at'], $n) ); ?></span></span><?php echo wp_kses( badge($n['status']), allowed_html() ); ?></a>
       <?php endforeach; ?>
     </section>
     <?php endif; ?>

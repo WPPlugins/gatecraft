@@ -167,8 +167,9 @@ function guard_admin_ids(): array
  */
 function security_alert(string $title, string $body, string $link = '/admin/audit'): void
 {
-    $title = mb_substr($title, 0, 190);
-    $body = mb_substr($body, 0, 1000);
+    // Alerts quote names people typed (event titles, emails): tags are removed, so no markup reaches any mail client.
+    $title = mb_substr(wp_strip_all_tags($title), 0, 190);
+    $body = mb_substr(wp_strip_all_tags($body), 0, 1000);
     $who = wp_get_current_user();
     $by = $who->exists() ? ' by ' . ($who->display_name ?: $who->user_email) : '';
     $site = wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES);

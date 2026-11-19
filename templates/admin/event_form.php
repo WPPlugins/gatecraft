@@ -26,10 +26,11 @@ $cover = upload_url($ev['cover_image']);
     </div>
     <?php echo wp_kses( field('select', 'venue_id', 'Venue', $ev['venue_id'] ?? '', ['options' => $venueOpts, 'help' => 'Address, map, access notes and capacity come from the venue.']), allowed_html() ); ?>
     <?php echo wp_kses( field('number', 'capacity', 'Capacity limit (optional)', $ev['capacity'] ?? '', ['min' => 0, 'help' => 'Leave empty to use the venue capacity. Cannot exceed it.']), allowed_html() ); ?>
-    <?php echo wp_kses( field('datetime-local', 'starts_at', 'Starts', dt_val($ev['starts_at']), ['required' => true]), allowed_html() ); ?>
-    <?php echo wp_kses( field('datetime-local', 'ends_at', 'Ends', dt_val($ev['ends_at'])), allowed_html() ); ?>
-    <?php echo wp_kses( field('datetime-local', 'doors_at', 'Doors open', dt_val($ev['doors_at'])), allowed_html() ); ?>
-    <?php if (count(languages_enabled()) > 1): ?><?php echo wp_kses( field('select', 'language', 'Event language', (string)($ev['language'] ?? ''), ['options' => language_options('Site default (' . GATECRAFT_LANGUAGES[language_default()] . ')'), 'help' => 'The language of this event page, its booking pages and buyer emails, for visitors who have not chosen one.']), allowed_html() ); ?><?php endif; ?>
+    <?php echo wp_kses( field('datetime-local', 'starts_at', 'Starts', dt_val($ev['starts_at'] ?? null, $ev), ['required' => true]), allowed_html() ); ?>
+    <?php echo wp_kses( field('datetime-local', 'ends_at', 'Ends', dt_val($ev['ends_at'] ?? null, $ev)), allowed_html() ); ?>
+    <?php echo wp_kses( field('datetime-local', 'doors_at', 'Doors open', dt_val($ev['doors_at'] ?? null, $ev)), allowed_html() ); ?>
+    <?php echo wp_kses( field('select', 'timezone', 'Time zone', (string)($ev['timezone'] ?? ''), ['options' => tz_options('Site time zone (' . wp_timezone_string() . ')'), 'help' => 'The times above are in this time zone, and buyers see them in it. Choose one for an event in another country or online.']), allowed_html() ); ?>
+    <?php if (count(languages_enabled()) > 1): ?><?php echo wp_kses( field('select', 'language', 'Event language', (string)($ev['language'] ?? ''), ['options' => language_options('Site default (' . language_name(language_default()) . ')'), 'help' => 'The language of this event page, its booking pages and buyer emails, for visitors who have not chosen one.']), allowed_html() ); ?><?php endif; ?>
     <?php echo wp_kses( field('number', 'max_per_order', 'Max tickets per booking (optional)', $ev['max_per_order'] ?? '', ['min' => 1, 'max' => 100, 'help' => 'Leave empty for no limit across the whole booking. Each ticket category can also have its own maximum.']), allowed_html() ); ?>
     <?php echo wp_kses( field('textarea', 'terms', 'Event terms (shown on the event page)', $ev['terms'] ?? '', ['rows' => 3, 'maxlength' => 5000, 'class' => 'span-all']), allowed_html() ); ?>
     <input type="hidden" name="email_note" value="<?php echo esc_attr( $ev['email_note'] ?? '' ); ?>">
@@ -41,7 +42,7 @@ $cover = upload_url($ev['cover_image']);
       <?php slot('event_form_visibility', ['ev' => $ev]); ?>
     </div>
     <?php
-      $payChoices = (card_enabled() ? ['card' => 'Card (Stripe)'] : []) + array_map(fn($m) => $m['name'], offline_methods());
+      $payChoices = (card_enabled() ? ['card' => 'Card (Stripe)'] : []) + (paypal_enabled() ? ['paypal' => 'PayPal'] : []) + array_map(fn($m) => $m['name'], offline_methods());
       $allowedPay = json_decode((string)($ev['payment_methods'] ?? ''), true);
     ?>
     <fieldset class="card stack-sm bare-fieldset">

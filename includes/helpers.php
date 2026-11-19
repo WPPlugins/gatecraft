@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Gatecraft;
 
-use WP_User, WP_Error, WP_Session_Tokens, WP_CLI, RuntimeException, Throwable, Exception, DateTime, DateTimeImmutable, ZipArchive;
+use WP_User, WP_Error, WP_Session_Tokens, WP_CLI, RuntimeException, Throwable, Exception, DateTime, DateTimeImmutable, DateTimeZone, ZipArchive;
 
 if (!defined('ABSPATH')) exit;
 
@@ -20,6 +20,10 @@ function cfg(string $key, $default = null)
         case 'google_client_secret': return defined('GATECRAFT_GOOGLE_CLIENT_SECRET') ? (string)GATECRAFT_GOOGLE_CLIENT_SECRET : '';
         case 'stripe_secret': return defined('GATECRAFT_STRIPE_SECRET') ? (string)GATECRAFT_STRIPE_SECRET : '';
         case 'stripe_webhook_secret': return defined('GATECRAFT_STRIPE_WEBHOOK_SECRET') ? (string)GATECRAFT_STRIPE_WEBHOOK_SECRET : '';
+        case 'paypal_client_id': return defined('GATECRAFT_PAYPAL_CLIENT_ID') ? (string)GATECRAFT_PAYPAL_CLIENT_ID : '';
+        case 'paypal_secret': return defined('GATECRAFT_PAYPAL_SECRET') ? (string)GATECRAFT_PAYPAL_SECRET : '';
+        case 'paypal_webhook_id': return defined('GATECRAFT_PAYPAL_WEBHOOK_ID') ? (string)GATECRAFT_PAYPAL_WEBHOOK_ID : '';
+        case 'paypal_sandbox': return defined('GATECRAFT_PAYPAL_SANDBOX') && GATECRAFT_PAYPAL_SANDBOX;
         case 'turnstile_site_key': return defined('GATECRAFT_TURNSTILE_SITE_KEY') ? (string)GATECRAFT_TURNSTILE_SITE_KEY : '';
         case 'turnstile_secret': return defined('GATECRAFT_TURNSTILE_SECRET') ? (string)GATECRAFT_TURNSTILE_SECRET : '';
         case 'trusted_proxies': return defined('GATECRAFT_TRUSTED_PROXIES') ? array_filter(array_map('trim', explode(',', (string)GATECRAFT_TRUSTED_PROXIES))) : [];
@@ -96,6 +100,8 @@ function tbl(string $name): string
 {
     global $wpdb;
     if ($name === 'wpusers') return $wpdb->users;
+    // Tables of WordPress and other plugins on this site, read by the importer: {ext_posts} is wp_posts, {ext_em_events} wp_em_events.
+    if (str_starts_with($name, 'ext_')) return $wpdb->prefix . substr($name, 4);
     return $wpdb->prefix . 'gatecraft_' . $name;
 }
 
@@ -606,21 +612,104 @@ function date_in(string $v): string
     return checkdate((int)$m[2], (int)$m[3], (int)$m[1]) && (int)$m[1] >= 2000 && (int)$m[1] <= 2099 ? $v : '';
 }
 
-function dt_in(?string $v): ?string
+/**
+ * A date and time typed in a form, in time zone $tz (an event row, a zone name, or null for the site's), as the SQL
+ * datetime that is stored: always in the site's time zone, so every comparison with now() keeps working.
+ */
+function dt_in(?string $v, $tz = null): ?string
 {
     $v = trim((string)$v);
     if ($v === '') return null;
     if (!preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/', $v)) return null;
-    $d = DateTime::createFromFormat('Y-m-d\TH:i', $v) ?: DateTime::createFromFormat('Y-m-d H:i:s', $v) ?: DateTime::createFromFormat('Y-m-d H:i', $v);
+    $z = event_tz($tz);
+    $d = DateTime::createFromFormat('Y-m-d\TH:i', $v, $z) ?: DateTime::createFromFormat('Y-m-d H:i:s', $v, $z) ?: DateTime::createFromFormat('Y-m-d H:i', $v, $z);
     if (!$d) return null;
-    $out = $d->format('Y-m-d H:i:s');
-    // Reject dates that do not exist (31 February) instead of rolling them over into the next month.
-    return substr($out, 0, 10) === substr($v, 0, 10) ? $out : null;
+    // Reject dates and times that do not exist (31 February, or 02:30 on the night the clocks go forward) instead of rolling them over.
+    if ($d->format('Y-m-d H:i') !== substr(str_replace('T', ' ', $v), 0, 16)) return null;
+    return $d->setTimezone(wp_timezone())->format('Y-m-d H:i:s');
 }
 
-function dt_val(?string $v): string
+/** A stored date and time as the event's local time, in a date() format (for calendar arithmetic in the event's zone). */
+function event_local(string $stored, $ev, string $format = 'Y-m-d H:i:s'): string
 {
-    return $v ? ldate('Y-m-d\TH:i', lstrtotime($v)) : '';
+    return (new DateTimeImmutable('@' . (int)lstrtotime($stored)))->setTimezone(event_tz($ev))->format($format);
+}
+
+/** The time zone of an event: its own, or the site's. Takes an event row, a zone name, a DateTimeZone or null. */
+function event_tz($ev = null): DateTimeZone
+{
+    if ($ev instanceof DateTimeZone) return $ev;
+    $z = is_array($ev) ? (string)($ev['timezone'] ?? '') : (string)$ev;
+    return $z !== '' && tz_valid($z) ? new DateTimeZone($z) : wp_timezone();
+}
+
+function tz_valid(string $z): bool
+{
+    static $ids = null;
+    $ids ??= array_flip(DateTimeZone::listIdentifiers());
+    return isset($ids[$z]);
+}
+
+/** The time zone dates are shown in while a page or email about one event is built; null shows the site's. */
+function display_tz($ev = null, bool $set = false): ?DateTimeZone
+{
+    static $tz = null;
+    if ($set) $tz = $ev === null ? null : event_tz($ev);
+    return $tz;
+}
+
+/** The zone to show a date in: the one given, else the current event's, else the site's. A row without a timezone field gives none. */
+function shown_tz($tz = null): DateTimeZone
+{
+    if (is_array($tz) && !array_key_exists('timezone', $tz)) $tz = null;
+    return $tz !== null ? event_tz($tz) : (display_tz() ?? wp_timezone());
+}
+
+function tz_is_site(DateTimeZone $z): bool
+{
+    return $z->getName() === wp_timezone()->getName();
+}
+
+/** A short name for a time zone at a moment: "CET", "JST", or "GMT+5:30" where the zone has none. */
+function tz_label(DateTimeZone $z, int $ts): string
+{
+    $d = (new DateTimeImmutable('@' . $ts))->setTimezone($z);
+    if (preg_match('/^[A-Z]{2,5}$/', $d->format('T'))) return $d->format('T');
+    $o = $d->getOffset();
+    return 'GMT' . ($o < 0 ? '-' : '+') . intdiv(abs($o), 3600) . (abs($o) % 3600 ? ':' . sprintf('%02d', intdiv(abs($o) % 3600, 60)) : '');
+}
+
+/** Time zones for a select: "Site time zone" first, then every zone by region. */
+function tz_options(string $siteLabel): array
+{
+    $o = ['' => $siteLabel];
+    foreach (DateTimeZone::listIdentifiers() as $z) if ($z !== 'UTC') $o[$z] = str_replace('_', ' ', $z);
+    return $o + ['UTC' => 'UTC'];
+}
+
+/**
+ * A date in the visitor's language, for languages other than English and Japanese (which keep their own formats):
+ * the order, month names and 12 or 24 hours of that language. '' without the PHP intl extension.
+ */
+function intl_date(int $ts, DateTimeZone $z, string $skeleton): string
+{
+    $lang = current_language();
+    if (in_array($lang, ['en', 'ja'], true) || !class_exists('IntlDatePatternGenerator')) return '';
+    static $f = [];
+    $key = $lang . '|' . $z->getName() . '|' . $skeleton;
+    if (!isset($f[$key])) {
+        $loc = language_locale($lang);
+        $pattern = (new \IntlDatePatternGenerator($loc))->getBestPattern($skeleton);
+        $f[$key] = $pattern !== false ? new \IntlDateFormatter($loc, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, $z, null, $pattern) : null;
+    }
+    return $f[$key] ? (string)$f[$key]->format($ts) : '';
+}
+
+/** A stored date and time for a datetime-local field, in time zone $tz (an event row, a zone name, or the site's). */
+function dt_val(?string $v, $tz = null): string
+{
+    $ts = $v ? lstrtotime($v) : false;
+    return $ts !== false ? (new DateTimeImmutable('@' . $ts))->setTimezone(event_tz($tz))->format('Y-m-d\TH:i') : '';
 }
 
 function date_pattern(): string
@@ -634,29 +723,47 @@ function time_pattern(): string
     return setting('time_format') === '12' ? 'g:i a' : 'H:i';
 }
 
-function fmt_dt(?string $dt): string
+/*
+ * Dates people read. $tz picks the time zone: an event row or zone name, else the event of the page or email being
+ * built (display_tz()), else the site's. A time shown in another zone than the site's carries its short name ("CET").
+ */
+function fmt_dt(?string $dt, $tz = null): string
 {
-    return $dt ? ldate_h(date_pattern() . (current_language() === 'ja' ? ' ' : ', ') . time_pattern(), lstrtotime($dt)) : '';
+    $ts = $dt ? lstrtotime($dt) : false;
+    if ($ts === false) return '';
+    $z = shown_tz($tz);
+    $out = intl_date($ts, $z, 'EEEdMMMyjm') ?: ldate_h(date_pattern() . (current_language() === 'ja' ? ' ' : ', ') . time_pattern(), $ts, $z);
+    return tz_is_site($z) ? $out : $out . ' ' . tz_label($z, $ts);
 }
 
-function fmt_date(?string $dt): string
+function fmt_date(?string $dt, $tz = null): string
 {
-    return $dt ? ldate_h(date_pattern(), lstrtotime($dt)) : '';
+    $ts = $dt ? lstrtotime($dt) : false;
+    if ($ts === false) return '';
+    $z = shown_tz($tz);
+    return intl_date($ts, $z, 'EEEdMMMy') ?: ldate_h(date_pattern(), $ts, $z);
 }
 
-function fmt_time(?string $dt): string
+function fmt_time(?string $dt, $tz = null): string
 {
-    return $dt ? ldate_h(time_pattern(), lstrtotime($dt)) : '';
+    $ts = $dt ? lstrtotime($dt) : false;
+    if ($ts === false) return '';
+    $z = shown_tz($tz);
+    $out = intl_date($ts, $z, 'jm') ?: ldate_h(time_pattern(), $ts, $z);
+    return tz_is_site($z) ? $out : $out . ' ' . tz_label($z, $ts);
 }
 
 /** A short date and time for busy lists: "1 Nov 13:04" this year, "1 Nov 2025" before. Japanese: "11/1 13:04". */
-function fmt_short(?string $dt): string
+function fmt_short(?string $dt, $tz = null): string
 {
-    if (!$dt) return '';
-    $ts = lstrtotime($dt);
+    $ts = $dt ? lstrtotime($dt) : false;
+    if ($ts === false) return '';
+    $z = shown_tz($tz);
+    $d = (new DateTimeImmutable('@' . $ts))->setTimezone($z);
+    $thisYear = $d->format('Y') === (new DateTimeImmutable('now', $z))->format('Y');
+    if (($s = intl_date($ts, $z, $thisYear ? 'dMMMjm' : 'dMMMy')) !== '') return $s;
     $ja = function_exists(__NAMESPACE__ . '\\current_language') && current_language() === 'ja';
-    if (ldate('Y', $ts) !== ldate('Y')) return ldate($ja ? 'Y/n/j' : 'j M Y', $ts);
-    return ldate($ja ? 'n/j H:i' : 'j M H:i', $ts);
+    return $d->format($thisYear ? ($ja ? 'n/j H:i' : 'j M H:i') : ($ja ? 'Y/n/j' : 'j M Y'));
 }
 
 /** The payment method of a booking as a small coloured label with an icon. */
@@ -664,8 +771,8 @@ function payment_chip(array $o): string
 {
     $m = (string)($o['payment_method'] ?? '');
     [$tone, $ic] = match ($m) {
-        'stripe' => ($o['pay_option'] ?? '') === 'Konbini' ? ['amber', 'building'] : ['blue', 'cart'],
-        'offline' => ['amber', 'clock'], 'free' => ['grey', 'ticket'], 'comp' => ['violet', 'star'],
+        'stripe' => in_array($o['pay_option'] ?? '', ['Konbini', 'SEPA Direct Debit'], true) ? ['amber', ($o['pay_option'] ?? '') === 'Konbini' ? 'building' : 'clock'] : ['blue', 'cart'],
+        'offline' => ['amber', 'clock'], 'paypal' => ['blue', 'cart'], 'free' => ['grey', 'ticket'], 'comp' => ['violet', 'star'],
         'cash', 'door_card' => ['teal', 'scan'], 'imported' => ['slate', 'download'], default => ['grey', 'info'],
     };
     $label = payment_label($o);
@@ -677,6 +784,15 @@ function money(int $minor): string
 {
     $dec = (int)cfg('currency_decimals', 0);
     $cur = (string)cfg('currency', 'JPY');
+    // Languages other than English and Japanese: the separators and symbol position of that language ("1.234,50 €").
+    $lang = function_exists(__NAMESPACE__ . '\\current_language') ? current_language() : 'en';
+    if (!in_array($lang, ['en', 'ja'], true) && class_exists('NumberFormatter')) {
+        static $nf = [];
+        $nf[$lang] ??= new \NumberFormatter(language_locale($lang), \NumberFormatter::CURRENCY);
+        $nf[$lang]->setAttribute(\NumberFormatter::FRACTION_DIGITS, $dec);
+        $s = $nf[$lang]->formatCurrency($minor / (10 ** $dec), $cur);
+        if ($s !== false) return $s;
+    }
     $sym = ['JPY' => '¥', 'USD' => '$', 'EUR' => '€', 'GBP' => '£', 'INR' => '₹', 'AUD' => 'A$', 'CAD' => 'C$', 'SGD' => 'S$'][$cur] ?? ($cur . ' ');
     return $sym . number_format($minor / (10 ** $dec), $dec);
 }
@@ -737,6 +853,7 @@ function order_status_label(array $o): string
     if ($o['status'] === 'pending_payment' && ($o['payment_method'] ?? '') === 'free') return 'Email to confirm';
     if ($o['status'] === 'pending_payment' && ($o['payment_method'] ?? '') === 'offline') return 'Payment to confirm';
     if ($o['status'] === 'pending_payment' && ($o['payment_method'] ?? '') === 'stripe' && ($o['pay_option'] ?? '') === 'Konbini') return 'Awaiting konbini payment';
+    if ($o['status'] === 'pending_payment' && ($o['payment_method'] ?? '') === 'stripe' && ($o['pay_option'] ?? '') === 'SEPA Direct Debit') return 'Awaiting SEPA Direct Debit';
     return status_label($o['status']);
 }
 
@@ -748,7 +865,7 @@ function order_badge(array $o): string
 function payment_label(array $o): string
 {
     return match ($o['payment_method'] ?? null) {
-        'stripe' => ($o['pay_option'] ?? '') ?: 'Card', 'free' => 'Free', 'offline' => $o['pay_option'] ?: 'Bank transfer',
+        'stripe' => ($o['pay_option'] ?? '') ?: 'Card', 'paypal' => 'PayPal', 'free' => 'Free', 'offline' => $o['pay_option'] ?: 'Bank transfer',
         'comp' => 'Guest list', 'cash' => 'Cash at the door', 'door_card' => 'Card at the door', 'imported' => ($o['pay_option'] ?? '') ? 'Imported from ' . $o['pay_option'] : 'Imported', default => '',
     };
 }

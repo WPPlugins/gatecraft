@@ -16,7 +16,7 @@
     <?php foreach ($rows as $r): $pct = $r['cap'] ? min(100, round($r['sold'] * 100 / $r['cap'])) : 0; ?>
       <tr data-href="/admin/events/<?php echo (int)$r['id']; ?>">
         <td><a class="rowlink" href="/admin/events/<?php echo (int)$r['id']; ?>"><?php echo esc_html( $r['title'] ); ?></a><div class="tiny muted">/e/<?php echo esc_html( $r['slug'] ); ?><?php echo esc_html( $r['visibility'] === 'unlisted' ? ' · unlisted' : '' ); ?></div></td>
-        <td><?php echo esc_html( fmt_dt($r['starts_at']) ); ?></td>
+        <td><?php echo esc_html( fmt_dt($r['starts_at'], $r) ); ?></td>
         <td><?php echo esc_html( $r['venue_name'] ?? '' ); ?></td>
         <td><div class="small"><?php echo (int)$r['sold']; ?><?php echo esc_html( $r['cap'] ? ' of ' . (int)$r['cap'] : '' ); ?></div><div class="meter<?php echo $pct >= 100 ? ' full' : ''; ?>"><span data-width="<?php echo esc_attr( $pct ); ?>"></span></div></td>
         <td><?php echo wp_kses( badge($r['status']), allowed_html() ); ?></td>

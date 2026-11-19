@@ -92,7 +92,7 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
     $evRow = q1('SELECT * FROM {events} WHERE id = ?', [$eventId]);
     $options = $evRow ? event_payment_options($evRow) : [];
     $opt = $options[$payWith] ?? (count($options) === 1 ? reset($options) : null);
-    $mode = $opt ? ($opt['key'] === 'stripe' ? 'stripe' : 'offline') : 'offline';
+    $mode = $opt ? (in_array($opt['key'], ['stripe', 'paypal'], true) ? $opt['key'] : 'offline') : 'offline';
 
     $ipHash = PHP_SAPI === 'cli' ? null : substr(hash_hmac('sha256', 'order-ip|' . ip_bucket(client_ip()), app_key()), 0, 16);
     $orderId = tx(function () use ($eventId, $qty, $buyer, $answers, $code, $user, $mode, $opt, $options, $ipHash) {
@@ -125,7 +125,7 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
             $method = 'free';
         } else {
             $status = 'pending_payment';
-            $hold = $mode === 'stripe' ? '+' . setting_int('hold_minutes', 10, 120) . ' minutes' : '+' . setting_int('offline_hold_hours', 1, 336) . ' hours';
+            $hold = in_array($mode, ['stripe', 'paypal'], true) ? '+' . setting_int('hold_minutes', 10, 120) . ' minutes' : '+' . setting_int('offline_hold_hours', 1, 336) . ' hours';
             $expires = ldate('Y-m-d H:i:s', lstrtotime($hold));
             $method = $mode;
         }
@@ -195,7 +195,7 @@ function awaiting_email_confirm(array $o): bool
 
 function get_order(int $id): ?array
 {
-    return q1('SELECT o.*, e.title AS event_title, e.slug AS event_slug, e.starts_at, e.ends_at, e.doors_at, e.venue_id,
+    return q1('SELECT o.*, e.title AS event_title, e.slug AS event_slug, e.starts_at, e.timezone, e.ends_at, e.doors_at, e.venue_id,
                v.name AS venue_name, v.address AS venue_address, v.city AS venue_city, v.map_url AS venue_map
                FROM {orders} o JOIN {events} e ON e.id = o.event_id LEFT JOIN {venues} v ON v.id = e.venue_id WHERE o.id = ?', [$id]);
 }
@@ -354,14 +354,14 @@ function mark_paid(int $orderId, string $method, ?int $actorId = null, bool $for
     $result = tx(function () use ($orderId, $method, $force) {
         $o = q1('SELECT * FROM {orders} WHERE id = ? FOR UPDATE', [$orderId]);
         if (!$o || $o['status'] === 'paid') return false;
-        $allowed = $o['status'] === 'pending_payment' || ($o['status'] === 'expired' && in_array($method, ['stripe', 'offline'], true));
+        $allowed = $o['status'] === 'pending_payment' || ($o['status'] === 'expired' && in_array($method, ['stripe', 'paypal', 'offline'], true));
         if (!$allowed) fail('This booking cannot be marked as paid from its current status.');
         q('SELECT id FROM {events} WHERE id = ? FOR UPDATE', [$o['event_id']]);
         $overflow = false;
         if ($o['expires_at'] <= now() || $o['status'] === 'expired') {
             if (!order_still_fits($o)) {
-                // Stripe already took the money: confirm and warn staff. Manual confirmations must not oversell.
-                if ($method !== 'stripe' && !$force) fail('The hold on this booking expired and there is no longer enough capacity. Increase capacity first.');
+                // Stripe or PayPal already took the money: confirm and warn staff. Manual confirmations must not oversell.
+                if (!in_array($method, ['stripe', 'paypal'], true) && !$force) fail('The hold on this booking expired and there is no longer enough capacity. Increase capacity first.');
                 $overflow = true;
             }
         }
@@ -376,7 +376,7 @@ function mark_paid(int $orderId, string $method, ?int $actorId = null, bool $for
     do_action('gatecraft_order_paid', $orderId);
     email_order($orderId, 'tickets');
     if ($result['overflow']) notify_staff('payment', 'Capacity exceeded by booking ' . $result['ref'], 'Payment arrived after the hold expired. Check capacity for this event.', '/admin/orders/' . $orderId);
-    elseif ($method !== 'free') notify_staff('paid', 'Paid booking ' . $result['ref'], 'Payment received (' . ($method === 'stripe' ? 'card' : 'confirmed by staff') . ').', '/admin/orders/' . $orderId);
+    elseif ($method !== 'free') notify_staff('paid', 'Paid booking ' . $result['ref'], 'Payment received (' . ($method === 'stripe' ? 'card' : ($method === 'paypal' ? 'PayPal' : 'confirmed by staff')) . ').', '/admin/orders/' . $orderId);
     check_capacity_alert((int)qv('SELECT event_id FROM {orders} WHERE id = ?', [$orderId]));
     return true;
 }
@@ -401,6 +401,7 @@ function cancel_order(int $orderId, string $reason = '', bool $notify = true): v
         $o = q1('SELECT * FROM {orders} WHERE id = ? FOR UPDATE', [$orderId]);
         if (!$o || !in_array($o['status'], ['awaiting_approval', 'pending_payment', 'paid'], true)) fail('This booking cannot be cancelled.');
         // A card payment taken through Stripe has to go back to the buyer, so it is refunded rather than cancelled.
+        if ($o['status'] === 'paid' && $o['payment_method'] === 'paypal' && (int)$o['total'] > 0) fail('This booking was paid with PayPal. Use Refund so the money goes back to the buyer.');
         if ($o['status'] === 'paid' && $o['payment_method'] === 'stripe' && (int)$o['total'] > 0) fail('This booking was paid by card. Use Refund so the money goes back to the buyer.');
         q("UPDATE {orders} SET status = 'cancelled', decision_note = ?, closed_at = ? WHERE id = ?", [mb_substr($reason, 0, 500) ?: null, now(), $orderId]);
         q("UPDATE {tickets} SET status = 'void' WHERE order_id = ?", [$orderId]);
@@ -415,6 +416,7 @@ function refund_order(int $orderId, string $reason = ''): void
     $o = get_order($orderId);
     if (!$o || $o['status'] !== 'paid') fail('Only confirmed bookings can be refunded.');
     if ($o['payment_method'] === 'stripe' && (int)$o['total'] > 0) stripe_refund($o); // throws on failure, before we change anything
+    if ($o['payment_method'] === 'paypal' && (int)$o['total'] > 0) paypal_refund($o); // the same
     tx(function () use ($orderId, $reason) {
         $upd = q("UPDATE {orders} SET status = 'refunded', decision_note = ?, closed_at = ? WHERE id = ? AND status = 'paid'", [mb_substr($reason, 0, 500) ?: null, now(), $orderId]);
         if ($upd->rowCount() !== 1) fail('Booking changed while refunding. Reload and check.');

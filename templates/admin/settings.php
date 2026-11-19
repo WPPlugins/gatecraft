@@ -190,10 +190,14 @@ $hours = fn(array $list, string $unit) => array_combine(array_map('strval', $lis
     <section class="card stack">
       <div><h2>Payment methods</h2><p class="sub">Buyers choose one of the methods you allow for each event. You can limit them per event on the event's Details tab.</p></div>
       <?php echo wp_kses( $toggle('pay_card', 'Card payment with Stripe', cfg('stripe_secret') ? 'Cards, Apple Pay and Google Pay on Stripe\'s secure page. Confirmed automatically.' : 'Needs Stripe keys in wp-config.php before it can be used.'), allowed_html() ); ?>
+      <?php echo wp_kses( $toggle('pay_paypal', 'PayPal', paypal_ready() ? 'Buyers pay on PayPal\'s page, with their PayPal account or a card, and the booking is confirmed once PayPal takes the payment. Refunds go back through PayPal from the booking page.' : 'Needs PayPal keys in wp-config.php before it can be used (see Integrations).'), allowed_html() ); ?>
       <?php $jpy = strtolower((string)cfg('currency')) === 'jpy'; ?>
       <div class="stack-sm pay-sub">
         <?php echo wp_kses( $toggle('pay_paypay_stripe', 'PayPay through Stripe', $jpy ? 'Shown on Stripe\'s payment page next to cards and confirmed automatically, like a card. Switch PayPay on in your Stripe Dashboard first (Settings, Payment methods). For ¥50 to ¥1,000,000.' : 'Available when the currency is Japanese yen.'), allowed_html() ); ?>
         <?php echo wp_kses( $toggle('pay_konbini', 'Convenience store payment (konbini) through Stripe', $jpy ? 'The buyer gets a payment slip and pays in cash at FamilyMart, Lawson, Ministop or Seicomart. Seats stay reserved until the slip expires, then go back on sale if it was not paid. Tickets are emailed once the store payment is confirmed. For ¥120 to ¥300,000. Switch konbini on in your Stripe Dashboard first.' : 'Available when the currency is Japanese yen.'), allowed_html() ); ?>
+        <?php $gc_eu = in_array(strtolower((string)cfg('currency')), ['eur', 'pln', 'chf'], true); ?>
+        <?php echo wp_kses( $toggle('pay_local_eu', 'Local payment methods in Europe through Stripe', $gc_eu ? 'iDEAL, Bancontact and EPS (euro), Przelewy24 (euro and złoty), BLIK (złoty) and TWINT (Swiss franc), shown on Stripe\'s payment page when they suit the currency, and confirmed automatically like a card. Switch each one on in your Stripe Dashboard first (Settings, Payment methods).' : 'Available when the currency is the euro, the Polish złoty or the Swiss franc.'), allowed_html() ); ?>
+        <?php echo wp_kses( $toggle('pay_sepa', 'SEPA Direct Debit through Stripe', strtolower((string)cfg('currency')) === 'eur' ? 'The buyer pays from their bank account. The bank takes up to 14 days to confirm, so it is offered only for events at least 14 days away. Seats stay reserved until then, and tickets are emailed once the bank confirms. Switch SEPA Direct Debit on in your Stripe Dashboard first.' : 'Available when the currency is the euro.'), allowed_html() ); ?>
         <div class="form-grid"><?php echo wp_kses( field('select', 'konbini_days', 'Days to pay at the store', $gc_s('konbini_days'), ['options' => ['1' => '1 day', '2' => '2 days', '3' => '3 days', '5' => '5 days', '7' => '7 days', '14' => '14 days'], 'help' => 'Never later than the day before the event. Close to the event, konbini is not offered.']), allowed_html() ); ?></div>
       </div>
       <div class="stack-sm">
@@ -275,6 +279,7 @@ $hours = fn(array $list, string $unit) => array_combine(array_map('strval', $lis
     <section class="card">
       <h2>Sign-in methods</h2>
       <?php echo wp_kses( $toggle('staff_2fa', 'Require an authenticator code for staff and administrators', 'After a correct WordPress password, staff confirm with a 6-digit code. Turn off only if another 2FA plugin already protects these accounts. Application passwords and XML-RPC sign-in are blocked for these accounts.'), allowed_html() ); ?>
+      <?php echo wp_kses( $toggle('security_check_wporg', 'Compare program files with WordPress.org', 'The hourly Security check compares Gatecraft\'s files with the checksums WordPress.org publishes for this version (downloads.wordpress.org), instead of only the file list that came with them. Only the version number is sent.'), allowed_html() ); ?>
       <?php echo wp_kses( $toggle('password_breach_check', 'Refuse passwords found in data breaches', 'New passwords set on this site are checked against known data breaches with the Pwned Passwords service (api.pwnedpasswords.com). Only the first 5 characters of a hash of the password are sent, never the password. If the service cannot be reached, the password is accepted.'), allowed_html() ); ?>
       <div class="form-grid mb-16"><?php echo wp_kses( field('select', 'twofa_remember_days', 'Remember a browser after the code', $gc_s('twofa_remember_days'), ['options' => ['0' => 'Never: ask every time', '7' => 'For 7 days', '14' => 'For 14 days', '30' => 'For 30 days'], 'help' => 'Staff can tick "Remember this browser" when they enter their code, and are not asked again on that browser until then. Their password is still needed. Changing the password or resetting the authenticator forgets every remembered browser.']), allowed_html() ); ?></div>
       <?php slot('settings_signin_methods', ['s' => $gc_s, 'toggle' => $toggle]); ?>
@@ -306,6 +311,9 @@ $hours = fn(array $list, string $unit) => array_combine(array_map('strval', $lis
   <section class="card stack-sm"><p class="small">Secret keys go in <code>wp-config.php</code>, not the database, and are never shown here. Someone who gets into a WordPress admin account still cannot read or change them in the browser. Add them above the line <code>/* That's all, stop editing! */</code>:</p>
     <pre class="secret">define('GATECRAFT_STRIPE_SECRET', 'sk_live_…');
 define('GATECRAFT_STRIPE_WEBHOOK_SECRET', 'whsec_…');
+define('GATECRAFT_PAYPAL_CLIENT_ID', '…');
+define('GATECRAFT_PAYPAL_SECRET', '…');
+define('GATECRAFT_PAYPAL_WEBHOOK_ID', '…');
 define('GATECRAFT_GOOGLE_SHEETS_KEY', '/path/outside/web/root/sheets-key.json');</pre></section>
   <?php
     $mask = fn(string $v) => $v === '' ? 'Not set' : (strlen($v) > 12 ? substr($v, 0, 7) . '…' . substr($v, -4) : 'Set');
@@ -391,16 +399,19 @@ define('GATECRAFT_GOOGLE_SHEETS_KEY', '/path/outside/web/root/sheets-key.json');
       <?php echo wp_kses( field('text', 'tz_show', 'Time zone', wp_timezone_string(), ['readonly' => true, 'help' => 'Uses Settings, General in WordPress. Set it before you create events.']), allowed_html() ); ?>
       <?php echo wp_kses( field('select', 'date_format', 'Date format', $gc_s('date_format'), ['options' => ['en' => ldate('D j M Y'), 'ymd' => ldate('Y/m/d (D)'), 'us' => ldate('D, M j, Y')]]), allowed_html() ); ?>
       <?php echo wp_kses( field('select', 'time_format', 'Time format', $gc_s('time_format'), ['options' => ['24' => '24-hour (19:00)', '12' => '12-hour (7:00 pm)']]), allowed_html() ); ?>
-      <?php echo wp_kses( field('select', 'currency', 'Currency', $gc_s('currency'), ['options' => ['JPY' => 'JPY, Japanese yen', 'USD' => 'USD, US dollar', 'EUR' => 'EUR, euro', 'GBP' => 'GBP, pound sterling', 'AUD' => 'AUD', 'CAD' => 'CAD', 'SGD' => 'SGD', 'INR' => 'INR'], 'help' => 'Locked once the first booking exists.']), allowed_html() ); ?>
+      <?php echo wp_kses( field('select', 'currency', 'Currency', $gc_s('currency'), ['options' => ['JPY' => 'JPY, Japanese yen', 'USD' => 'USD, US dollar', 'EUR' => 'EUR, euro', 'GBP' => 'GBP, pound sterling', 'AUD' => 'AUD', 'CAD' => 'CAD', 'SGD' => 'SGD', 'INR' => 'INR', 'PLN' => 'PLN, Polish złoty', 'CHF' => 'CHF, Swiss franc', 'SEK' => 'SEK, Swedish krona', 'DKK' => 'DKK, Danish krone'], 'help' => 'Locked once the first booking exists.']), allowed_html() ); ?>
     </div>
     <div class="divider-top stack-sm">
       <h3>Languages</h3>
-      <p class="small muted">English is always on. With Japanese on, each person can choose their language: visitors with the switcher in the page header, signed-in people on their account page, and staff in the admin menu. Each event can also have its own default language.</p>
-      <?php echo wp_kses( $toggle('language_ja', 'Japanese (日本語)', 'Ticket pages, emails, tickets and the admin in Japanese.'), allowed_html() ); ?>
+      <p class="small muted">English is always on. With another language on, each person can choose their language: visitors with the switcher in the page header, signed-in people on their account page, and staff in the admin menu. Each event can also have its own default language.</p>
+      <?php $gc_on = array_keys(languages_enabled()); foreach (languages_installed() as $gc_code => $gc_name): if ($gc_code === 'en') continue; ?>
+        <label class="field field-check"><input type="checkbox" name="languages_on[]" value="<?php echo esc_attr( $gc_code ); ?>"<?php echo in_array($gc_code, $gc_on, true) ? ' checked' : ''; ?>><span><span translate="no"><?php echo esc_html( $gc_code === 'ja' ? 'Japanese (日本語)' : $gc_name ); ?></span><small class="help">Ticket pages, emails, tickets and the admin in this language.</small></span></label>
+      <?php endforeach; ?>
+      <p class="small muted">More languages: Gatecraft is translated on translate.wordpress.org, and you can add or change a translation with a plugin such as Loco Translate. Every installed translation appears here.</p>
       <?php echo wp_kses( $toggle('language_switcher', 'Show the language switcher to visitors', 'Off: visitors see the default language of the site or the event, and signed-in people still choose on their account page.'), allowed_html() ); ?>
       <?php slot('settings_languages', ['toggle' => $toggle]); ?>
       <div class="form-grid">
-        <?php echo wp_kses( field('select', 'language_default', 'Default language', $gc_s('language_default'), ['options' => array_filter(GATECRAFT_LANGUAGES, fn($k) => language_installed($k), ARRAY_FILTER_USE_KEY), 'help' => 'For visitors who have not chosen one, and for emails to people without a preference.']), allowed_html() ); ?>
+        <?php echo wp_kses( field('select', 'language_default', 'Default language', $gc_s('language_default'), ['options' => ['' => 'Same as the WordPress site language'] + languages_installed(), 'help' => 'For visitors who have not chosen one, and for emails to people without a preference. A language must be switched on above to be used.']), allowed_html() ); ?>
       </div>
     </div>
     <div class="divider-top stack-sm">

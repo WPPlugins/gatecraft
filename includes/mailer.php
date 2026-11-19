@@ -32,6 +32,20 @@ function queue_template_email(string $to, string $name, string $tplId, array $va
         return;
     }
     unset($meta['_in_language']);
+    // Times in an email about a booking are shown in its event's time zone.
+    if ($order && !empty($order['event_id'])) {
+        $before = display_tz();
+        display_tz((string)qv('SELECT timezone FROM {events} WHERE id = ?', [(int)$order['event_id']]), true);
+        try { queue_template_email_body($to, $name, $tplId, $vars, $buttonUrl, $order, $withTickets, $meta); }
+        finally { display_tz($before, true); }
+        return;
+    }
+    queue_template_email_body($to, $name, $tplId, $vars, $buttonUrl, $order, $withTickets, $meta);
+}
+
+/** The body of queue_template_email(), with the language and time zone already chosen. */
+function queue_template_email_body(string $to, string $name, string $tplId, array $vars, ?string $buttonUrl, ?array $order, bool $withTickets, array $meta): void
+{
     $t = email_template($tplId);
     if (!$t['enabled']) return;
     $vars += ['brand_name' => setting('brand_name')];
@@ -53,7 +67,7 @@ function queue_template_email(string $to, string $name, string $tplId, array $va
     ]));
     $text = $heading . "\n\n" . implode("\n\n", $paras);
     if ($order) {
-        $text .= "\n\n" . $order['event_title'] . "\n" . fmt_dt($order['starts_at']) . ($order['venue_name'] ? "\n" . $order['venue_name'] : '') . "\n" . t('Reference') . ': ' . $order['reference'];
+        $text .= "\n\n" . $order['event_title'] . "\n" . fmt_dt($order['starts_at'], $order) . ($order['venue_name'] ? "\n" . $order['venue_name'] : '') . "\n" . t('Reference') . ': ' . $order['reference'];
     }
     if ($pay) {
         $text .= "\n\nPAY " . $pay['amount'] . ' BY ' . strtoupper($pay['method']) . "\n" . t('Amount') . ': ' . $pay['amount'] . "\n" . t('Reference') . ': ' . $pay['reference']
@@ -157,35 +171,86 @@ function ics_line(string $line): string
     return $out . "\r\n";
 }
 
-function event_ics(int $eventId): ?string
+/** Start and end of an event in UTC for calendars ("20270311T000000Z"); an event with no end lasts two hours. */
+function event_utc_times(array $ev): array
 {
-    $ev = event_with_venue($eventId);
-    if (!$ev) return null;
-    $fmt = fn(string $dt) => gmdate('Ymd\THis\Z', lstrtotime($dt));
-    $end = $ev['ends_at'] ?: ldate('Y-m-d H:i:s', lstrtotime($ev['starts_at']) + 7200);
-    $loc = implode(', ', array_filter([$ev['venue_name'], $ev['venue_address'], $ev['venue_city']]));
+    $fmt = fn(string $dt) => gmdate('Ymd\THis\Z', (int)lstrtotime($dt));
+    $end = $ev['ends_at'] ?: ldate('Y-m-d H:i:s', (int)lstrtotime($ev['starts_at']) + 7200);
+    return [$fmt($ev['starts_at']), $fmt($end)];
+}
+
+function event_location_text(array $ev): string
+{
+    return implode(', ', array_filter([$ev['venue_name'] ?? '', $ev['venue_address'] ?? '', $ev['venue_city'] ?? '']));
+}
+
+/** The VEVENT lines of one event (event_with_venue() row). Every value is escaped for iCalendar by ics_text(). */
+function event_vevent(array $ev): array
+{
+    [$start, $end] = event_utc_times($ev);
+    $loc = event_location_text($ev);
     $host = (string)preg_replace('/[^a-z0-9.-]/i', '', (string)wp_parse_url((string)cfg('base_url'), PHP_URL_HOST));
-    $url = (string)preg_replace('/[\x00-\x20\x7F]/', '', esc_url_raw(url('/e/' . $ev['slug'])));
+    // An unlisted event's address is its secret: it never goes into calendar files, which calendar services store.
+    $url = ($ev['visibility'] ?? 'public') === 'unlisted' ? '' : (string)preg_replace('/[\x00-\x20\x7F]/', '', esc_url_raw(url('/e/' . $ev['slug'])));
     $lines = [
-        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//' . ics_text(setting('brand_name')) . '//Tickets//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
         'BEGIN:VEVENT',
         'UID:event-' . (int)$ev['id'] . '@' . $host,
         'DTSTAMP:' . gmdate('Ymd\THis\Z'),
-        'DTSTART:' . $fmt($ev['starts_at']),
-        'DTEND:' . $fmt($end),
+        'DTSTART:' . $start,
+        'DTEND:' . $end,
         'SUMMARY:' . ics_text((string)$ev['title']),
     ];
     if ($loc !== '') $lines[] = 'LOCATION:' . ics_text($loc);
     if ($url !== '') $lines[] = 'URL:' . $url;
-    array_push($lines, 'END:VEVENT', 'END:VCALENDAR');
+    if (($ev['status'] ?? '') === 'cancelled') $lines[] = 'STATUS:CANCELLED';
+    $lines[] = 'END:VEVENT';
+    return $lines;
+}
+
+/** A calendar file around some VEVENT lines. */
+function ics_calendar(array $vevents, string $name = ''): string
+{
+    $lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//' . ics_text(setting('brand_name')) . '//Tickets//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    if ($name !== '') $lines[] = 'X-WR-CALNAME:' . ics_text($name);
+    $lines = array_merge($lines, $vevents, ['END:VCALENDAR']);
     return implode('', array_map(__NAMESPACE__ . '\\ics_line', $lines));
+}
+
+function event_ics(int $eventId): ?string
+{
+    $ev = event_with_venue($eventId);
+    return $ev ? ics_calendar(event_vevent($ev)) : null;
+}
+
+/**
+ * The public calendar feed: public events that have not ended more than 30 days ago, cancelled ones marked as cancelled
+ * so calendars remove them. Unlisted and draft events are never in it: an unlisted event's address is its secret.
+ */
+function events_feed_ics(): string
+{
+    $since = ldate('Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS);
+    $rows = q("SELECT e.*, v.name AS venue_name, v.address AS venue_address, v.city AS venue_city FROM {events} e LEFT JOIN {venues} v ON v.id = e.venue_id
+        WHERE e.status IN ('published','cancelled') AND e.visibility = 'public' AND COALESCE(e.ends_at, e.starts_at) >= ? ORDER BY e.starts_at LIMIT 500", [$since])->fetchAll();
+    $vevents = [];
+    foreach ($rows as $ev) $vevents = array_merge($vevents, event_vevent($ev));
+    return ics_calendar($vevents, setting('brand_name'));
+}
+
+/** A link that opens Google Calendar with the event filled in (Google cannot open a calendar file from a link). */
+function google_calendar_url(array $ev): string
+{
+    [$start, $end] = event_utc_times($ev);
+    // An unlisted event's address is its secret: Google gets the title, times and place, never the link.
+    $q = ['action' => 'TEMPLATE', 'text' => (string)$ev['title'], 'dates' => $start . '/' . $end, 'location' => event_location_text($ev)];
+    if (($ev['visibility'] ?? 'public') !== 'unlisted') $q['details'] = url('/e/' . $ev['slug']);
+    return 'https://calendar.google.com/calendar/render?' . http_build_query($q, '', '&', PHP_QUERY_RFC3986);
 }
 
 function order_vars(array $o, string $note = ''): array
 {
     return [
-        'buyer_name' => $o['buyer_name'], 'event_title' => $o['event_title'], 'event_date' => fmt_dt($o['starts_at']),
-        'venue' => $o['venue_name'] ?: t('the venue'), 'doors_time' => $o['doors_at'] ? fmt_time($o['doors_at']) : fmt_time($o['starts_at']),
+        'buyer_name' => $o['buyer_name'], 'event_title' => $o['event_title'], 'event_date' => fmt_dt($o['starts_at'], $o),
+        'venue' => $o['venue_name'] ?: t('the venue'), 'doors_time' => $o['doors_at'] ? fmt_time($o['doors_at'], $o) : fmt_time($o['starts_at'], $o),
         'booking_reference' => $o['reference'], 'amount' => (int)$o['total'] > 0 ? money((int)$o['total']) : t('Free'),
         'pay_deadline' => $o['expires_at'] ? fmt_dt($o['expires_at']) : '',
         'staff_note' => $note !== '' ? $note : ($o['decision_note'] ? t('Note from the organiser:') . ' ' . $o['decision_note'] : ''),
@@ -253,8 +318,8 @@ function email_pay_block(array $o): array
 /** Event facts for the email: when, doors, where, map and page links, and the organiser's note. */
 function email_event_info(array $o): array
 {
-    $rows = [['When', fmt_dt($o['starts_at'])]];
-    if ($o['doors_at']) $rows[] = ['Doors open', fmt_time($o['doors_at'])];
+    $rows = [['When', fmt_dt($o['starts_at'], $o)]];
+    if ($o['doors_at']) $rows[] = ['Doors open', fmt_time($o['doors_at'], $o)];
     if ($o['venue_name']) $rows[] = ['Where', implode(', ', array_filter([$o['venue_name'], $o['venue_address'], $o['venue_city']]))];
     if (!empty($o['venue_map']) && preg_match('#^https?://#i', (string)$o['venue_map'])) $rows[] = ['Map', (string)$o['venue_map']];
     $rows[] = ['Event page', url('/e/' . $o['event_slug'])];

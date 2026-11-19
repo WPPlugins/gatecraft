@@ -67,7 +67,7 @@ const SETTING_DEFAULTS = [
     'require_terms' => '1',
     'default_max_per_order' => '10',
     'hold_minutes' => '20',
-    'pay_konbini' => '0', 'pay_paypay_stripe' => '0', 'konbini_days' => '3',
+    'pay_konbini' => '0', 'pay_paypay_stripe' => '0', 'konbini_days' => '3', 'pay_local_eu' => '0', 'pay_sepa' => '0',
     'offline_hold_hours' => '48',
     'offline_methods' => '',
     'approval_hold_days' => '7',
@@ -107,6 +107,7 @@ const SETTING_DEFAULTS = [
     'show_ticket_bar' => '1',
     'staff_2fa' => '1',
     'password_breach_check' => '0', // contacts an outside service, so off until an admin switches it on
+    'security_check_wporg' => '0', // the same: the Security check asks WordPress.org only when switched on
     'free_email_confirm' => '1',
     'delete_data_on_uninstall' => '0',
     'currency' => 'JPY',
@@ -305,6 +306,7 @@ function card_enabled(): bool
     return setting_on('pay_card') && cfg('stripe_secret', '') !== '';
 }
 
+
 function staff_2fa_required(): bool
 {
     return setting_on('staff_2fa');
@@ -348,6 +350,7 @@ function event_payment_options(array $ev): array
     $build = function (?array $allowed) use ($own): array {
         $opts = [];
         if (card_enabled() && ($allowed === null || in_array('card', $allowed, true))) $opts['stripe'] = ['key' => 'stripe', 'name' => stripe_choice_label(), 'instructions' => null];
+        if (paypal_enabled() && ($allowed === null || in_array('paypal', $allowed, true))) $opts['paypal'] = ['key' => 'paypal', 'name' => 'PayPal', 'instructions' => null];
         foreach (offline_methods() as $m) {
             if ($allowed === null || in_array($m['id'], $allowed, true)) $opts['offline:' . $m['id']] = ['key' => 'offline:' . $m['id'], 'name' => $m['name'], 'instructions' => $own[$m['id']] ?? $m['instructions']];
         }

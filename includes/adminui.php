@@ -77,7 +77,7 @@ function admin_palette_attach(string $handle): void
     if (can('events')) {
         try {
             $evs = q("SELECT id, title, starts_at FROM {events} WHERE status <> 'archived' ORDER BY ABS(TIMESTAMPDIFF(DAY, starts_at, ?)) LIMIT 40", [now()])->fetchAll();
-            foreach ($evs as $e) $out[] = ['t' => $e['title'], 'd' => fmt_date($e['starts_at']), 'g' => t('Events'), 'u' => map_url('/admin/events/' . (int)$e['id']), 'raw' => 1];
+            foreach ($evs as $e) $out[] = ['t' => $e['title'], 'd' => fmt_date($e['starts_at'], $e), 'g' => t('Events'), 'u' => map_url('/admin/events/' . (int)$e['id']), 'raw' => 1];
         } catch (\Throwable $e) {
             // ignore
         }
