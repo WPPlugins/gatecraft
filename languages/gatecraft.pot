@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-19T00:36:41+00:00\n"
+"POT-Creation-Date: 2026-11-23T03:00:50+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: gatecraft\n"
@@ -13275,4 +13275,68 @@ msgstr ""
 
 #: includes/i18n-strings.php:3538
 msgid "Needs PayPal keys in wp-config.php before it can be used (see Integrations)."
+msgstr ""
+
+#: includes/i18n-strings.php:3539
+msgid "Discount value"
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3541
+#, php-format
+msgid "%1$s: enter a whole amount in %2$s, such as 3000 or 3,000."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3543
+#, php-format
+msgid "%1$s: enter an amount in %2$s, such as 12.50 or 12,50."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3545
+#, php-format
+msgid "Card payment needs at least %1$s. Add a ticket, or choose another way to pay."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3547
+#, php-format
+msgid "Card payment needs at least %1$s. Please contact the organiser to pay another way."
+msgstr ""
+
+#: includes/i18n-strings.php:3548
+msgid "Share on LINE"
+msgstr ""
+
+#: includes/i18n-strings.php:3549
+msgid "Tell friends on LINE"
+msgstr ""
+
+#: includes/i18n-strings.php:3550
+msgid "Copy link"
+msgstr ""
+
+#: includes/i18n-strings.php:3551
+msgid "\"Share on LINE\" button"
+msgstr ""
+
+#: includes/i18n-strings.php:3552
+msgid "Automatic: shown when the site sells in yen"
+msgstr ""
+
+#: includes/i18n-strings.php:3553
+msgid "On public event pages and booking pages. A plain link to LINE: no LINE script is loaded."
+msgstr ""
+
+#: includes/i18n-strings.php:3554
+msgid "WhatsApp, Facebook, X, email and copy link buttons"
+msgstr ""
+
+#: includes/i18n-strings.php:3555
+msgid "Automatic: shown when the site sells in another currency than yen"
+msgstr ""
+
+#: includes/i18n-strings.php:3556
+msgid "Plain links: nothing is loaded from those sites and nothing is shared until a visitor taps a button."
 msgstr ""

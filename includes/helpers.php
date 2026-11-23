@@ -797,12 +797,89 @@ function money(int $minor): string
     return $sym . number_format($minor / (10 ** $dec), $dec);
 }
 
-function to_minor(string $input): int
+/** Decimals of a currency (ISO 4217, as Stripe uses them); the site currency when none is given. */
+function currency_decimals(?string $cur = null): int
 {
-    $dec = (int)cfg('currency_decimals', 0);
-    $clean = preg_replace('/[^0-9.]/', '', $input);
+    $cur = strtoupper(trim((string)$cur));
+    if ($cur === '' || $cur === strtoupper((string)cfg('currency', 'JPY'))) return (int)cfg('currency_decimals', 0);
+    return in_array($cur, ['JPY', 'KRW', 'VND'], true) ? 0 : 2;
+}
+
+/**
+ * An amount as people type it, in minor units, or null when it is not a clear amount.
+ * Both 12.50 and 12,50 mean twelve and a half; 1,234.56, 1.234,56, 1 234,56 and 1'234.56 all work.
+ * A separator followed by exactly three digits is a thousands separator, because no currency here has three decimals.
+ * Refused: signs, letters other than a currency code or symbol, more decimals than the currency has, broken digit groups.
+ * Same rules as the Business Edition (parse_amount in src/helpers.php).
+ */
+function parse_amount(string $input, ?string $cur = null): ?int
+{
+    $dec = currency_decimals($cur);
+    // Full-width digits and marks from a Japanese keyboard ("３，０００") read as ordinary ones.
+    if (function_exists('mb_convert_kana')) $input = mb_convert_kana($input, 'as', 'UTF-8');
+    $v = trim((string)preg_replace('/[\s\x{00A0}\x{202F}\x{2009}\']+/u', '', $input));
+    if (str_contains($v, '-') || str_contains($v, "\u{2212}")) return null; // no negative amounts
+    $v = (string)preg_replace('/^(?:[A-Za-z]{3}|[^\d.,]{1,4})|(?:[A-Za-z]{3}|[^\d.,]{1,4})$/u', '', $v);
+    if ($v === '' || !preg_match('/^[\d.,]+$/', $v) || !preg_match('/\d/', $v)) return null;
+    $lastDot = strrpos($v, '.'); $lastComma = strrpos($v, ',');
+    $int = $v; $frac = '';
+    if ($lastDot !== false && $lastComma !== false) {
+        // Both appear: the one that comes last is the decimal mark.
+        $mark = $lastDot > $lastComma ? '.' : ','; $group = $mark === '.' ? ',' : '.';
+        [$int, $frac] = [substr($v, 0, max($lastDot, $lastComma)), substr($v, max($lastDot, $lastComma) + 1)];
+        if (str_contains($frac, $group) || str_contains($int, $mark)) return null;
+        if (!preg_match('/^\d{1,3}(' . preg_quote($group, '/') . '\d{3})*$/', $int)) return null;
+        $int = str_replace($group, '', $int);
+    } elseif ($lastDot !== false || $lastComma !== false) {
+        $sep = $lastDot !== false ? '.' : ',';
+        $parts = explode($sep, $v);
+        if (count($parts) > 2 || strlen(end($parts)) === 3) {
+            // One or more thousands separators: 1,234 or 1.234.567, or the Indian grouping (1,23,456) with commas.
+            $q = preg_quote($sep, '/');
+            if (!preg_match('/^\d{1,3}(' . $q . '\d{3})+$/', $v) && !($sep === ',' && preg_match('/^\d{1,2}(,\d{2})+,\d{3}$/', $v))) return null;
+            $int = str_replace($sep, '', $v);
+        } else {
+            [$int, $frac] = $parts;
+            if ($int === '') $int = '0';
+        }
+    }
+    if ($frac !== '' && (strlen($frac) > $dec || !ctype_digit($frac))) return null;
+    if (!ctype_digit($int)) return null;
+    $int = ltrim($int, '0') ?: '0';
+    if (strlen($int) > 12) return null;
+    $minor = (int)$int * (10 ** $dec) + ($dec > 0 ? (int)str_pad($frac, $dec, '0') : 0);
+    return $minor > 2000000000 ? null : $minor; // the database column's limit
+}
+
+/**
+ * Lenient, for amounts that come from files and other plugins (importers). A plain machine number such as "3000.0000"
+ * (Events Manager) or "15.00" is rounded to the currency; other text is read like a typed amount; anything still unclear
+ * is read the old way (digits and the last dot). Use money_in() for what staff type, so they are told instead.
+ */
+function to_minor(string $input, ?string $cur = null): int
+{
+    $dec = currency_decimals($cur);
+    $v = trim($input);
+    if (preg_match('/^\d{1,12}(\.\d+)?$/', $v)) return min(2000000000, (int)round((float)$v * (10 ** $dec)));
+    $m = parse_amount($v, $cur);
+    if ($m !== null) return $m;
+    $clean = (string)preg_replace('/[^0-9.]/', '', $v);
     if ($clean === '' || substr_count($clean, '.') > 1) return 0;
-    return max(0, (int)round(((float)$clean) * (10 ** $dec)));
+    return min(2000000000, max(0, (int)round(((float)$clean) * (10 ** $dec))));
+}
+
+/** An amount typed by staff: empty is 0, an unclear amount is refused with a message that names the field. */
+function money_in(string $raw, ?string $cur, string $label): int
+{
+    if (trim($raw) === '') return 0;
+    $m = parse_amount($raw, $cur);
+    if ($m === null) {
+        $code = strtoupper(trim((string)$cur)) ?: (string)cfg('currency', 'JPY');
+        fail(currency_decimals($cur) === 0
+            ? sprintf('%s: enter a whole amount in %s, such as 3000 or 3,000.', $label, $code)
+            : sprintf('%s: enter an amount in %s, such as 12.50 or 12,50.', $label, $code));
+    }
+    return $m;
 }
 
 function from_minor(int $minor): string

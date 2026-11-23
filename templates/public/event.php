@@ -58,6 +58,7 @@ $soon = $ev['status'] === 'cancelled' || $ts < time() || ($design['show_countdow
         <?php if (!$closed && $onSale): ?>
         <div class="ev-cta"><a class="btn btn-lg ev-cta-btn" href="#tickets"><?php echo wp_kses( icon('ticket'), allowed_html() ); ?> Get tickets</a></div>
         <?php endif; ?>
+        <?php if (!$preview && share_event_ok($ev) && share_any_on()): ?><div class="ev-share row"><?php echo wp_kses( share_buttons(url('/e/' . $ev['slug']), (string)$ev['title']), allowed_html() ); ?></div><?php endif; ?>
       </div>
     </div>
   </section>

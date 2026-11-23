@@ -146,10 +146,12 @@
 
   // Copy buttons (payment amount and reference).
   document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.setAttribute('data-copy-on', '1');
     b.addEventListener('click', function () {
-      var text = b.getAttribute('data-copy'), label = b.textContent, done = function () {
+      // The button is our own markup (a label, sometimes with an icon): put it back as it was after "Copied".
+      var text = b.getAttribute('data-copy'), label = b.innerHTML, done = function () {
         b.textContent = b.getAttribute('data-copied') || 'Copied'; b.classList.add('is-done');
-        setTimeout(function () { b.textContent = label; b.classList.remove('is-done'); }, 1800);
+        setTimeout(function () { b.innerHTML = label; b.classList.remove('is-done'); }, 1800);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
       else { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} document.body.removeChild(t); }
@@ -308,7 +310,7 @@
   });
 
   // Copy buttons.
-  document.querySelectorAll('[data-copy]').forEach(function (b) {
+  document.querySelectorAll('[data-copy]:not([data-copy-on])').forEach(function (b) {
     b.addEventListener('click', function () {
       if (navigator.clipboard) navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () {
         var t = b.textContent; b.textContent = 'Copied'; setTimeout(function () { b.textContent = t; }, 1500);

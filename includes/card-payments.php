@@ -26,6 +26,19 @@ function stripe_api(string $method, string $path, array $fields = [], ?string $i
     return $data;
 }
 
+/**
+ * The smallest amount Stripe accepts in a currency, in minor units, or null when Stripe lists none.
+ * From Stripe's published table of minimum charge amounts (same table as the Business Edition). If the Stripe account
+ * settles in another currency, Stripe may apply that currency's minimum after conversion; this covers the common case.
+ */
+function stripe_minimum(string $currency): ?int
+{
+    $min = ['USD' => 50, 'AED' => 200, 'AUD' => 50, 'BRL' => 50, 'CAD' => 50, 'CHF' => 50, 'CZK' => 1500, 'DKK' => 250, 'EUR' => 50, 'GBP' => 30,
+        'HKD' => 400, 'IDR' => 50, 'INR' => 50, 'JPY' => 50, 'KRW' => 50, 'MXN' => 1000, 'MYR' => 200, 'NOK' => 300, 'NZD' => 50, 'PHP' => 50,
+        'PLN' => 200, 'SEK' => 300, 'SGD' => 50, 'THB' => 1000, 'ZAR' => 50];
+    return $min[strtoupper($currency)] ?? null;
+}
+
 /** Returns a Checkout URL for a pending order. Reuses an open session so the buyer cannot pay twice. */
 function stripe_checkout_url(array $order): string
 {
@@ -34,6 +47,8 @@ function stripe_checkout_url(array $order): string
     return tx(function () use ($order) {
         $o = q1('SELECT * FROM {orders} WHERE id = ? FOR UPDATE', [$order['id']]);
         if ($o['status'] !== 'pending_payment' || $o['expires_at'] <= ldate('Y-m-d H:i:s', time() + 120)) fail('This booking can no longer be paid. Please place a new booking.');
+        $min = stripe_minimum((string)$o['currency']);
+        if ($min !== null && (int)$o['total'] < $min) fail(sprintf('Card payment needs at least %s. Please contact the organiser to pay another way.', money($min)));
 
         if ($o['stripe_session_id']) {
             try {

@@ -4,7 +4,7 @@ Tags: tickets, event tickets, events, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2026.3.0.0
+Stable tag: 2026.3.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,7 +34,10 @@ Gatecraft turns a WordPress site into a box office for the events you run. Ticke
 * Duplicate an event to a new date, or cancel an event in one step with an optional email to the buyers.
 * Repeating events: create many dates at once (daily, weekly on chosen days, monthly on a date or a weekday such as the second Friday, or a list of dates), with dates to skip. Each date is its own event, and changes can be applied to the others. Event pages let visitors pick a date.
 * High-demand protection: a quick person check at checkout (Cloudflare Turnstile) for events where bots would otherwise take the tickets.
-* A month calendar of your events, as a layout of the events list, the shortcode, the Elementor widget and the new Gatecraft events block for the block editor.
+* A month calendar of your events, as a layout of the events list, the shortcode, the Elementor widget and the Gatecraft events block for the block editor.
+* Blocks for the block editor: Gatecraft events, Gatecraft event (a whole event page with its ticket form) and Gatecraft ticket button. Pick the event from a list.
+* Share buttons on public event pages: LINE, WhatsApp, Facebook, X, email and copy link. Plain links: nothing loads from those sites until a visitor taps one.
+* An alert to your team, in the admin and by email, when an event nears selling out.
 * Import events, venues and tickets from The Events Calendar and Events Manager, as drafts to check and publish.
 * The living gate on event pages: a gate of dots that fills in as tickets sell. Status wording such as Sold out and Few left, and link previews with the event image.
 * Consent to hear from you collected at checkout, and an Audience list to view who agreed, with the wording and date.
@@ -181,6 +184,12 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log. For staff accounts, a cookie (gatecraft_dev) and a list of up to 20 browsers the account has used are kept, to send the new-browser notice.
 
 == Changelog ==
+
+= 2026.3.1.0 =
+* New: Gatecraft event and Gatecraft ticket button blocks for the block editor.
+* New: share buttons on public event pages and booking pages (LINE, WhatsApp, Facebook, X, email and copy link).
+* Improved: prices and discount amounts can be typed the way people write them in each country, such as 12,50 or 1.234,56.
+* Improved: card payment is only offered when a booking reaches Stripe's minimum charge for the currency, with a clear message otherwise.
 
 = 2026.3.0.0 =
 * New: repeating events, high-demand protection and the Security check, now in the free plugin.

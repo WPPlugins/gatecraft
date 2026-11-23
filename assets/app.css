@@ -1717,3 +1717,17 @@
 .gatecraft:not(#gatecraft-x) .cal-cell{min-height:0;border-left:0!important;border-top:1px solid var(--cal-line-2);padding:10px 12px}
 .gatecraft:not(#gatecraft-x) .cal-wd-m{display:inline}
 }
+
+/* Share buttons (from the Business Edition app.css) */
+.gatecraft:not(#gatecraft-x) .btn-line{background:var(--surface,#fff);border-color:var(--line);color:var(--ink);gap:8px}
+.gatecraft:not(#gatecraft-x) .btn-line:hover{border-color:#06c755;color:var(--ink);text-decoration:none}
+.gatecraft:not(#gatecraft-x) .btn-line .icon{width:20px;height:20px;color:#06c755}
+.gatecraft:not(#gatecraft-x) .ev-share{margin-top:12px}
+.gatecraft:not(#gatecraft-x) .ev-share.row{display:flex;flex-wrap:wrap;gap:8px}
+.gatecraft:not(#gatecraft-x) .btn-share{gap:6px}
+.gatecraft:not(#gatecraft-x) .btn-share .icon{width:16px;height:16px}
+/* Share buttons on the event banner: glass like the banner's date and venue cards, so they read on any photo. */
+.gatecraft:not(#gatecraft-x) .ev-stage .ev-share .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.gatecraft:not(#gatecraft-x) .ev-stage .ev-share .btn:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5);color:#fff;text-decoration:none}
+.gatecraft:not(#gatecraft-x) .ev-stage .ev-share .btn .icon{color:#fff}
+.gatecraft:not(#gatecraft-x) .ev-stage .ev-share .btn-line .icon{color:#06c755}

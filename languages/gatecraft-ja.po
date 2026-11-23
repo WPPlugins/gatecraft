@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Gatecraft\n"
 "Report-Msgid-Bugs-To: https://gatecraftjp.com/contact.html\n"
-"POT-Creation-Date: 2026-11-19T00:36:41+00:00\n"
+"POT-Creation-Date: 2026-11-23T03:00:50+00:00\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -15153,6 +15153,85 @@ msgid ""
 msgstr ""
 "使用するには、wp-config.phpにPayPalのキーを設定する必要があります（「連携」を"
 "参照）。"
+
+#: includes/i18n-strings.php:3539
+msgid "Discount value"
+msgstr "割引額"
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3541
+#, php-format
+msgid "%1$s: enter a whole amount in %2$s, such as 3000 or 3,000."
+msgstr "%1$s: %2$sの金額を整数で入力してください（例: 3000、3,000）。"
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3543
+#, php-format
+msgid "%1$s: enter an amount in %2$s, such as 12.50 or 12,50."
+msgstr "%1$s: %2$sの金額を入力してください（例: 12.50、12,50）。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3545
+#, php-format
+msgid ""
+"Card payment needs at least %1$s. Add a ticket, or choose another way to pay."
+msgstr ""
+"カード払いは%1$s以上からご利用いただけます。チケットを追加するか、別のお支払"
+"い方法をお選びください。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3547
+#, php-format
+msgid ""
+"Card payment needs at least %1$s. Please contact the organiser to pay "
+"another way."
+msgstr ""
+"カード払いは%1$s以上からご利用いただけます。別の方法でのお支払いについては主"
+"催者にお問い合わせください。"
+
+#: includes/i18n-strings.php:3548
+msgid "Share on LINE"
+msgstr "LINEで送る"
+
+#: includes/i18n-strings.php:3549
+msgid "Tell friends on LINE"
+msgstr "LINEで友だちに知らせる"
+
+#: includes/i18n-strings.php:3550
+msgid "Copy link"
+msgstr "リンクをコピー"
+
+#: includes/i18n-strings.php:3551
+msgid "\"Share on LINE\" button"
+msgstr "「LINEで送る」ボタン"
+
+#: includes/i18n-strings.php:3552
+msgid "Automatic: shown when the site sells in yen"
+msgstr "自動: 円で販売するサイトでは表示"
+
+#: includes/i18n-strings.php:3553
+msgid ""
+"On public event pages and booking pages. A plain link to LINE: no LINE "
+"script is loaded."
+msgstr ""
+"公開イベントのページと予約ページに表示します。LINEへの通常のリンクで、LINEの"
+"スクリプトは読み込みません。"
+
+#: includes/i18n-strings.php:3554
+msgid "WhatsApp, Facebook, X, email and copy link buttons"
+msgstr "WhatsApp、Facebook、X、メール、リンクのコピーのボタン"
+
+#: includes/i18n-strings.php:3555
+msgid "Automatic: shown when the site sells in another currency than yen"
+msgstr "自動: 円以外の通貨で販売するサイトでは表示"
+
+#: includes/i18n-strings.php:3556
+msgid ""
+"Plain links: nothing is loaded from those sites and nothing is shared until "
+"a visitor taps a button."
+msgstr ""
+"通常のリンクです。これらのサイトから何も読み込まず、訪問者がボタンを押すまで"
+"何も共有されません。"
 
 #~ msgid ""
 #~ "Program files are compared with the file list that came with them. For a "

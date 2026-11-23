@@ -445,6 +445,10 @@ return [
         ['/^Unmatched PayPal payment for booking (.+?)$/u', 'Unmatched PayPal payment for booking %1$s', 'Unmatched PayPal payment', [], 1011],
         ['/^PayPal payment denied for booking (.+?)$/u', 'PayPal payment denied for booking %1$s', 'PayPal payment denied', [], 1012],
         ['/^PayPal refund for booking (.+?)$/u', 'PayPal refund for booking %1$s', 'PayPal refund for booking', [], 1013],
+        ['/^(.+?): enter a whole amount in (.+?), such as 3000 or 3,000\\.$/u', '%1$s: enter a whole amount in %2$s, such as 3000 or 3,000.', 'enter a whole amount in', [1], 1014],
+        ['/^(.+?): enter an amount in (.+?), such as 12\\.50 or 12,50\\.$/u', '%1$s: enter an amount in %2$s, such as 12.50 or 12,50.', 'such as 12.50 or 12,50', [1], 1015],
+        ['/^Card payment needs at least (.+?)\\. Add a ticket, or choose another way to pay\\.$/u', 'Card payment needs at least %1$s. Add a ticket, or choose another way to pay.', 'Add a ticket, or choose another way to pay', [], 1016],
+        ['/^Card payment needs at least (.+?)\\. Please contact the organiser to pay another way\\.$/u', 'Card payment needs at least %1$s. Please contact the organiser to pay another way.', 'Please contact the organiser to pay another way', [], 1017],
     ],
     'js' => [
         'phrases' => [

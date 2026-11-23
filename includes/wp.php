@@ -122,6 +122,8 @@ add_action('enqueue_block_editor_assets', function () {
     if (!current_user_can('edit_posts')) return;
     $cats = array_values(array_filter(array_map('strval', q("SELECT DISTINCT category FROM {events} WHERE status = 'published' AND visibility = 'public' AND category IS NOT NULL AND category <> '' ORDER BY category LIMIT 100")->fetchAll(Result::COLUMN))));
     wp_add_inline_script('gatecraft-events-block', 'window.gcEventsBlock=' . wp_json_encode(['views' => event_list_views(), 'categories' => $cats], JSON_HEX_TAG | JSON_HEX_AMP) . ';', 'before');
+    // The event picker of the event and button blocks: the same list as the Elementor widgets (unlisted events only for event managers).
+    wp_add_inline_script('gatecraft-event-blocks', 'window.gcEventBlocks=' . wp_json_encode(['events' => elementor_event_options()], JSON_HEX_TAG | JSON_HEX_AMP) . ';', 'before');
 });
 
 add_filter('wp_inline_script_attributes', function (array $attrs) {
@@ -147,6 +149,26 @@ add_action('init', function () {
         'supports' => ['html' => false],
         'render_callback' => fn(array $a) => gatecraft_shortcode_events(['limit' => max(1, min(60, (int)($a['limit'] ?? 6))), 'category' => (string)($a['category'] ?? ''),
             'view' => isset(event_list_views()[(string)($a['view'] ?? '')]) ? (string)$a['view'] : '']),
+    ]);
+    // "Gatecraft event" and "Gatecraft ticket button": the [gatecraft_event] and [gatecraft_button] shortcodes as blocks.
+    wp_register_script('gatecraft-event-blocks', GATECRAFT_URL . 'assets/js/event-blocks.js', ['wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render'], GATECRAFT_VERSION, true);
+    register_block_type('gatecraft/event', [
+        'api_version' => 3,
+        'title' => 'Gatecraft event',
+        'category' => 'widgets',
+        'editor_script' => 'gatecraft-event-blocks',
+        'attributes' => ['slug' => ['type' => 'string', 'default' => '']],
+        'supports' => ['html' => false],
+        'render_callback' => fn(array $a) => gatecraft_shortcode_event(['slug' => (string)($a['slug'] ?? '')]),
+    ]);
+    register_block_type('gatecraft/button', [
+        'api_version' => 3,
+        'title' => 'Gatecraft ticket button',
+        'category' => 'widgets',
+        'editor_script' => 'gatecraft-event-blocks',
+        'attributes' => ['event' => ['type' => 'string', 'default' => ''], 'label' => ['type' => 'string', 'default' => 'Get tickets']],
+        'supports' => ['html' => false],
+        'render_callback' => fn(array $a) => gatecraft_shortcode_button(['event' => (string)($a['event'] ?? ''), 'label' => mb_substr(trim((string)($a['label'] ?? '')), 0, 60) ?: 'Get tickets']),
     ]);
     register_block_type('gatecraft/page', [
         'api_version' => 3,
@@ -260,16 +282,16 @@ add_action('wp_enqueue_scripts', function () {
     $post = get_queried_object();
     if (!$post instanceof \WP_Post) return;
     $content = (string)$post->post_content . (string)get_post_meta($post->ID, '_elementor_data', true);
-    if (str_contains($content, '[gatecraft_') || str_contains($content, '"widgetType":"gatecraft_')) gatecraft_enqueue_front();
+    if (str_contains($content, '[gatecraft_') || str_contains($content, '"widgetType":"gatecraft_') || str_contains($content, '<!-- wp:gatecraft/')) gatecraft_enqueue_front();
 });
 add_action('elementor/preview/enqueue_styles', __NAMESPACE__ . '\\gatecraft_enqueue_front');
 
-/** Start the booking session before output on pages that carry [gatecraft_event], and keep them out of page caches. */
+/** Start the booking session before output on pages that carry [gatecraft_event] or its block, and keep them out of page caches. */
 add_action('template_redirect', function () {
     if (!is_singular()) return;
     $post = get_queried_object();
     if (!$post instanceof \WP_Post) return;
-    $has = has_shortcode((string)$post->post_content, 'gatecraft_event') || str_contains((string)get_post_meta($post->ID, '_elementor_data', true), 'gatecraft_event');
+    $has = has_shortcode((string)$post->post_content, 'gatecraft_event') || has_block('gatecraft/event', $post) || str_contains((string)get_post_meta($post->ID, '_elementor_data', true), 'gatecraft_event');
     if (!$has) return;
     if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- the shared constant page cache plugins read
     nocache_headers();

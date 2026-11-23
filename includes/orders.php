@@ -115,6 +115,12 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
 
         // A paid order needs a payment method. A free one, or an approval request for free tickets, does not.
         if ($quote['total'] > 0 && !$opt) fail($options ? 'Choose how you want to pay.' : 'Payment is not available for this event yet. Please contact the organiser.');
+        // Stripe refuses charges below a minimum for each currency (50 yen, 0.50 euro, 0.30 pound...). Say so here,
+        // before seats are held, instead of failing on Stripe's page.
+        $minCard = stripe_minimum((string)cfg('currency', 'JPY'));
+        if ($mode === 'stripe' && $quote['total'] > 0 && $minCard !== null && $quote['total'] < $minCard) {
+            fail(sprintf('Card payment needs at least %s. Add a ticket, or choose another way to pay.', money($minCard)));
+        }
         if ($quote['requires_approval']) {
             $status = 'awaiting_approval';
             $expires = ldate('Y-m-d H:i:s', lstrtotime('+' . setting_int('approval_hold_days', 1, 60) . ' days'));

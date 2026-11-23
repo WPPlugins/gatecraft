@@ -100,6 +100,8 @@ $count = count($tickets);
     <aside class="order-aside">
       <div class="row-between"><h2>Booking <span class="mono"><?php echo esc_html( $o['reference'] ); ?></span></h2><?php echo wp_kses( order_badge($o), allowed_html() ); ?></div>
       <a class="strong" href="/e/<?php echo esc_attr( $o['event_slug'] ); ?>"><?php echo esc_html( $o['event_title'] ); ?></a>
+      <?php $gc_shareEv = line_share_on() ? q1('SELECT status, visibility FROM {events} WHERE id = ?', [$o['event_id']]) : null; ?>
+      <?php if ($gc_shareEv && share_event_ok($gc_shareEv)): ?><?php echo wp_kses( line_share_button(url('/e/' . $o['event_slug']), 'Tell friends on LINE'), allowed_html() ); ?><?php endif; ?>
       <p class="small muted"><?php echo esc_html( fmt_dt($o['starts_at'], $o) ); ?><?php if ($o['venue_name']): ?><br><?php echo esc_html( implode(', ', array_filter([$o['venue_name'], $o['venue_address'], $o['venue_city']])) ); ?><?php endif; ?></p>
       <div class="summary">
         <?php foreach ($items as $it): ?>

@@ -52,6 +52,8 @@ const SETTING_DEFAULTS = [
     'social_facebook' => '',
     'social_website' => '',
     'footer_links' => '',
+    'share_line' => 'auto',
+    'share_more' => 'auto',
     'meta_description' => '',
     // Email
     'mail_from_name' => '',

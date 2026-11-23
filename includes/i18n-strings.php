@@ -3536,4 +3536,22 @@ function i18n_strings(): void
     __('Webhook ID', 'gatecraft');
     __('Buyers pay on PayPal\'s page, with their PayPal account or a card, and the booking is confirmed once PayPal takes the payment. Refunds go back through PayPal from the booking page.', 'gatecraft');
     __('Needs PayPal keys in wp-config.php before it can be used (see Integrations).', 'gatecraft');
+    __('Discount value', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
+    __('%1$s: enter a whole amount in %2$s, such as 3000 or 3,000.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
+    __('%1$s: enter an amount in %2$s, such as 12.50 or 12,50.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('Card payment needs at least %1$s. Add a ticket, or choose another way to pay.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('Card payment needs at least %1$s. Please contact the organiser to pay another way.', 'gatecraft');
+    __('Share on LINE', 'gatecraft');
+    __('Tell friends on LINE', 'gatecraft');
+    __('Copy link', 'gatecraft');
+    __('"Share on LINE" button', 'gatecraft');
+    __('Automatic: shown when the site sells in yen', 'gatecraft');
+    __('On public event pages and booking pages. A plain link to LINE: no LINE script is loaded.', 'gatecraft');
+    __('WhatsApp, Facebook, X, email and copy link buttons', 'gatecraft');
+    __('Automatic: shown when the site sells in another currency than yen', 'gatecraft');
+    __('Plain links: nothing is loaded from those sites and nothing is shared until a visitor taps a button.', 'gatecraft');
 }

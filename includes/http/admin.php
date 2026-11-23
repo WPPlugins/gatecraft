@@ -528,7 +528,7 @@ function a_category_save(int $eventId): void
     $color = strtolower(trim(post('color')));
     if ($color !== '' && !preg_match('/^#[0-9a-f]{6}$/', $color)) fail('Enter the colour as a hex code like #c2410c, or leave it empty to use the event colour.');
     $vals = [$section, $name, str_in('description', 500), $color !== '' ? $color : null, $capacity, $min, $max, post_has('is_active') ? post_bool('is_active') : 1, int_in('sort_order', 0, 1000, 0)];
-    $price = to_minor(post('price'));
+    $price = money_in(post('price'), null, 'Price');
     if ($cid) {
         q('UPDATE {ticket_categories} SET venue_section_id=?, name=?, description=?, color=?, capacity=?, min_per_order=?, max_per_order=?, is_active=?, sort_order=? WHERE id = ?', array_merge($vals, [$cid]));
     } else {
@@ -600,7 +600,7 @@ function a_discount_save(): void
     if (!$auto && ($code === '' || strlen($code) < 3)) fail('Enter a code of at least 3 letters or numbers.');
     if ($code && qv('SELECT 1 FROM {discounts} WHERE code = ? AND id <> ?', [$code, $id])) fail('That code is already in use.');
     $type = post('type') === 'fixed' ? 'fixed' : 'percent';
-    $value = $type === 'percent' ? int_in('value', 1, 100) : to_minor(post('value'));
+    $value = $type === 'percent' ? int_in('value', 1, 100) : money_in(post('value'), null, 'Discount value');
     if (!$value) fail('Enter the discount value.');
     $eventId = post_int('event_id') ?: null;
     if ($eventId && !qv('SELECT 1 FROM {events} WHERE id = ?', [$eventId])) fail('Choose a valid event.');
@@ -1006,7 +1006,7 @@ function setting_rules(string $tab): array
             'label_sold_out' => ['text', 40], 'label_low_stock' => ['text', 60], 'low_stock_threshold' => ['int', 0, 100000], 'label_upcoming' => ['text', 60],
             'btn_checkout' => ['text', 40], 'msg_paid' => ['text', 500],
             'msg_pending_payment' => ['text', 500], 'msg_closed' => ['text', 500], 'footer_text' => ['text', 200],
-            'support_email' => ['email'], 'support_phone' => ['text', 40], 'social_instagram' => ['url'], 'social_x' => ['url'], 'social_linkedin' => ['url'], 'social_facebook' => ['url'], 'social_website' => ['url'], 'footer_links' => ['links'], 'meta_description' => ['text', 300]],
+            'support_email' => ['email'], 'support_phone' => ['text', 40], 'social_instagram' => ['url'], 'social_x' => ['url'], 'social_linkedin' => ['url'], 'social_facebook' => ['url'], 'social_website' => ['url'], 'footer_links' => ['links'], 'share_line' => ['enum', ['auto', '1', '0']], 'share_more' => ['enum', ['auto', '1', '0']], 'meta_description' => ['text', 300]],
         'emails' => ['mail_from_name' => ['text', 80], 'mail_from_address' => ['email'], 'reply_to' => ['email'], 'email_footer' => ['text', 300]],
         'checkout' => ['pay_card' => ['bool'], 'guest_checkout' => ['bool'], 'phone_mode' => ['enum', ['optional', 'required', 'hidden']],
             'require_terms' => ['bool'], 'hold_minutes' => ['int', 10, 120], 'offline_hold_hours' => ['int', 1, 336], 'pay_konbini' => ['bool'], 'pay_paypay_stripe' => ['bool'], 'konbini_days' => ['int', 1, 14], 'pay_local_eu' => ['bool'], 'pay_sepa' => ['bool'],
