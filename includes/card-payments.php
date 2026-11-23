@@ -48,7 +48,7 @@ function stripe_checkout_url(array $order): string
         $o = q1('SELECT * FROM {orders} WHERE id = ? FOR UPDATE', [$order['id']]);
         if ($o['status'] !== 'pending_payment' || $o['expires_at'] <= ldate('Y-m-d H:i:s', time() + 120)) fail('This booking can no longer be paid. Please place a new booking.');
         $min = stripe_minimum((string)$o['currency']);
-        if ($min !== null && (int)$o['total'] < $min) fail(sprintf('Card payment needs at least %s. Please contact the organiser to pay another way.', money($min)));
+        if ($min !== null && (int)$o['total'] < $min) fail(sprintf('Card payment needs at least %s. Please contact the organiser to pay another way.', money($min, (string)$o['currency'])));
 
         if ($o['stripe_session_id']) {
             try {
@@ -168,11 +168,11 @@ function stripe_session_methods(array $o, array $order): array
     return ['types' => $types, 'konbini_days' => $days];
 }
 
-/** What buyers see as the online payment choice. */
-function stripe_choice_label(): string
+/** What buyers see as the online payment choice, for an event in this currency (the site's when none is given). */
+function stripe_choice_label(?string $currency = null): string
 {
     $parts = ['Card', 'Apple Pay', 'Google Pay'];
-    $cur = strtolower((string)cfg('currency'));
+    $cur = strtolower(currency_code($currency));
     if ($cur === 'jpy') {
         if (setting_on('pay_paypay_stripe')) $parts[] = 'PayPay';
         if (setting_on('pay_konbini')) $parts[] = 'convenience store';

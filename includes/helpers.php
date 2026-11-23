@@ -780,10 +780,75 @@ function payment_chip(array $o): string
     return '<span class="pchip pc-' . $tone . '" title="' . e($label) . '">' . icon($ic) . '<span>' . e($label) . '</span></span>';
 }
 
-function money(int $minor): string
+/**
+ * Currencies an event can sell in: code => [symbol, decimals, name]. Same table as the Business Edition.
+ * Decimals follow ISO 4217 as Stripe uses them (JPY and KRW have none).
+ */
+function currency_table(): array
 {
-    $dec = (int)cfg('currency_decimals', 0);
-    $cur = (string)cfg('currency', 'JPY');
+    return [
+        'JPY' => ['¥', 0, 'Japanese yen'], 'USD' => ['$', 2, 'US dollar'], 'EUR' => ['€', 2, 'Euro'], 'GBP' => ['£', 2, 'Pound sterling'],
+        'AUD' => ['A$', 2, 'Australian dollar'], 'CAD' => ['C$', 2, 'Canadian dollar'], 'NZD' => ['NZ$', 2, 'New Zealand dollar'],
+        'SGD' => ['S$', 2, 'Singapore dollar'], 'HKD' => ['HK$', 2, 'Hong Kong dollar'], 'TWD' => ['NT$', 2, 'New Taiwan dollar'],
+        'KRW' => ['₩', 0, 'South Korean won'], 'CNY' => ['CN¥', 2, 'Chinese yuan'], 'INR' => ['₹', 2, 'Indian rupee'],
+        'THB' => ['฿', 2, 'Thai baht'], 'MYR' => ['RM', 2, 'Malaysian ringgit'], 'IDR' => ['Rp', 2, 'Indonesian rupiah'],
+        'PHP' => ['₱', 2, 'Philippine peso'], 'VND' => ['₫', 0, 'Vietnamese dong'], 'AED' => ['AED ', 2, 'UAE dirham'],
+        'SAR' => ['SAR ', 2, 'Saudi riyal'], 'QAR' => ['QAR ', 2, 'Qatari riyal'], 'CHF' => ['CHF ', 2, 'Swiss franc'],
+        'SEK' => ['SEK ', 2, 'Swedish krona'], 'NOK' => ['NOK ', 2, 'Norwegian krone'], 'DKK' => ['DKK ', 2, 'Danish krone'],
+        'PLN' => ['PLN ', 2, 'Polish złoty'], 'CZK' => ['Kč ', 2, 'Czech koruna'], 'MXN' => ['MX$', 2, 'Mexican peso'],
+        'BRL' => ['R$', 2, 'Brazilian real'], 'ZAR' => ['R ', 2, 'South African rand'],
+    ];
+}
+
+/** The currencies a site can choose as its own (Settings, Regional). It is the currency of new events. */
+const SITE_CURRENCIES = ['JPY', 'USD', 'EUR', 'GBP', 'AUD', 'CAD', 'SGD', 'INR', 'PLN', 'CHF', 'SEK', 'DKK'];
+
+/** The site currency. */
+function site_currency(): string
+{
+    $c = strtoupper((string)cfg('currency', 'JPY'));
+    return isset(currency_table()[$c]) ? $c : 'JPY';
+}
+
+/** A valid currency code: the one given, else the page's currency (money_ctx), else the site currency. */
+function currency_code(?string $cur = null): string
+{
+    $cur = strtoupper(trim((string)$cur));
+    if ($cur !== '' && isset(currency_table()[$cur])) return $cur;
+    return money_ctx() ?? site_currency();
+}
+
+/**
+ * The currency used when an amount is shown or read without one: set while a page or an email is about one event or
+ * one booking. Pass false to clear. Returns the current value.
+ */
+function money_ctx(string|false|null $set = null): ?string
+{
+    static $ctx = null;
+    if ($set === false) $ctx = null;
+    elseif ($set !== null) { $set = strtoupper($set); $ctx = isset(currency_table()[$set]) ? $set : null; }
+    return $ctx;
+}
+
+/** The currency of an event row (the site currency for an event without one). */
+function event_currency(?array $ev): string
+{
+    $c = strtoupper((string)($ev['currency'] ?? ''));
+    return isset(currency_table()[$c]) ? $c : site_currency();
+}
+
+/** Select options for a currency field: code => "CODE, name". */
+function currency_options(?array $codes = null): array
+{
+    $o = [];
+    foreach (currency_table() as $k => $c) if ($codes === null || in_array($k, $codes, true)) $o[$k] = $k . ', ' . $c[2];
+    return $o;
+}
+
+function money(int $minor, ?string $cur = null): string
+{
+    $cur = currency_code($cur);
+    [$sym, $dec] = currency_table()[$cur];
     // Languages other than English and Japanese: the separators and symbol position of that language ("1.234,50 €").
     $lang = function_exists(__NAMESPACE__ . '\\current_language') ? current_language() : 'en';
     if (!in_array($lang, ['en', 'ja'], true) && class_exists('NumberFormatter')) {
@@ -793,16 +858,13 @@ function money(int $minor): string
         $s = $nf[$lang]->formatCurrency($minor / (10 ** $dec), $cur);
         if ($s !== false) return $s;
     }
-    $sym = ['JPY' => '¥', 'USD' => '$', 'EUR' => '€', 'GBP' => '£', 'INR' => '₹', 'AUD' => 'A$', 'CAD' => 'C$', 'SGD' => 'S$'][$cur] ?? ($cur . ' ');
     return $sym . number_format($minor / (10 ** $dec), $dec);
 }
 
-/** Decimals of a currency (ISO 4217, as Stripe uses them); the site currency when none is given. */
+/** Decimals of a currency (ISO 4217, as Stripe uses them); the page's or the site's currency when none is given. */
 function currency_decimals(?string $cur = null): int
 {
-    $cur = strtoupper(trim((string)$cur));
-    if ($cur === '' || $cur === strtoupper((string)cfg('currency', 'JPY'))) return (int)cfg('currency_decimals', 0);
-    return in_array($cur, ['JPY', 'KRW', 'VND'], true) ? 0 : 2;
+    return (int)currency_table()[currency_code($cur)][1];
 }
 
 /**
@@ -874,7 +936,7 @@ function money_in(string $raw, ?string $cur, string $label): int
     if (trim($raw) === '') return 0;
     $m = parse_amount($raw, $cur);
     if ($m === null) {
-        $code = strtoupper(trim((string)$cur)) ?: (string)cfg('currency', 'JPY');
+        $code = currency_code($cur);
         fail(currency_decimals($cur) === 0
             ? sprintf('%s: enter a whole amount in %s, such as 3000 or 3,000.', $label, $code)
             : sprintf('%s: enter an amount in %s, such as 12.50 or 12,50.', $label, $code));
@@ -882,9 +944,9 @@ function money_in(string $raw, ?string $cur, string $label): int
     return $m;
 }
 
-function from_minor(int $minor): string
+function from_minor(int $minor, ?string $cur = null): string
 {
-    $dec = (int)cfg('currency_decimals', 0);
+    $dec = currency_decimals($cur);
     return number_format($minor / (10 ** $dec), $dec, '.', '');
 }
 
@@ -952,7 +1014,7 @@ function order_pay_instructions(array $o): string
 {
     $tpl = (string)($o['pay_instructions'] ?? '');
     if ($tpl === '' && ($o['payment_method'] ?? '') === 'offline') $tpl = setting('bank_instructions');
-    return fill_vars($tpl, ['amount' => money((int)$o['total']), 'booking_reference' => $o['reference'], 'pay_deadline' => fmt_dt($o['expires_at'] ?? null)]);
+    return fill_vars($tpl, ['amount' => money((int)$o['total'], $o['currency'] ?? null), 'booking_reference' => $o['reference'], 'pay_deadline' => fmt_dt($o['expires_at'] ?? null)]);
 }
 
 function status_label(string $s): string

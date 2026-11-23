@@ -32,7 +32,7 @@
           <?php if ($c['status'] === 'unsubscribed'): ?> <span class="badge badge-grey"><?php echo esc_html( $c['unsubscribed_at'] === null ? 'Not subscribed' : 'Unsubscribed' ); ?></span><?php endif; ?>
           <div class="tiny muted" translate="no"><?php echo esc_html( $c['name'] ? $c['email'] : 'No name yet' ); ?><?php echo $c['language'] ? ' · ' . esc_html( strtoupper($c['language']) ) : ''; ?></div></td>
         <td class="num"><?php echo (int)$c['orders_count']; ?><span class="tiny muted"> · <?php echo esc_html( plural((int)$c['tickets_count'], 'ticket') ); ?></span></td>
-        <td class="num"><?php echo esc_html( money((int)$c['total_spent']) ); ?></td>
+        <td class="num"><?php echo esc_html( money((int)$c['total_spent'], site_currency()) ); ?></td>
         <td class="small"><?php echo esc_html( $c['last_order_at'] ? fmt_date($c['last_order_at']) : '-' ); ?></td>
         <td class="small"><?php echo esc_html( fmt_date($c['created_at']) ); ?></td>
       </tr>

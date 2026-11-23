@@ -66,7 +66,10 @@ function event_clone(int $srcId, array $o): array
             $t['sale_start'] = $shift($t['sale_start']); $t['sale_end'] = $shift($t['sale_end']);
             eventpack_insert('ticket_tiers', $t);
         }
+        if (eventpack_has_table('category_texts')) foreach (q('SELECT * FROM {category_texts} WHERE category_id = ?', [$oldCat])->fetchAll() as $ct) { $ct['category_id'] = $catMap[$oldCat]; eventpack_insert('category_texts', $ct); }
     }
+    // The event's text in other languages comes along.
+    if (eventpack_has_table('event_texts')) foreach (q('SELECT * FROM {event_texts} WHERE event_id = ?', [$srcId])->fetchAll() as $tr) { $tr['event_id'] = $newId; eventpack_insert('event_texts', $tr); }
     if (!empty($copy['questions']) && eventpack_has_table('event_questions')) {
         foreach (q('SELECT * FROM {event_questions} WHERE event_id = ? ORDER BY sort_order, id', [$srcId])->fetchAll() as $qn) {
             unset($qn['id']); $qn['event_id'] = $newId; $qn['category_id'] = $qn['category_id'] !== null ? ($catMap[(int)$qn['category_id']] ?? null) : null;

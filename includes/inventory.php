@@ -49,6 +49,9 @@ function categories_with_tiers(int $eventId, bool $activeOnly = false): array
     $by = [];
     foreach ($tiers as $t) $by[$t['category_id']][] = $t;
     foreach ($cats as &$c) $c['tiers'] = $by[$c['id']] ?? [];
+    unset($c);
+    // Buyers see ticket category names in their language (see event_texts_apply()). Staff screens keep the names as entered.
+    if ($activeOnly) $cats = category_localise($cats);
     return $cats;
 }
 
@@ -101,16 +104,178 @@ function event_from_price(array $offer): ?int
     return $prices ? min($prices) : null;
 }
 
-function event_with_venue(int $id): ?array
+/** An event with its venue. $localise swaps in the text of the language shown (event_localise()); staff screens pass false. */
+function event_with_venue(int $id, bool $localise = true): ?array
 {
-    return q1('SELECT e.*, v.name AS venue_name, v.address AS venue_address, v.city AS venue_city, v.country AS venue_country,
+    $ev = q1('SELECT e.*, v.name AS venue_name, v.address AS venue_address, v.city AS venue_city, v.country AS venue_country,
                v.map_url AS venue_map, v.accessibility AS venue_accessibility, v.transport AS venue_transport, v.postal_code AS venue_postal
                FROM {events} e LEFT JOIN {venues} v ON v.id = e.venue_id WHERE e.id = ?', [$id]);
+    return $ev && $localise ? event_localise($ev) : $ev;
+}
+
+/*
+ * Event text in other languages (ported from the Business Edition). An event's own fields are written in its language
+ * (event_base_language()). Gatecraft Pro lets the organiser enter the title, summary, category label, description and
+ * terms, and each ticket category's name and description, in the other languages switched on. They are stored here
+ * (tables event_texts and category_texts) and shown by the free plugin, so they keep showing when Pro is switched off.
+ * Anything left empty shows the event's own text.
+ */
+
+/** Fields of an event that can be stored in other languages, with their longest length (the same as the event form). */
+const EVENT_TEXT_FIELDS = ['title' => 190, 'summary' => 300, 'category' => 60, 'description' => 100000, 'terms' => 5000];
+
+/** The language an event's own fields are written in. */
+function event_base_language(array $ev): string
+{
+    return language_valid($ev['language'] ?? null) ? (string)$ev['language'] : language_default();
+}
+
+/** Stored texts apply on public pages and in emails built in a buyer's language. Staff screens show the text as entered. */
+function event_texts_apply(): bool
+{
+    return !is_admin() || language_force() !== null;
+}
+
+function &event_texts_cache(): array
+{
+    static $cache = [];
+    return $cache;
+}
+
+/** The stored texts of one event: [language => [field => value]]. */
+function event_texts(int $id): array
+{
+    $cache = &event_texts_cache();
+    if (!isset($cache[$id])) event_texts_prefetch([$id]);
+    return $cache[$id] ?? [];
+}
+
+/** Read the texts of several events at once, for listings. */
+function event_texts_prefetch(array $ids): void
+{
+    $cache = &event_texts_cache();
+    $ids = array_values(array_diff(array_unique(array_map('intval', $ids)), array_keys($cache)));
+    if (!$ids) return;
+    foreach ($ids as $id) $cache[$id] = [];
+    if (count(languages_enabled()) < 2) return;
+    try {
+        $rows = q('SELECT event_id, language, field, value FROM {event_texts} WHERE event_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids)->fetchAll();
+    } catch (\Throwable $e) {
+        return; // before the upgrade that adds the table
+    }
+    foreach ($rows as $r) if (isset(EVENT_TEXT_FIELDS[$r['field']])) $cache[(int)$r['event_id']][(string)$r['language']][(string)$r['field']] = (string)$r['value'];
+}
+
+/** Forget cached texts, after they were saved. */
+function event_texts_forget(int $id): void
+{
+    $cache = &event_texts_cache();
+    unset($cache[$id]);
+}
+
+/**
+ * An event row with its fields in language $lang (default: the language shown, where stored texts apply). Fields with no
+ * text in that language keep the event's own. The description is cleaned again like the main one when it is shown.
+ */
+function event_localise(array $ev, ?string $lang = null): array
+{
+    if (empty($ev['id']) || count(languages_enabled()) < 2) return $ev;
+    if ($lang === null) {
+        if (!event_texts_apply()) return $ev;
+        $lang = current_language();
+    }
+    if (!language_valid($lang) || $lang === event_base_language($ev)) return $ev;
+    foreach (event_texts((int)$ev['id'])[$lang] ?? [] as $f => $v) {
+        if (array_key_exists($f, $ev) && trim(wp_strip_all_tags($v)) !== '') $ev[$f] = $f === 'description' ? rich_clean($v) : $v;
+    }
+    return $ev;
+}
+
+/** Event rows for a listing, each in the language shown. */
+function events_localise(array $rows): array
+{
+    if (count(languages_enabled()) < 2 || !event_texts_apply()) return $rows;
+    event_texts_prefetch(array_column($rows, 'id'));
+    return array_map(fn($ev) => event_localise($ev), $rows);
+}
+
+/**
+ * A booking row (get_order()) with the event title in the booking's language, so its emails, tickets and pages show the
+ * title the buyer booked in. Needs event_id, event_title and event_language.
+ */
+function order_localise(array $o): array
+{
+    $lang = language_valid($o['language'] ?? null) ? (string)$o['language'] : null;
+    if ($lang === null && !event_texts_apply()) return $o;
+    $o['event_title'] = event_localise(['id' => $o['event_id'], 'language' => $o['event_language'] ?? null, 'title' => $o['event_title']], $lang ?? current_language())['title'];
+    return $o;
+}
+
+/**
+ * Ticket category names and descriptions in language $lang (default: the language shown), keyed by category id. Empty
+ * when that is the event's own language or nothing was entered for it.
+ */
+function category_texts_for(array $ids, ?string $lang = null): array
+{
+    $ids = array_values(array_unique(array_map('intval', $ids)));
+    if (!$ids || count(languages_enabled()) < 2) return [];
+    if ($lang === null) {
+        if (!event_texts_apply()) return [];
+        $lang = current_language();
+    }
+    if (!language_valid($lang)) return [];
+    try {
+        $rows = q('SELECT ct.category_id, ct.name, ct.description, e.language FROM {category_texts} ct JOIN {ticket_categories} c ON c.id = ct.category_id
+                   JOIN {events} e ON e.id = c.event_id WHERE ct.language = ? AND ct.category_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', array_merge([$lang], $ids))->fetchAll();
+    } catch (\Throwable $e) {
+        return [];
+    }
+    $out = [];
+    foreach ($rows as $r) {
+        if (event_base_language(['language' => $r['language']]) === $lang) continue;
+        $out[(int)$r['category_id']] = ['name' => trim((string)$r['name']), 'description' => trim((string)$r['description'])];
+    }
+    return $out;
+}
+
+/** Rows with id (a category) or category_id and category_name (an item or ticket), with the names in the language shown. */
+function category_localise(array $rows): array
+{
+    if (!$rows) return $rows;
+    $key = isset($rows[0]['category_id']) ? 'category_id' : 'id';
+    $tr = category_texts_for(array_column($rows, $key));
+    if (!$tr) return $rows;
+    foreach ($rows as &$r) {
+        $t = $tr[(int)$r[$key]] ?? null;
+        if (!$t) continue;
+        if ($key === 'id') { $r['name'] = $t['name'] ?: $r['name']; $r['description'] = $t['description'] ?: $r['description']; }
+        else $r['category_name'] = $t['name'] ?: $r['category_name'];
+    }
+    unset($r);
+    return $rows;
 }
 
 function venue_line(array $ev): string
 {
     return implode(', ', array_filter([$ev['venue_name'] ?? '', $ev['venue_city'] ?? '']));
+}
+
+/**
+ * An event moved to another currency before its first booking: keep the prices people typed (3000 stays 3000)
+ * when the two currencies use a different number of decimals, and move the event's fixed discounts with it.
+ */
+function event_currency_rescale(int $eventId, string $from, string $to): void
+{
+    $diff = currency_decimals($to) - currency_decimals($from);
+    if ($diff !== 0) {
+        $f = 10 ** abs($diff); // 100 at most: no currency here has more than two decimals
+        $op = $diff > 0 ? "LEAST(2000000000, price * $f)" : "ROUND(price / $f)";
+        q("UPDATE {ticket_tiers} t JOIN {ticket_categories} c ON c.id = t.category_id SET t.price = $op WHERE c.event_id = ?", [$eventId]);
+        $opv = str_replace('price', 'value', $op);
+        q("UPDATE {discounts} SET value = $opv WHERE event_id = ? AND type = 'fixed'", [$eventId]);
+    }
+    q("UPDATE {discounts} SET currency = ? WHERE event_id = ? AND type = 'fixed'", [$to, $eventId]);
+    flash('info', 'The event currency changed. Check the ticket prices and discounts.');
 }
 
 /**

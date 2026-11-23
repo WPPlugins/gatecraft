@@ -61,7 +61,7 @@ function gatecraft_schema(): array
           title VARCHAR(190) NOT NULL,
           summary VARCHAR(300) NULL, category VARCHAR(60) NULL, description MEDIUMTEXT NULL,
           venue_id INT UNSIGNED NULL,
-          capacity INT UNSIGNED NULL,
+          capacity INT UNSIGNED NULL, currency CHAR(3) NULL,
           starts_at DATETIME NOT NULL, ends_at DATETIME NULL, doors_at DATETIME NULL, timezone VARCHAR(64) NULL,
           cover_image VARCHAR(120) NULL,
           status ENUM('draft','published','cancelled','archived') NOT NULL DEFAULT 'draft',
@@ -73,6 +73,7 @@ function gatecraft_schema(): array
           language VARCHAR(20) NULL, series_id INT UNSIGNED NULL,
           terms TEXT NULL, payment_methods VARCHAR(500) NULL, payment_details TEXT NULL,
           reminder_sent_at DATETIME NULL, capacity_alerted_at DATETIME NULL, email_note VARCHAR(1000) NULL,
+          transfer_mode ENUM('off','tap','name') NOT NULL DEFAULT 'off', transfer_cutoff INT NOT NULL DEFAULT 1440,
           created_by BIGINT UNSIGNED NULL,
           created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
           KEY idx_status_start (status, starts_at), KEY idx_series (series_id, starts_at),
@@ -141,7 +142,7 @@ function gatecraft_schema(): array
           event_id INT UNSIGNED NULL, category_id INT UNSIGNED NULL,
           name VARCHAR(120) NOT NULL, code VARCHAR(40) NULL UNIQUE,
           auto_apply TINYINT(1) NOT NULL DEFAULT 0,
-          type ENUM('percent','fixed') NOT NULL DEFAULT 'percent', value INT UNSIGNED NOT NULL,
+          type ENUM('percent','fixed') NOT NULL DEFAULT 'percent', value INT UNSIGNED NOT NULL, currency CHAR(3) NULL,
           applies_per ENUM('order','ticket') NOT NULL DEFAULT 'order',
           min_qty INT UNSIGNED NOT NULL DEFAULT 1, max_uses INT UNSIGNED NULL, max_per_email INT UNSIGNED NULL,
           starts_at DATETIME NULL, ends_at DATETIME NULL,
@@ -164,12 +165,13 @@ function gatecraft_schema(): array
           expires_at DATETIME NULL,
           payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported','paypal') NULL, stripe_session_id VARCHAR(255) NULL, paypal_order_id VARCHAR(40) NULL, paypal_capture_id VARCHAR(40) NULL, created_by BIGINT UNSIGNED NULL,
           import_source VARCHAR(40) NULL, external_ref VARCHAR(100) NULL,
-          pay_option VARCHAR(80) NULL, pay_instructions TEXT NULL, ip_hash CHAR(16) NULL,
+          pay_option VARCHAR(80) NULL, pay_instructions TEXT NULL, pass_label VARCHAR(40) NULL, ip_hash CHAR(16) NULL,
           tax_mode VARCHAR(10) NULL, tax_rate DECIMAL(5,2) NULL, tax_label VARCHAR(60) NULL, tax_amount INT UNSIGNED NOT NULL DEFAULT 0,
           buyer_company VARCHAR(190) NULL, buyer_tax_id VARCHAR(40) NULL, buyer_address VARCHAR(500) NULL,
           invoice_number VARCHAR(40) NULL UNIQUE, invoiced_at DATETIME NULL, invoice_meta TEXT NULL, language VARCHAR(20) NULL,
+          channel_id INT UNSIGNED NULL,
           paid_at DATETIME NULL, closed_at DATETIME NULL, created_at DATETIME NOT NULL,
-          KEY idx_event_status (event_id, status), KEY idx_email (buyer_email), KEY idx_user (user_id), KEY idx_status_exp (status, expires_at), KEY idx_event_ip (event_id, ip_hash), KEY idx_paypal (paypal_order_id), UNIQUE KEY uniq_import (import_source, external_ref),
+          KEY idx_event_status (event_id, status), KEY idx_channel (channel_id), KEY idx_email (buyer_email), KEY idx_user (user_id), KEY idx_status_exp (status, expires_at), KEY idx_event_ip (event_id, ip_hash), KEY idx_paypal (paypal_order_id), UNIQUE KEY uniq_import (import_source, external_ref),
           FOREIGN KEY (event_id) REFERENCES {events}(id),
           FOREIGN KEY (discount_id) REFERENCES {discounts}(id) ON DELETE SET NULL
         ) $cs",
@@ -187,10 +189,37 @@ function gatecraft_schema(): array
           order_id INT UNSIGNED NOT NULL, category_id INT UNSIGNED NOT NULL, tier_id INT UNSIGNED NOT NULL,
           code CHAR(16) NOT NULL UNIQUE,
           status ENUM('valid','void') NOT NULL DEFAULT 'valid',
-          checked_in_at DATETIME NULL, checked_in_by BIGINT UNSIGNED NULL, created_at DATETIME NOT NULL,
+          checked_in_at DATETIME NULL, checked_in_by BIGINT UNSIGNED NULL,
+          holder_name VARCHAR(120) NULL, holder_email VARCHAR(190) NULL, holder_token CHAR(64) NULL UNIQUE, transferred_at DATETIME NULL,
+          created_at DATETIME NOT NULL,
+          KEY idx_holder_email (holder_email),
           FOREIGN KEY (order_id) REFERENCES {orders}(id) ON DELETE CASCADE,
           FOREIGN KEY (category_id) REFERENCES {ticket_categories}(id),
           FOREIGN KEY (tier_id) REFERENCES {ticket_tiers}(id)
+        ) $cs",
+        // One link per sales channel for an event (Gatecraft Pro makes them). orders.channel_id points here; a removed link
+        // leaves its bookings in place with channel_id empty. Only a visit count is kept, nothing about the visitor.
+        "CREATE TABLE IF NOT EXISTS {tracking_links} (
+          id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+          event_id INT UNSIGNED NOT NULL,
+          name VARCHAR(80) NOT NULL,
+          code CHAR(10) NOT NULL UNIQUE,
+          clicks INT UNSIGNED NOT NULL DEFAULT 0,
+          created_by BIGINT UNSIGNED NULL,
+          created_at DATETIME NOT NULL,
+          KEY idx_event (event_id),
+          FOREIGN KEY (event_id) REFERENCES {events}(id) ON DELETE CASCADE
+        ) $cs",
+        // A ticket passed on to someone else (Gatecraft Pro makes the links). Only a hash of the link's token is kept.
+        "CREATE TABLE IF NOT EXISTS {ticket_transfers} (
+          id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+          ticket_id INT UNSIGNED NOT NULL, event_id INT UNSIGNED NOT NULL,
+          token_hash CHAR(64) NOT NULL UNIQUE,
+          status ENUM('pending','accepted','cancelled') NOT NULL DEFAULT 'pending',
+          old_code CHAR(16) NULL,
+          created_at DATETIME NOT NULL, accepted_at DATETIME NULL,
+          KEY idx_ticket (ticket_id, status), KEY idx_old_code (old_code), KEY idx_event (event_id),
+          FOREIGN KEY (ticket_id) REFERENCES {tickets}(id) ON DELETE CASCADE
         ) $cs",
         "CREATE TABLE IF NOT EXISTS {checkin_scans} (
           id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -260,6 +289,22 @@ function gatecraft_schema(): array
           UNIQUE KEY uniq_event_email (event_id, email), KEY idx_event_status (event_id, status, id),
           FOREIGN KEY (event_id) REFERENCES {events}(id) ON DELETE CASCADE
         ) $cs",
+        "CREATE TABLE IF NOT EXISTS {event_texts} (
+          event_id INT UNSIGNED NOT NULL,
+          language VARCHAR(20) NOT NULL,
+          field VARCHAR(20) NOT NULL,
+          value MEDIUMTEXT NOT NULL,
+          PRIMARY KEY (event_id, language, field),
+          FOREIGN KEY (event_id) REFERENCES {events}(id) ON DELETE CASCADE
+        ) $cs",
+        "CREATE TABLE IF NOT EXISTS {category_texts} (
+          category_id INT UNSIGNED NOT NULL,
+          language VARCHAR(20) NOT NULL,
+          name VARCHAR(120) NULL,
+          description VARCHAR(500) NULL,
+          PRIMARY KEY (category_id, language),
+          FOREIGN KEY (category_id) REFERENCES {ticket_categories}(id) ON DELETE CASCADE
+        ) $cs",
         "CREATE TABLE IF NOT EXISTS {trusted_browsers} (
           id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
           user_id BIGINT UNSIGNED NOT NULL,
@@ -280,7 +325,7 @@ function gatecraft_schema(): array
     ];
 }
 
-const GATECRAFT_TABLES = ['waitlist', 'event_series', 'segments', 'campaigns', 'contacts', 'trusted_browsers', 'counters', 'rate_limits', 'audit_log', 'notifications', 'email_queue', 'checkin_scans', 'tickets', 'order_items', 'orders', 'discounts',
+const GATECRAFT_TABLES = ['event_texts', 'category_texts', 'tracking_links', 'ticket_transfers', 'waitlist', 'event_series', 'segments', 'campaigns', 'contacts', 'trusted_browsers', 'counters', 'rate_limits', 'audit_log', 'notifications', 'email_queue', 'checkin_scans', 'tickets', 'order_items', 'orders', 'discounts',
     'event_questions', 'event_announcements', 'event_sponsors', 'ticket_tiers', 'ticket_categories', 'events', 'venue_sections', 'venues', 'settings', 'sessions', 'accounts'];
 
 /**
@@ -456,6 +501,32 @@ function gatecraft_migrate(int $from): void
         if (!gatecraft_column_exists('events', 'timezone')) q('ALTER TABLE {events} ADD COLUMN timezone VARCHAR(64) NULL AFTER doors_at');
         // Sites from before this update keep English as their default language; new sites follow the WordPress site language.
         if ($from > 0 && !qv('SELECT 1 FROM {settings} WHERE k = ?', ['language_default'])) q('INSERT INTO {settings} (k, v) VALUES (?, ?)', ['language_default', 'en']);
+    }
+    if ($from < 21) {
+        // Ticket transfers. Every event, old and new, starts with transfers off until the organiser switches them on.
+        if (!gatecraft_column_exists('events', 'transfer_mode')) q("ALTER TABLE {events} ADD COLUMN transfer_mode ENUM('off','tap','name') NOT NULL DEFAULT 'off' AFTER email_note, ADD COLUMN transfer_cutoff INT NOT NULL DEFAULT 1440 AFTER transfer_mode");
+        if (!gatecraft_column_exists('tickets', 'holder_token')) q('ALTER TABLE {tickets} ADD COLUMN holder_name VARCHAR(120) NULL AFTER checked_in_by, ADD COLUMN holder_email VARCHAR(190) NULL AFTER holder_name, ADD COLUMN holder_token CHAR(64) NULL UNIQUE AFTER holder_email, ADD COLUMN transferred_at DATETIME NULL AFTER holder_token, ADD KEY idx_holder_email (holder_email)');
+    }
+    if ($from < 22) {
+        // A currency per event, and per fixed-amount discount. Everything made before this keeps the site currency.
+        $siteCur = strtoupper((string)(qv("SELECT v FROM {settings} WHERE k = 'currency'") ?: 'JPY'));
+        if (!isset(currency_table()[$siteCur])) $siteCur = 'JPY';
+        if (!gatecraft_column_exists('events', 'currency')) q('ALTER TABLE {events} ADD COLUMN currency CHAR(3) NULL AFTER capacity');
+        q('UPDATE {events} SET currency = ? WHERE currency IS NULL', [$siteCur]);
+        if (!gatecraft_column_exists('discounts', 'currency')) q('ALTER TABLE {discounts} ADD COLUMN currency CHAR(3) NULL AFTER value');
+        q("UPDATE {discounts} SET currency = ? WHERE type = 'fixed' AND currency IS NULL", [$siteCur]);
+    }
+    if ($from < 23) {
+        // The tracking link a booking came through (the table itself is in gatecraft_schema()). Empty for every booking before this.
+        if (!gatecraft_column_exists('orders', 'channel_id')) q('ALTER TABLE {orders} ADD COLUMN channel_id INT UNSIGNED NULL AFTER language, ADD KEY idx_channel (channel_id)');
+    }
+    if ($from < 24) {
+        // Guest passes: what a guest-list ticket is for (Sponsor, Speaker, Press...), printed on the pass.
+        if (!gatecraft_column_exists('orders', 'pass_label')) q('ALTER TABLE {orders} ADD COLUMN pass_label VARCHAR(40) NULL AFTER pay_instructions');
+    }
+    if ($from < 25) {
+        // Event texts in other languages (event_texts, category_texts). gatecraft_schema() creates both tables before
+        // this runs, so the step itself has nothing to change; raising the number makes existing sites create them.
     }
     if ($from < 20) {
         // Sites with Gatecraft Pro had the WordPress.org comparison in Pro's Security check: they keep it.

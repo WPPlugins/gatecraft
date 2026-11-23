@@ -42,8 +42,10 @@ add_action('template_redirect', function () {
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('X-Frame-Options: SAMEORIGIN');
-    if (str_starts_with('/' . ltrim((string)$path, '/'), '/order/')) private_page();
-    if (!str_starts_with((string)$path, '/webhooks/')) gatecraft_session_start();
+    // Booking pages, ticket holder pages and transfer links carry a secret in the address: never cached, indexed or passed on.
+    if (preg_match('#^/(order|t|transfer)/#', '/' . ltrim((string)$path, '/'))) private_page();
+    // No session (and so no cookie) for webhooks or the short tracking address /go/<code> (Gatecraft Pro), which only redirects.
+    if (!preg_match('#^/(webhooks|go)/#', '/' . ltrim((string)$path, '/'))) gatecraft_session_start();
     gatecraft_virtual_page();
 }, 0);
 
@@ -52,7 +54,7 @@ add_action('template_redirect', function () {
 add_action('template_redirect', function () {
     $path = get_query_var('gatecraft_path');
     if ($path === '' || $path === null) return;
-    dispatch((array)apply_filters('gatecraft_public_routes', public_routes()), order_view_route((string)$path));
+    dispatch((array)apply_filters('gatecraft_public_routes', public_routes()), private_view_route(order_view_route((string)$path)));
     exit;
 }, PHP_INT_MAX - 100);
 
@@ -222,7 +224,7 @@ function gatecraft_shortcode_events($atts): string
             WHERE e.status = 'published' AND e.visibility = 'public' AND e.starts_at > ?";
     $args = [now()];
     if ($a['category'] !== '') { $sql .= ' AND e.category = ?'; $args[] = (string)$a['category']; }
-    $events = q($sql . ' ORDER BY e.starts_at LIMIT ?', array_merge($args, [max(1, min(60, (int)$a['limit']))]))->fetchAll();
+    $events = events_localise(q($sql . ' ORDER BY e.starts_at LIMIT ?', array_merge($args, [max(1, min(60, (int)$a['limit']))]))->fetchAll());
     foreach ($events as &$ev) { $offer = event_offer($ev); $ev['from_price'] = event_from_price($offer); $ev['state'] = event_state_label($offer); }
     unset($ev);
     return '<div class="gatecraft gatecraft-embed' . esc_attr(ui_class()) . ' shape-' . esc_attr(setting('button_shape')) . '">' . gatecraft_map_html(render_partial('public/partials/event_grid', ['events' => $events, 'view' => $a['view'] !== '' ? (string)$a['view'] : null, 'category' => (string)$a['category']])) . '</div>';
@@ -664,7 +666,7 @@ add_filter('wp_privacy_personal_data_exporters', function ($e) {
         foreach (q('SELECT o.*, e.title FROM {orders} o JOIN {events} e ON e.id = o.event_id WHERE o.buyer_email = ?', [strtolower($email)])->fetchAll() as $o) {
             $data[] = ['group_id' => 'gatecraft-orders', 'group_label' => 'Ticket bookings', 'item_id' => 'gatecraft-order-' . $o['id'], 'data' => [
                 ['name' => 'Reference', 'value' => $o['reference']], ['name' => 'Event', 'value' => $o['title']], ['name' => 'Name', 'value' => $o['buyer_name']],
-                ['name' => 'Phone', 'value' => (string)$o['buyer_phone']], ['name' => 'Status', 'value' => status_label($o['status'])], ['name' => 'Total', 'value' => money((int)$o['total'])],
+                ['name' => 'Phone', 'value' => (string)$o['buyer_phone']], ['name' => 'Status', 'value' => status_label($o['status'])], ['name' => 'Total', 'value' => money((int)$o['total'], $o['currency'])],
                 ['name' => 'Answers', 'value' => implode('; ', array_map(fn($a) => $a['q'] . ': ' . $a['a'], answers_list($o['answers'])))], ['name' => 'Created', 'value' => $o['created_at']]]];
         }
         $email = strtolower($email);
@@ -672,6 +674,11 @@ add_filter('wp_privacy_personal_data_exporters', function ($e) {
         if ($c) $data[] = ['group_id' => 'gatecraft-contact', 'group_label' => 'Mailing list', 'item_id' => 'gatecraft-contact-' . $c['id'], 'data' => [
             ['name' => 'Name', 'value' => $c['name']], ['name' => 'Status', 'value' => $c['status']], ['name' => 'Consent given', 'value' => (string)$c['consent_at']],
             ['name' => 'Consent wording', 'value' => (string)$c['consent_text']], ['name' => 'Unsubscribed', 'value' => (string)$c['unsubscribed_at']], ['name' => 'Added', 'value' => $c['created_at']]]];
+        // Tickets someone passed on to this person.
+        foreach (q('SELECT tk.id, tk.holder_name, tk.transferred_at, e.title FROM {tickets} tk JOIN {orders} o ON o.id = tk.order_id JOIN {events} e ON e.id = o.event_id WHERE tk.holder_email = ?', [$email])->fetchAll() as $tk) {
+            $data[] = ['group_id' => 'gatecraft-tickets-received', 'group_label' => 'Tickets received', 'item_id' => 'gatecraft-ticket-' . $tk['id'], 'data' => [
+                ['name' => 'Event', 'value' => $tk['title']], ['name' => 'Name', 'value' => (string)$tk['holder_name']], ['name' => 'Email', 'value' => $email], ['name' => 'Received', 'value' => (string)$tk['transferred_at']]]];
+        }
         if (eventpack_has_table('waitlist')) foreach (q('SELECT w.*, e.title FROM {waitlist} w JOIN {events} e ON e.id = w.event_id WHERE w.email = ?', [$email])->fetchAll() as $w) {
             $data[] = ['group_id' => 'gatecraft-waitlist', 'group_label' => 'Waiting lists', 'item_id' => 'gatecraft-waitlist-' . $w['id'], 'data' => [
                 ['name' => 'Event', 'value' => $w['title']], ['name' => 'Name', 'value' => $w['name']], ['name' => 'Places', 'value' => (string)$w['qty']], ['name' => 'Status', 'value' => $w['status']], ['name' => 'Joined', 'value' => $w['created_at']]]];
@@ -689,6 +696,8 @@ add_filter('wp_privacy_personal_data_erasers', function ($e) {
         $email = strtolower($email);
         $other = 0;
         $other += q('DELETE FROM {contacts} WHERE email = ?', [$email])->rowCount();
+        // Tickets passed to this person keep working (their private page stays the ticket); only who holds them is removed.
+        $other += q("UPDATE {tickets} SET holder_name = CASE WHEN holder_name IS NULL THEN NULL ELSE 'Deleted' END, holder_email = NULL WHERE holder_email = ?", [$email])->rowCount();
         if (eventpack_has_table('waitlist')) $other += q('DELETE FROM {waitlist} WHERE email = ?', [$email])->rowCount();
         $other += q('DELETE FROM {email_queue} WHERE to_email = ?', [$email])->rowCount();
         $wpUser = get_user_by('email', $email);
@@ -719,6 +728,7 @@ add_action('admin_notices', function () {
         'approvals' => ["SELECT COUNT(*) FROM {ticket_categories} WHERE requires_approval = 1 AND is_active = 1 AND event_id IN ($upcoming)", fn($n) => plural($n, 'ticket category', 'ticket categories') . ' set to need approval now ' . ($n === 1 ? 'sells' : 'sell') . ' without approval.'],
         'auto_discounts' => ["SELECT COUNT(*) FROM {discounts} WHERE auto_apply = 1 AND is_active = 1 AND (event_id IS NULL OR event_id IN ($upcoming))", fn($n) => plural($n, 'automatic discount') . ($n === 1 ? ' is' : ' are') . ' not applied at checkout.'],
         'questions' => ["SELECT COUNT(*) FROM {event_questions} WHERE event_id IN ($upcoming)", fn($n) => plural($n, 'checkout question') . ($n === 1 ? ' is' : ' are') . ' not asked.'],
+        'transfers' => ["SELECT COUNT(*) FROM {events} WHERE transfer_mode <> 'off' AND id IN ($upcoming)", fn($n) => plural($n, 'event') . ' with ticket transfers switched on: buyers cannot make new transfer links. Tickets already transferred keep working.'],
     ];
     $lines = [];
     foreach ($checks as $feature => [$sql, $text]) {

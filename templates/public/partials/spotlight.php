@@ -26,7 +26,7 @@ $t = lstrtotime($ev['starts_at']);
         <?php foreach (array_slice($ev['offer'], 0, 6) as $c): ?>
         <li class="<?php echo esc_attr( $c['state'] === 'on_sale' ? '' : 'off' ); ?>">
           <span><?php echo esc_html( $c['name'] ); ?></span>
-          <?php if ($c['state'] === 'on_sale'): ?><b><?php echo (int)$c['tier']['price'] > 0 ? esc_html(money((int)$c['tier']['price'])) : 'Free'; ?></b>
+          <?php if ($c['state'] === 'on_sale'): ?><b><?php echo (int)$c['tier']['price'] > 0 ? esc_html(money((int)$c['tier']['price'], event_currency($ev))) : 'Free'; ?></b>
           <?php elseif ($c['state'] === 'upcoming'): ?><em><?php echo esc_html( setting('label_upcoming') ); ?></em>
           <?php else: ?><em><?php echo esc_html( setting('label_sold_out') ); ?></em><?php endif; ?>
         </li>

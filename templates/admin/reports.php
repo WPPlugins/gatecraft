@@ -2,7 +2,8 @@
 <?php
 $evOpts = ['' => 'All events'];
 foreach ($events as $x) $evOpts[$x['id']] = $x['title'] . ' (' . fmt_date($x['starts_at'], $x) . ')';
-$qs = http_build_query(array_filter(['event' => $ev['id'] ?? null, 'from' => $from, 'to' => $to]));
+$multiCur = !$ev && count($currencies ?? []) > 1;
+$qs = http_build_query(array_filter(['event' => $ev['id'] ?? null, 'from' => $from, 'to' => $to, 'cur' => $multiCur ? $cur : null]));
 $x = fn(string $kind, string $fmt) => '/admin/export/' . $kind . '?' . $qs . ($qs ? '&' : '') . 'format=' . $fmt . '&_wpnonce=' . wp_create_nonce('gatecraft_export');
 $gc_s = $summary;
 $xlsx = in_array('xlsx', (array)apply_filters('gatecraft_export_formats', []), true);
@@ -12,6 +13,9 @@ $xlsx = in_array('xlsx', (array)apply_filters('gatecraft_export_formats', []), t
   <?php echo wp_kses( field('select', 'event', 'Event', $ev['id'] ?? '', ['options' => $evOpts]), allowed_html() ); ?>
   <?php echo wp_kses( field('date', 'from', 'From', $from ?? ''), allowed_html() ); ?>
   <?php echo wp_kses( field('date', 'to', 'To', $to ?? ''), allowed_html() ); ?>
+  <?php if ($multiCur): $co = []; foreach ($currencies as $c => $n) $co[$c] = $c . ' (' . plural((int)$n, 'booking') . ')'; ?>
+  <?php echo wp_kses( field('select', 'cur', 'Currency', $cur, ['options' => $co, 'help' => 'Amounts in different currencies are reported separately.']), allowed_html() ); ?>
+  <?php endif; ?>
   <button class="btn btn-primary" type="submit">Apply</button>
 </form>
 

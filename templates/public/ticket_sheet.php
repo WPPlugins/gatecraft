@@ -15,7 +15,7 @@ $good = array_filter([
 <?php
 wp_register_style('gatecraft-ticket', GATECRAFT_URL . 'assets/ticket.css', [], GATECRAFT_VERSION);
 wp_register_style('gatecraft-ticket-card', GATECRAFT_URL . 'assets/ticket-card.css', ['gatecraft-ticket'], GATECRAFT_VERSION);
-print_page_styles(['gatecraft-ticket-card', inline_css(css_vars(':root', ['--brand' => css_hex($brand), '--dark' => css_hex($dark), '--on' => css_hex($on)]) . $c['css'], ['gatecraft-ticket-card'])]);
+print_page_styles(['gatecraft-ticket-card', ...$c['styles'], inline_css(css_vars(':root', ['--brand' => css_hex($brand), '--dark' => css_hex($dark), '--on' => css_hex($on)]) . $c['css'], ['gatecraft-ticket-card'])]);
 ?>
 </head><body>
 <header class="bar no-print">

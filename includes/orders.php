@@ -95,7 +95,11 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
     $mode = $opt ? (in_array($opt['key'], ['stripe', 'paypal'], true) ? $opt['key'] : 'offline') : 'offline';
 
     $ipHash = PHP_SAPI === 'cli' ? null : substr(hash_hmac('sha256', 'order-ip|' . ip_bucket(client_ip()), app_key()), 0, 16);
-    $orderId = tx(function () use ($eventId, $qty, $buyer, $answers, $code, $user, $mode, $opt, $options, $ipHash) {
+    // The sales channel the booking came through. The free plugin has none of its own: an add-on returns the id of one
+    // of this event's tracking links (Gatecraft Pro), or null.
+    $channel = apply_filters('gatecraft_order_channel', null, $eventId);
+    $channelId = is_int($channel) && $channel > 0 ? $channel : null;
+    $orderId = tx(function () use ($eventId, $qty, $buyer, $answers, $code, $user, $mode, $opt, $options, $ipHash, $channelId) {
         // Locking the event row serialises checkouts per event, so capacity checks cannot race.
         $event = q1('SELECT * FROM {events} WHERE id = ? FOR UPDATE', [$eventId]);
         if (!$event || $event['status'] !== 'published') fail('This event is not available.');
@@ -117,9 +121,14 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
         if ($quote['total'] > 0 && !$opt) fail($options ? 'Choose how you want to pay.' : 'Payment is not available for this event yet. Please contact the organiser.');
         // Stripe refuses charges below a minimum for each currency (50 yen, 0.50 euro, 0.30 pound...). Say so here,
         // before seats are held, instead of failing on Stripe's page.
-        $minCard = stripe_minimum((string)cfg('currency', 'JPY'));
+        // The booking is in the event's currency, read here under the lock, and every later step uses the booking's.
+        $cur = event_currency($event);
+        $minCard = stripe_minimum($cur);
         if ($mode === 'stripe' && $quote['total'] > 0 && $minCard !== null && $quote['total'] < $minCard) {
-            fail(sprintf('Card payment needs at least %s. Add a ticket, or choose another way to pay.', money($minCard)));
+            fail(sprintf('Card payment needs at least %s. Add a ticket, or choose another way to pay.', money($minCard, $cur)));
+        }
+        if ($mode === 'paypal' && $quote['total'] > 0 && paypal_amount($quote['total'], $cur) === null) {
+            fail('PayPal cannot take this amount in this currency. Please choose another way to pay.');
         }
         if ($quote['requires_approval']) {
             $status = 'awaiting_approval';
@@ -139,13 +148,13 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
         $tax = $quote['tax'];
         q('INSERT INTO {orders} (reference, public_token, event_id, user_id, buyer_name, buyer_email, buyer_phone, subtotal, discount_amount, total,
            currency, discount_id, status, answers, expires_at, payment_method, pay_option, pay_instructions, ip_hash,
-           tax_mode, tax_rate, tax_label, tax_amount, buyer_company, buyer_tax_id, buyer_address, language, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', [
+           tax_mode, tax_rate, tax_label, tax_amount, buyer_company, buyer_tax_id, buyer_address, language, channel_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', [
             new_reference(), bin2hex(random_bytes(32)), $eventId, $user['id'] ?? null, $buyer['name'], $buyer['email'], $buyer['phone'],
-            $quote['subtotal'], $quote['discount_amount'], $quote['total'], cfg('currency'), $quote['discount']['id'] ?? null,
+            $quote['subtotal'], $quote['discount_amount'], $quote['total'], $cur, $quote['discount']['id'] ?? null,
             $status, $answers ? wp_json_encode($answers, JSON_UNESCAPED_UNICODE) : null, $expires, $method,
             $method === 'offline' ? $opt['name'] : null, $method === 'offline' ? $opt['instructions'] : null, $ipHash,
             $tax['mode'] === 'none' ? null : $tax['mode'], $tax['rate'], $tax['label'], $tax['amount'],
-            $buyer['billing']['company'], $buyer['billing']['tax_id'], $buyer['billing']['address'], current_language(), now(),
+            $buyer['billing']['company'], $buyer['billing']['tax_id'], $buyer['billing']['address'], current_language(), $channelId, now(),
         ]);
         $id = (int)db_insert_id();
         foreach ($quote['lines'] as $l) q('INSERT INTO {order_items} (order_id, category_id, tier_id, qty, unit_price) VALUES (?,?,?,?,?)', [$id, $l['category_id'], $l['tier_id'], $l['qty'], $l['unit_price']]);
@@ -164,7 +173,7 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
         else mark_paid($orderId, 'free');
     } elseif ($o['payment_method'] === 'offline') {
         email_order($orderId, 'payment_pending');
-        notify_staff('bank', 'Payment to confirm: ' . ($o['pay_option'] ?: 'offline') . ', booking ' . $o['reference'], $o['buyer_name'] . ', ' . money((int)$o['total']) . ', ' . $o['event_title'], '/admin/orders/' . $orderId);
+        notify_staff('bank', 'Payment to confirm: ' . ($o['pay_option'] ?: 'offline') . ', booking ' . $o['reference'], $o['buyer_name'] . ', ' . money((int)$o['total'], $o['currency']) . ', ' . $o['event_title'], '/admin/orders/' . $orderId);
         check_capacity_alert((int)$o['event_id']);
     }
     return get_order($orderId);
@@ -199,11 +208,13 @@ function awaiting_email_confirm(array $o): bool
     return $o['status'] === 'pending_payment' && $o['payment_method'] === 'free';
 }
 
-function get_order(int $id): ?array
+/** A booking with its event and venue. $localise shows the event title in the booking's language (order_localise()); staff screens pass false. */
+function get_order(int $id, bool $localise = true): ?array
 {
-    return q1('SELECT o.*, e.title AS event_title, e.slug AS event_slug, e.starts_at, e.timezone, e.ends_at, e.doors_at, e.venue_id,
+    $o = q1('SELECT o.*, e.title AS event_title, e.language AS event_language, e.slug AS event_slug, e.starts_at, e.timezone, e.ends_at, e.doors_at, e.venue_id,
                v.name AS venue_name, v.address AS venue_address, v.city AS venue_city, v.map_url AS venue_map
                FROM {orders} o JOIN {events} e ON e.id = o.event_id LEFT JOIN {venues} v ON v.id = e.venue_id WHERE o.id = ?', [$id]);
+    return $o && $localise ? order_localise($o) : $o;
 }
 
 function get_order_by_token(string $token): ?array
@@ -215,14 +226,14 @@ function get_order_by_token(string $token): ?array
 
 function order_items(int $orderId): array
 {
-    return q('SELECT oi.*, c.name AS category_name, t.name AS tier_name FROM {order_items} oi
-              JOIN {ticket_categories} c ON c.id = oi.category_id JOIN {ticket_tiers} t ON t.id = oi.tier_id WHERE oi.order_id = ? ORDER BY oi.id', [$orderId])->fetchAll();
+    return category_localise(q('SELECT oi.*, c.name AS category_name, t.name AS tier_name FROM {order_items} oi
+              JOIN {ticket_categories} c ON c.id = oi.category_id JOIN {ticket_tiers} t ON t.id = oi.tier_id WHERE oi.order_id = ? ORDER BY oi.id', [$orderId])->fetchAll());
 }
 
 function order_tickets(int $orderId): array
 {
-    return q('SELECT tk.*, c.name AS category_name, t.name AS tier_name FROM {tickets} tk
-              JOIN {ticket_categories} c ON c.id = tk.category_id JOIN {ticket_tiers} t ON t.id = tk.tier_id WHERE tk.order_id = ? ORDER BY tk.id', [$orderId])->fetchAll();
+    return category_localise(q('SELECT tk.*, c.name AS category_name, t.name AS tier_name FROM {tickets} tk
+              JOIN {ticket_categories} c ON c.id = tk.category_id JOIN {ticket_tiers} t ON t.id = tk.tier_id WHERE tk.order_id = ? ORDER BY tk.id', [$orderId])->fetchAll());
 }
 
 function order_link(array $o): string
@@ -318,6 +329,72 @@ function order_view_route(string $path): string
     return '/order/' . $e['t'] . ($m[2] ?? '');
 }
 
+// ---------------------------------------------------------------- private ticket and transfer addresses
+// The new holder's ticket page /t/<token> and a transfer link /transfer/<token> work like booking links: opening one keeps
+// the token in a private cookie for that path and moves to /t/view/<handle> or /transfer/view/<handle>. The page is the
+// holder's ticket, so it stays open on that device for 30 days after the last visit; a transfer link for 1 hour, in that
+// browser session. The links in emails and messages open them again on any device.
+
+const GATECRAFT_PRIVATE_VIEWS = [
+    't' => ['cookie' => 'gatecraft_tickets', 'ttl' => 30 * 86400, 'keep' => true],
+    'transfer' => ['cookie' => 'gatecraft_transfers', 'ttl' => 3600, 'keep' => false],
+];
+
+function private_view_handle(string $kind, string $token): string
+{
+    return substr(hash_hmac('sha256', $kind . '-view|' . $token, app_key()), 0, 16);
+}
+
+/** The tokens this browser holds for $kind ('t' or 'transfer'), newest first: [['t' => token, 'at' => last visit], ...]. */
+function private_view_entries(string $kind, ?array $set = null): array
+{
+    static $cache = [];
+    if ($set !== null) return $cache[$kind] = $set;
+    if (isset($cache[$kind])) return $cache[$kind];
+    $v = GATECRAFT_PRIVATE_VIEWS[$kind];
+    $raw = isset($_COOKIE[$v['cookie']]) && is_string($_COOKIE[$v['cookie']]) ? sanitize_text_field(wp_unslash($_COOKIE[$v['cookie']])) : '';
+    $bin = $raw !== '' ? base64_decode(strtr($raw, '-_', '+/'), true) : false;
+    $list = $bin ? json_decode((string)decrypt_secret($bin, false), true) : null;
+    $now = time();
+    return $cache[$kind] = array_values(array_filter(is_array($list) ? $list : [], fn($e) => is_array($e)
+        && is_string($e['t'] ?? null) && preg_match('/^[a-f0-9]{64}$/', $e['t'])
+        && is_int($e['at'] ?? null) && $e['at'] <= $now + 60 && $now - $e['at'] <= $v['ttl']));
+}
+
+/** Remember a token in the cookie (moving it to the front) and return its view address. */
+function private_view_remember(string $kind, string $token): string
+{
+    $v = GATECRAFT_PRIVATE_VIEWS[$kind];
+    $list = array_slice(array_merge([['t' => $token, 'at' => time()]], array_filter(private_view_entries($kind), fn($e) => $e['t'] !== $token)), 0, 5);
+    private_view_entries($kind, $list);
+    if (!headers_sent()) {
+        setcookie($v['cookie'], rtrim(strtr(base64_encode(encrypt_secret((string)wp_json_encode($list))), '+/', '-_'), '='), [
+            'expires' => $v['keep'] ? time() + $v['ttl'] : 0, 'path' => (string)wp_parse_url(map_url('/' . $kind), PHP_URL_PATH), 'secure' => true, 'httponly' => true, 'samesite' => 'Lax',
+        ]);
+    }
+    return '/' . $kind . '/view/' . private_view_handle($kind, $token);
+}
+
+/** The address for a holder or transfer page: the view address when this browser holds the token, otherwise the token address. */
+function private_view_path(string $kind, string $token, string $rest = ''): string
+{
+    foreach (private_view_entries($kind) as $e) if ($e['t'] === $token) return '/' . $kind . '/view/' . private_view_handle($kind, $token) . $rest;
+    return '/' . $kind . '/' . $token . $rest;
+}
+
+/** Map /t/view/<handle>[/rest] and /transfer/view/<handle>[/rest] to the token address for dispatch, like order_view_route(). */
+function private_view_route(string $path): string
+{
+    if (!preg_match('#^/(t|transfer)/view/([a-f0-9]{16})(/.*)?$#', '/' . trim($path, '/'), $m)) return $path;
+    foreach (private_view_entries($m[1]) as $e) {
+        if (!hash_equals(private_view_handle($m[1], $e['t']), $m[2])) continue;
+        private_view_remember($m[1], $e['t']); // each visit renews the time
+        $GLOBALS['gatecraft_private_view'] = ['path' => '/' . trim($path, '/')];
+        return '/' . $m[1] . '/' . $e['t'] . ($m[3] ?? '');
+    }
+    abort(404, $m[1] === 't' ? 'For your security, open your ticket again with the link in the email we sent you.' : 'For your security, open the transfer link you were sent again.');
+}
+
 /** Headers and head tags for pages that show an order: never cached, never indexed, no referrer. */
 function private_page(): void
 {
@@ -401,36 +478,71 @@ function issue_tickets(int $orderId): void
     }
 }
 
-function cancel_order(int $orderId, string $reason = '', bool $notify = true): void
+/** The valid tickets of a booking that were passed on to someone else: cancelling or refunding the booking voids them too. */
+function order_transferred_tickets(int $orderId): array
 {
-    tx(function () use ($orderId, $reason) {
+    return q("SELECT id, holder_name, holder_email, holder_token FROM {tickets} WHERE order_id = ? AND status = 'valid' AND holder_token IS NOT NULL ORDER BY id", [$orderId])->fetchAll();
+}
+
+/** Staff must confirm voiding tickets that now belong to someone else ($confirmed), never only in the browser. */
+function transferred_void_check(int $orderId, bool $confirmed): array
+{
+    $moved = order_transferred_tickets($orderId);
+    if ($moved && !$confirmed) fail('Tickets of this booking were transferred to someone else and would stop working too. Tick the box to confirm, then try again.');
+    return $moved;
+}
+
+/** Tell the new holders of transferred tickets that their ticket was voided, in the booking's language. */
+function email_transferred_void(int $orderId, array $moved): void
+{
+    $o = $moved ? get_order($orderId) : null;
+    if (!$o) return;
+    foreach ($moved as $t) {
+        if (!is_email((string)$t['holder_email'])) continue;
+        with_language(language_valid($o['language'] ?? null) ? $o['language'] : null, fn() => queue_template_email((string)$t['holder_email'], (string)$t['holder_name'], 'ticket_voided',
+            ['holder_name' => (string)$t['holder_name'] !== '' ? (string)$t['holder_name'] : t('Ticket holder'), 'event_title' => $o['event_title'], 'event_date' => fmt_dt($o['starts_at'], $o)],
+            url('/t/' . $t['holder_token']), null, false, ['_in_language' => 1]));
+    }
+}
+
+/** $voidTransferred: staff confirmed that tickets passed on to someone else are voided too (transferred_void_check()). */
+function cancel_order(int $orderId, string $reason = '', bool $notify = true, bool $voidTransferred = false): void
+{
+    $moved = [];
+    tx(function () use ($orderId, $reason, $voidTransferred, &$moved) {
         $o = q1('SELECT * FROM {orders} WHERE id = ? FOR UPDATE', [$orderId]);
         if (!$o || !in_array($o['status'], ['awaiting_approval', 'pending_payment', 'paid'], true)) fail('This booking cannot be cancelled.');
+        $moved = transferred_void_check($orderId, $voidTransferred);
         // A card payment taken through Stripe has to go back to the buyer, so it is refunded rather than cancelled.
         if ($o['status'] === 'paid' && $o['payment_method'] === 'paypal' && (int)$o['total'] > 0) fail('This booking was paid with PayPal. Use Refund so the money goes back to the buyer.');
         if ($o['status'] === 'paid' && $o['payment_method'] === 'stripe' && (int)$o['total'] > 0) fail('This booking was paid by card. Use Refund so the money goes back to the buyer.');
         q("UPDATE {orders} SET status = 'cancelled', decision_note = ?, closed_at = ? WHERE id = ?", [mb_substr($reason, 0, 500) ?: null, now(), $orderId]);
         q("UPDATE {tickets} SET status = 'void' WHERE order_id = ?", [$orderId]);
     });
-    audit('order.cancel', 'order', $orderId, ['reason' => $reason]);
+    audit('order.cancel', 'order', $orderId, ['reason' => $reason] + ($moved ? ['transferred_voided' => count($moved)] : []));
     contact_refresh((string)qv('SELECT buyer_email FROM {orders} WHERE id = ?', [$orderId]));
     if ($notify) email_order($orderId, 'cancelled');
+    email_transferred_void($orderId, $moved);
 }
 
-function refund_order(int $orderId, string $reason = ''): void
+function refund_order(int $orderId, string $reason = '', bool $voidTransferred = false): void
 {
     $o = get_order($orderId);
     if (!$o || $o['status'] !== 'paid') fail('Only confirmed bookings can be refunded.');
+    transferred_void_check($orderId, $voidTransferred); // before any money moves
     if ($o['payment_method'] === 'stripe' && (int)$o['total'] > 0) stripe_refund($o); // throws on failure, before we change anything
     if ($o['payment_method'] === 'paypal' && (int)$o['total'] > 0) paypal_refund($o); // the same
-    tx(function () use ($orderId, $reason) {
+    $moved = tx(function () use ($orderId, $reason) {
         $upd = q("UPDATE {orders} SET status = 'refunded', decision_note = ?, closed_at = ? WHERE id = ? AND status = 'paid'", [mb_substr($reason, 0, 500) ?: null, now(), $orderId]);
         if ($upd->rowCount() !== 1) fail('Booking changed while refunding. Reload and check.');
+        $moved = order_transferred_tickets($orderId); // the money has gone back: a ticket transferred since the check is voided too, and its holder told
         q("UPDATE {tickets} SET status = 'void' WHERE order_id = ?", [$orderId]);
+        return $moved;
     });
-    audit('order.refund', 'order', $orderId, ['reason' => $reason]);
+    audit('order.refund', 'order', $orderId, ['reason' => $reason] + ($moved ? ['transferred_voided' => count($moved)] : []));
     contact_refresh((string)qv('SELECT buyer_email FROM {orders} WHERE id = ?', [$orderId]));
     email_order($orderId, 'refunded');
+    email_transferred_void($orderId, $moved);
 }
 
 /** Moves stale holds to expired. Safe to run often. */

@@ -27,9 +27,18 @@ if (!defined('ABSPATH')) exit;
  *   gatecraft_category_needs_approval  bool, category row
  *   gatecraft_discount_choice   array     chosen discount, see discount_choose()
  *   gatecraft_checkout_answers  array     validated checkout answers, see create_order()
+ *   gatecraft_order_channel     int|null  id of the event's tracking link a new booking came through, see create_order()
  *   gatecraft_export_formats    string[]  export formats besides csv
  *   gatecraft_send_table        bool      return true after sending a table in your own format
  *   gatecraft_worker_jobs       array     results of background jobs, add yours
+ *   gatecraft_settings_save     [values, old uploads], tab: extra settings saved with a settings tab
+ *   gatecraft_manual_order_input  array   fields of a staff booking, see create_manual_order()
+ *   gatecraft_ticket_qr_svg     string    ticket QR code as SVG ('' for the standard code), second argument is the code
+ *   gatecraft_ticket_qr_png     string    ticket QR code as PNG ('' for the standard code), code and scale
+ *   gatecraft_guest_pass_styles string[]  style handles for the guest pass look
+ *   gatecraft_guest_pass_art    string    SVG drawn behind a guest pass
+ *   gatecraft_page_language     ?string   the language a public page is in, from a multilingual plugin (see current_language())
+ *   gatecraft_language_menu     string    the language menu's HTML, second argument true for the account and admin menus
  *
  * Actions
  *   gatecraft_slot_{name}       output inside a screen, see slot()

@@ -195,14 +195,14 @@ function current_language(): string
 {
     if (($f = language_force()) !== null) return $f;
     if (count(languages_enabled()) < 2) return 'en';
-    static $chosen = false;
+    static $chosen = false, $asked = false;
     if ($chosen === false) {
         $chosen = null;
         // ?lang= is a display choice for this browser, matched against the enabled languages (language_pick()). It is
         // saved on the signed-in account only when the link carries our nonce (language_save_from_link()).
         $q = isset($_GET['lang']) && is_string($_GET['lang']) ? language_pick(sanitize_text_field(wp_unslash($_GET['lang']))) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display choice for this browser; the account is only changed after the nonce check in language_save_from_link()
         if ($q !== null) {
-            $chosen = $q;
+            $chosen = $q; $asked = true;
             language_remember($q);
             language_save_from_link($q);
         } else {
@@ -213,9 +213,22 @@ function current_language(): string
             elseif (language_valid($cookie)) $chosen = $cookie;
         }
     }
+    // A WordPress post or page that a multilingual plugin (Gatecraft Pro reads Polylang and WPML) put in a language: Gatecraft
+    // content in it (block or shortcode) follows the page, which its switcher changes, unless the address asks for a language.
+    if (!$asked && ($page = language_of_page()) !== null) return $page;
     if ($chosen !== null) return $chosen;
     $ctx = language_context();
     return $ctx ?? language_default();
+}
+
+/**
+ * The language of the WordPress post or page being shown, from a multilingual plugin, or null. Never on Gatecraft's own
+ * pages (event, booking, ticket, transfer, checkout, account): there the buyer's choice and the booking's language count.
+ */
+function language_of_page(): ?string
+{
+    if (is_admin() || !did_action('wp') || (string)get_query_var('gatecraft_path') !== '' || !is_singular()) return null;
+    return language_pick(apply_filters('gatecraft_page_language', null));
 }
 
 /** Remember a visitor's choice in a cookie in their browser. */

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Gatecraft\n"
 "Report-Msgid-Bugs-To: https://gatecraftjp.com/contact.html\n"
-"POT-Creation-Date: 2026-11-23T03:00:50+00:00\n"
+"POT-Creation-Date: 2026-11-23T06:47:52+00:00\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -330,7 +330,7 @@ msgstr "無効%1$s件"
 
 #. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
 #: includes/i18n-strings.php:98
-#, fuzzy, php-format
+#, php-format
 msgid "%1$s is %2$s% sold"
 msgstr "%1$sの販売率が%2$s%に達しました"
 
@@ -15232,6 +15232,360 @@ msgid ""
 msgstr ""
 "通常のリンクです。これらのサイトから何も読み込まず、訪問者がボタンを押すまで"
 "何も共有されません。"
+
+#: includes/i18n-strings.php:3557
+msgid "Ticket was transferred"
+msgstr "このチケットは譲渡されました"
+
+#: includes/i18n-strings.php:3558
+msgid ""
+"This page is your ticket. Bookmark it, and keep the link private: anyone "
+"with it can use the ticket. To print it, use your browser's Print."
+msgstr ""
+"このページがあなたのチケットです。ブックマークし、リンクは他の人と共有しない"
+"でください。リンクを知っている人は誰でもチケットを使えます。印刷する場合はブ"
+"ラウザの印刷機能をご利用ください。"
+
+#: includes/i18n-strings.php:3559
+msgid "This ticket could not be found."
+msgstr "このチケットは見つかりませんでした。"
+
+#: includes/i18n-strings.php:3560
+msgid "Transferred ticket"
+msgstr "譲渡したチケット"
+
+#: includes/i18n-strings.php:3561
+msgid "Transferred tickets"
+msgstr "譲渡したチケット"
+
+#: includes/i18n-strings.php:3562
+msgid "Tickets received"
+msgstr "受け取ったチケット"
+
+#: includes/i18n-strings.php:3563
+msgid "Received"
+msgstr "受け取り日時"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3565
+#, php-format
+msgid ""
+"This code was replaced on %1$s. The new holder has the valid ticket. "
+"(Another event.)"
+msgstr ""
+"このコードは%1$sに差し替えられました。有効なチケットは新しい保有者が持ってい"
+"ます。（別のイベント）"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3567
+#, php-format
+msgid "This code was replaced on %1$s. The new holder has the valid ticket."
+msgstr ""
+"このコードは%1$sに差し替えられました。有効なチケットは新しい保有者が持ってい"
+"ます。"
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3569
+#, php-format
+msgid "%1$s (transferred) · %2$s"
+msgstr "%1$s（譲渡済み） · %2$s"
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence, %3$s: a value shown in this sentence
+#: includes/i18n-strings.php:3571
+#, php-format
+msgid "%1$s: transferred to %2$s on %3$s. Its old QR code no longer works."
+msgstr "%1$s：%2$s様に譲渡しました（%3$s）。元のQRコードは使えなくなりました。"
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3573
+#, php-format
+msgid "%1$s: transferred on %2$s. Its old QR code no longer works."
+msgstr "%1$s：譲渡しました（%2$s）。元のQRコードは使えなくなりました。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3575
+#, php-format
+msgid "Transferred from %1$s"
+msgstr "%1$s様から譲渡"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3577
+#, php-format
+msgid ""
+"%1$s event(s) with ticket transfers switched on: buyers cannot make new "
+"transfer links. Tickets already transferred keep working."
+msgstr ""
+"チケットの譲渡がオンのイベントが%1$s件あります。購入者は新しい譲渡リンクを作"
+"成できません。すでに譲渡されたチケットはそのまま使えます。"
+
+#: includes/i18n-strings.php:3578
+msgid "The currency cannot change once the event has bookings."
+msgstr "予約が入ったイベントの通貨は変更できません。"
+
+#: includes/i18n-strings.php:3579
+msgid "The event currency changed. Check the ticket prices and discounts."
+msgstr "イベントの通貨を変更しました。チケット価格と割引をご確認ください。"
+
+#: includes/i18n-strings.php:3580
+msgid ""
+"PayPal cannot take this amount in this currency. Please choose another way "
+"to pay."
+msgstr ""
+"この通貨・金額はPayPalで支払えません。別のお支払い方法を選んでください。"
+
+#: includes/i18n-strings.php:3581
+msgid "Ticket prices, discounts and payments for this event use this currency."
+msgstr "このイベントのチケット価格、割引、お支払いはこの通貨になります。"
+
+#: includes/i18n-strings.php:3582
+msgid "Currency of a fixed amount"
+msgstr "定額割引の通貨"
+
+#: includes/i18n-strings.php:3583
+msgid ""
+"A fixed amount only applies to events in this currency. A discount for one "
+"event uses the event's currency."
+msgstr ""
+"定額割引は、この通貨で販売するイベントにのみ適用されます。1つのイベントの割引"
+"は、そのイベントの通貨になります。"
+
+#: includes/i18n-strings.php:3584
+msgid "Amounts in different currencies are reported separately."
+msgstr "通貨が異なる金額は別々に集計します。"
+
+#: includes/i18n-strings.php:3585
+msgid ""
+"Change it under Regional. Locked once the first booking exists. Events made "
+"earlier keep their currency."
+msgstr ""
+"「地域」で変更できます。最初の予約が入ると変更できなくなります。それまでに作"
+"成したイベントは元の通貨のままです。"
+
+#: includes/i18n-strings.php:3586
+msgid "EUR, Euro"
+msgstr "EUR、ユーロ"
+
+#: includes/i18n-strings.php:3587
+msgid "GBP, Pound sterling"
+msgstr "GBP、英国ポンド"
+
+#: includes/i18n-strings.php:3588
+msgid "NZD, New Zealand dollar"
+msgstr "NZD、ニュージーランドドル"
+
+#: includes/i18n-strings.php:3589
+msgid "HKD, Hong Kong dollar"
+msgstr "HKD、香港ドル"
+
+#: includes/i18n-strings.php:3590
+msgid "TWD, New Taiwan dollar"
+msgstr "TWD、新台湾ドル"
+
+#: includes/i18n-strings.php:3591
+msgid "KRW, South Korean won"
+msgstr "KRW、韓国ウォン"
+
+#: includes/i18n-strings.php:3592
+msgid "CNY, Chinese yuan"
+msgstr "CNY、中国人民元"
+
+#: includes/i18n-strings.php:3593
+msgid "THB, Thai baht"
+msgstr "THB、タイバーツ"
+
+#: includes/i18n-strings.php:3594
+msgid "MYR, Malaysian ringgit"
+msgstr "MYR、マレーシアリンギット"
+
+#: includes/i18n-strings.php:3595
+msgid "IDR, Indonesian rupiah"
+msgstr "IDR、インドネシアルピア"
+
+#: includes/i18n-strings.php:3596
+msgid "PHP, Philippine peso"
+msgstr "PHP、フィリピンペソ"
+
+#: includes/i18n-strings.php:3597
+msgid "VND, Vietnamese dong"
+msgstr "VND、ベトナムドン"
+
+#: includes/i18n-strings.php:3598
+msgid "AED, UAE dirham"
+msgstr "AED、UAEディルハム"
+
+#: includes/i18n-strings.php:3599
+msgid "SAR, Saudi riyal"
+msgstr "SAR、サウジアラビアリヤル"
+
+#: includes/i18n-strings.php:3600
+msgid "QAR, Qatari riyal"
+msgstr "QAR、カタールリヤル"
+
+#: includes/i18n-strings.php:3601
+msgid "NOK, Norwegian krone"
+msgstr "NOK、ノルウェークローネ"
+
+#: includes/i18n-strings.php:3602
+msgid "CZK, Czech koruna"
+msgstr "CZK、チェココルナ"
+
+#: includes/i18n-strings.php:3603
+msgid "MXN, Mexican peso"
+msgstr "MXN、メキシコペソ"
+
+#: includes/i18n-strings.php:3604
+msgid "BRL, Brazilian real"
+msgstr "BRL、ブラジルレアル"
+
+#: includes/i18n-strings.php:3605
+msgid "ZAR, South African rand"
+msgstr "ZAR、南アフリカランド"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3607
+#, php-format
+msgid "PayPal (not in %1$s)"
+msgstr "PayPal（%1$sは非対応）"
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3609
+#, php-format
+msgid "%1$s (%2$s bookings)"
+msgstr "%1$s（%2$s件）"
+
+#: includes/i18n-strings.php:3610
+msgid "Valid guest pass. Let them in."
+msgstr "有効なゲストパスです。入場を許可してください。"
+
+#: includes/i18n-strings.php:3611
+msgid "Guest pass"
+msgstr "ゲストパス"
+
+#: includes/i18n-strings.php:3612
+msgid "Invited as"
+msgstr "招待区分"
+
+#: includes/i18n-strings.php:3613
+msgid "Complimentary guest pass. Valid for one entry, so do not share it."
+msgstr ""
+"ご招待のゲストパスです。1回の入場に有効ですので、共有しないでください。"
+
+#: includes/i18n-strings.php:3614
+msgid "The pass type cannot contain special characters."
+msgstr "招待区分に特殊文字は使用できません。"
+
+#: includes/i18n-strings.php:3615
+msgid "The organisation cannot contain special characters."
+msgstr "所属に特殊文字は使用できません。"
+
+#: includes/i18n-strings.php:3616
+msgid ""
+"For your security, open your ticket again with the link in the email we sent "
+"you."
+msgstr ""
+"セキュリティのため、お送りしたメールのリンクからもう一度チケットを開いてくだ"
+"さい。"
+
+#: includes/i18n-strings.php:3617
+msgid "For your security, open the transfer link you were sent again."
+msgstr "セキュリティのため、受け取った譲渡リンクをもう一度開いてください。"
+
+#: includes/i18n-strings.php:3618
+msgid ""
+"This page is your ticket. It stays open on this device: bookmark it. The "
+"link in the email we sent you opens it on any device; keep that link "
+"private, as anyone with it can use the ticket. To print it, use your "
+"browser's Print."
+msgstr ""
+"このページがあなたのチケットです。この端末ではこのまま開けますので、ブック"
+"マークしてください。お送りしたメールのリンクからは、どの端末でも開けます。リ"
+"ンクを知っている人は誰でもチケットを使えるため、他の人に教えないでください。"
+"印刷するには、ブラウザの印刷機能を使ってください。"
+
+#: includes/i18n-strings.php:3619
+msgid ""
+"This page is your ticket. It stays open on this device for 30 days after "
+"your last visit: bookmark it, and keep it private, as anyone with it can use "
+"the ticket. To print it, use your browser's Print."
+msgstr ""
+"このページがあなたのチケットです。最後に開いてから30日間、この端末で開けます"
+"ので、ブックマークしてください。誰でもチケットを使えてしまうため、他の人に見"
+"せないでください。印刷するには、ブラウザの印刷機能を使ってください。"
+
+#: includes/i18n-strings.php:3620
+msgid ""
+"Tickets of this booking were transferred to someone else and would stop "
+"working too. Tick the box to confirm, then try again."
+msgstr ""
+"この予約には他の人に譲渡されたチケットがあり、それらも使えなくなります。"
+"チェックを入れて確認してから、もう一度お試しください。"
+
+#: includes/i18n-strings.php:3621
+msgid "Transferred ticket cancelled (to the holder)"
+msgstr "譲渡されたチケットのキャンセル（現在の所有者へ）"
+
+#: includes/i18n-strings.php:3622
+msgid ""
+"When staff cancel or refund a booking that has a ticket someone passed on, "
+"to the person who holds it now."
+msgstr ""
+"スタッフが、譲渡されたチケットを含む予約をキャンセルまたは返金したときに、そ"
+"のチケットを現在持っている人へ送信します。"
+
+#: includes/i18n-strings.php:3623
+msgid "Your ticket was cancelled: {event_title}"
+msgstr "チケットがキャンセルされました：{event_title}"
+
+#: includes/i18n-strings.php:3624
+msgid "Your ticket was cancelled"
+msgstr "チケットがキャンセルされました"
+
+#: includes/i18n-strings.php:3625
+msgid ""
+"Hi {holder_name}, the ticket for {event_title}, {event_date}, that was "
+"passed on to you has been cancelled by the organiser. Its QR code no longer "
+"works."
+msgstr ""
+"{holder_name}様、あなたに譲渡された{event_title}（{event_date}）のチケット"
+"は、主催者によりキャンセルされました。このQRコードは使えなくなりました。"
+
+#: includes/i18n-strings.php:3626
+msgid "If you have questions, ask the person who sent you the ticket."
+msgstr "ご不明な点は、チケットを送ってくれた方にお問い合わせください。"
+
+#: includes/i18n-strings.php:3627
+msgid "View your ticket"
+msgstr "チケットを見る"
+
+#: includes/i18n-strings.php:3628
+msgid "Transferred to"
+msgstr "譲渡先："
+
+#: includes/i18n-strings.php:3629
+msgid "No name given"
+msgstr "氏名なし"
+
+#: includes/i18n-strings.php:3630
+msgid ""
+"Also void the tickets transferred to someone else (see Tickets). Their "
+"holders are emailed if they gave an address."
+msgstr ""
+"他の人に譲渡されたチケット（「チケット」を参照）も無効にします。メールアドレ"
+"スを登録している所有者にはメールでお知らせします。"
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3632
+#, php-format
+msgid "The file is in %1$s. This site sells in %2$s, so the event uses it."
+msgstr ""
+"ファイルの通貨は%1$sです。このサイトの通貨は%2$sのため、イベントは%2$sで販売"
+"します。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3634
+#, php-format
+msgid "Its bookings were left out, because they were paid in %1$s."
+msgstr "ファイルの予約は%1$sで支払われているため、取り込みませんでした。"
 
 #~ msgid ""
 #~ "Program files are compared with the file list that came with them. For a "

@@ -32,12 +32,13 @@ function queue_template_email(string $to, string $name, string $tplId, array $va
         return;
     }
     unset($meta['_in_language']);
-    // Times in an email about a booking are shown in its event's time zone.
+    // Times in an email about a booking are shown in its event's time zone, and amounts in the booking's currency.
     if ($order && !empty($order['event_id'])) {
-        $before = display_tz();
+        $before = display_tz(); $curBefore = money_ctx();
         display_tz((string)qv('SELECT timezone FROM {events} WHERE id = ?', [(int)$order['event_id']]), true);
+        money_ctx(!empty($order['currency']) ? (string)$order['currency'] : false);
         try { queue_template_email_body($to, $name, $tplId, $vars, $buttonUrl, $order, $withTickets, $meta); }
-        finally { display_tz($before, true); }
+        finally { display_tz($before, true); money_ctx($curBefore ?? false); }
         return;
     }
     queue_template_email_body($to, $name, $tplId, $vars, $buttonUrl, $order, $withTickets, $meta);
@@ -57,7 +58,8 @@ function queue_template_email_body(string $to, string $name, string $tplId, arra
     $button = $label !== '' && $buttonUrl ? [$label, $buttonUrl] : null;
     $paras = array_values(array_filter(array_map('trim', explode("\n", $body)), fn($l) => $l !== ''));
 
-    $tickets = $order && $withTickets ? order_tickets((int)$order['id']) : [];
+    // Tickets passed on to someone else are theirs: their codes never go to the buyer.
+    $tickets = $order && $withTickets ? array_values(array_filter(order_tickets((int)$order['id']), fn($tk) => empty($tk['holder_token']))) : [];
     foreach ($tickets as $tk) if ($tk['status'] === 'valid') $meta['qr'][] = $tk['code'];
     $pay = $order && $tplId === 'payment_pending' ? email_pay_block($order) : null;
     $html = i18n_html(render_partial('email/layout', [
@@ -124,7 +126,7 @@ function send_mail_now(array $m): void
     $attach = function ($phpmailer) use ($m, $meta) {
         $phpmailer->AltBody = $m['text_body'];
         foreach ($meta['qr'] ?? [] as $code) {
-            if (preg_match('/^[0-9A-Z]{16}$/', $code)) $phpmailer->addStringEmbeddedImage(qr_png($code, 8), 'qr-' . $code, 'ticket-' . $code . '.png', 'base64', 'image/png');
+            if (preg_match('/^[0-9A-Z]{16}$/', $code)) $phpmailer->addStringEmbeddedImage(ticket_qr_png($code, 8), 'qr-' . $code, 'ticket-' . $code . '.png', 'base64', 'image/png');
         }
         if (!empty($meta['ics_event'])) {
             $ics = event_ics((int)$meta['ics_event']);
@@ -232,7 +234,7 @@ function events_feed_ics(): string
     $rows = q("SELECT e.*, v.name AS venue_name, v.address AS venue_address, v.city AS venue_city FROM {events} e LEFT JOIN {venues} v ON v.id = e.venue_id
         WHERE e.status IN ('published','cancelled') AND e.visibility = 'public' AND COALESCE(e.ends_at, e.starts_at) >= ? ORDER BY e.starts_at LIMIT 500", [$since])->fetchAll();
     $vevents = [];
-    foreach ($rows as $ev) $vevents = array_merge($vevents, event_vevent($ev));
+    foreach (events_localise($rows) as $ev) $vevents = array_merge($vevents, event_vevent($ev));
     return ics_calendar($vevents, setting('brand_name'));
 }
 
@@ -251,7 +253,7 @@ function order_vars(array $o, string $note = ''): array
     return [
         'buyer_name' => $o['buyer_name'], 'event_title' => $o['event_title'], 'event_date' => fmt_dt($o['starts_at'], $o),
         'venue' => $o['venue_name'] ?: t('the venue'), 'doors_time' => $o['doors_at'] ? fmt_time($o['doors_at'], $o) : fmt_time($o['starts_at'], $o),
-        'booking_reference' => $o['reference'], 'amount' => (int)$o['total'] > 0 ? money((int)$o['total']) : t('Free'),
+        'booking_reference' => $o['reference'], 'amount' => (int)$o['total'] > 0 ? money((int)$o['total'], $o['currency']) : t('Free'),
         'pay_deadline' => $o['expires_at'] ? fmt_dt($o['expires_at']) : '',
         'staff_note' => $note !== '' ? $note : ($o['decision_note'] ? t('Note from the organiser:') . ' ' . $o['decision_note'] : ''),
         'payment_method' => payment_label($o), 'payment_instructions' => order_pay_instructions($o),
@@ -297,10 +299,12 @@ function send_daily_summary(): bool
     if (setting('daily_summary_last') === $today || ldate('H:i') < setting('daily_summary_time')) return false;
     setting_save(['daily_summary_last' => $today]);
     $y = ldate('Y-m-d', lstrtotime('-1 day'));
-    $r = q1("SELECT COUNT(*) AS orders, COALESCE(SUM(total),0) AS revenue FROM {orders} WHERE status = 'paid' AND paid_at BETWEEN ? AND ?", [$y . ' 00:00:00', $y . ' 23:59:59']);
+    $r = q1("SELECT COUNT(*) AS orders FROM {orders} WHERE status = 'paid' AND paid_at BETWEEN ? AND ?", [$y . ' 00:00:00', $y . ' 23:59:59']);
+    // Amounts in different currencies are never added together.
+    $byCur = q("SELECT currency, SUM(total) FROM {orders} WHERE status = 'paid' AND paid_at BETWEEN ? AND ? GROUP BY currency", [$y . ' 00:00:00', $y . ' 23:59:59'])->fetchAll(Result::KEY_PAIR);
     $t = (int)qv("SELECT COUNT(*) FROM {tickets} tk JOIN {orders} o ON o.id = tk.order_id WHERE o.paid_at BETWEEN ? AND ?", [$y . ' 00:00:00', $y . ' 23:59:59']);
     $pending = (int)qv("SELECT COUNT(*) FROM {orders} WHERE status = 'awaiting_approval' AND expires_at > ?", [now()]);
-    $body = 'Yesterday (' . fmt_date($y) . '): ' . plural((int)$r['orders'], 'paid booking') . ', ' . plural($t, 'ticket') . ', revenue ' . money((int)$r['revenue']) . '. Requests awaiting approval: ' . $pending . '.';
+    $body = 'Yesterday (' . fmt_date($y) . '): ' . plural((int)$r['orders'], 'paid booking') . ', ' . plural($t, 'ticket') . ', revenue ' . money_multi($byCur) . '. Requests awaiting approval: ' . $pending . '.';
     foreach (alert_recipients() as $to) queue_template_email($to, '', 'staff_alert', ['alert_title' => 'Daily sales summary', 'alert_body' => $body], url('/admin'));
     return true;
 }
@@ -311,7 +315,7 @@ function email_pay_block(array $o): array
 {
     $steps = array_values(array_filter(array_map('trim', preg_split('/\R/', order_pay_instructions($o))), fn($l) => $l !== ''));
     $steps[] = 'We check your payment and email your QR tickets.';
-    return ['amount' => money((int)$o['total']), 'reference' => (string)$o['reference'], 'method' => payment_label($o),
+    return ['amount' => money((int)$o['total'], $o['currency']), 'reference' => (string)$o['reference'], 'method' => payment_label($o),
         'deadline' => $o['expires_at'] ? fmt_dt($o['expires_at']) : '', 'steps' => $steps];
 }
 

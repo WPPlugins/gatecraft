@@ -74,7 +74,8 @@ function contact_upsert(string $email, string $name, ?string $lang, string $sour
 function contact_refresh(string $email): void
 {
     try {
-        $s = q1("SELECT COUNT(DISTINCT o.id) AS n, COALESCE(SUM(o.total),0) AS spent, MIN(o.paid_at) AS first, MAX(o.paid_at) AS last FROM {orders} o WHERE o.buyer_email = ? AND o.status = 'paid'", [strtolower($email)]);
+        $s = q1("SELECT COUNT(DISTINCT o.id) AS n, COALESCE(SUM(CASE WHEN o.currency = ? THEN o.total END),0) AS spent, MIN(o.paid_at) AS first, MAX(o.paid_at) AS last FROM {orders} o WHERE o.buyer_email = ? AND o.status = 'paid'", [site_currency(), strtolower($email)]);
+        // Spend is kept in the site currency only: amounts in other currencies are never added to it.
         $t = (int)qv("SELECT COUNT(*) FROM {tickets} tk JOIN {orders} o ON o.id = tk.order_id WHERE o.buyer_email = ? AND o.status = 'paid' AND tk.status = 'valid'", [strtolower($email)]);
         q('UPDATE {contacts} SET orders_count = ?, tickets_count = ?, total_spent = ?, first_order_at = ?, last_order_at = ? WHERE email = ?',
             [(int)$s['n'], $t, (int)$s['spent'], $s['first'], $s['last'], strtolower($email)]);

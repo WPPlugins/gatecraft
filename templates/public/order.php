@@ -84,15 +84,26 @@ $count = count($tickets);
           </div>
         </div>
         <?php $tev = event_with_venue((int)$o['event_id']); $tc = ticket_card_ctx($o, $tev, $tickets); ?>
-        <?php wp_enqueue_style('gatecraft-ticket-card', GATECRAFT_URL . 'assets/ticket-card.css', [], GATECRAFT_VERSION); inline_css($tc['css'] . '.tk-list{display:flex;flex-direction:column;gap:20px}.tk-list .tk{box-shadow:0 10px 30px rgba(15,23,42,.14)}', ['gatecraft-ticket-card']); ?>
+        <?php wp_enqueue_style('gatecraft-ticket-card', GATECRAFT_URL . 'assets/ticket-card.css', [], GATECRAFT_VERSION); foreach ($tc['styles'] as $gc_h) wp_enqueue_style($gc_h); inline_css($tc['css'] . '.tk-list{display:flex;flex-direction:column;gap:20px}.tk-list .tk{box-shadow:0 10px 30px rgba(15,23,42,.14)}', ['gatecraft-ticket-card']); ?>
         <div class="tk-list">
         <?php foreach ($tickets as $i => $t): ?>
           <?php include_template('public/partials/ticket_card', ['c' => $tc, 'o' => $o, 'ev' => $tev, 't' => $t, 'i' => $i, 'count' => $count]); ?>
-          <?php if ($t['status'] === 'valid' && $t['checked_in_at'] === null) { echo '<div class="tk-wallet">'; slot('order_ticket', ['o' => $o, 't' => $t]); echo '</div>'; } ?>
+          <?php if ($t['status'] === 'valid' && $t['checked_in_at'] === null) { echo '<div class="tk-wallet">'; slot('order_ticket', ['o' => $o, 't' => $t]); echo '</div>'; slot('order_ticket_transfer', ['o' => $o, 't' => $t]); } ?>
         <?php endforeach; ?>
         </div>
         <?php wp_enqueue_script('gatecraft-ticket-card', GATECRAFT_URL . 'assets/js/ticket-card.js', [], GATECRAFT_VERSION, ['in_footer' => true, 'strategy' => 'defer']); ?>
-      <?php elseif ($o['status'] !== 'paid'): ?>
+      <?php endif; ?>
+      <?php if (!empty($transferred)): ?>
+        <section class="card stack-sm tr-done" aria-label="Transferred tickets">
+          <h2 class="h3"><?php echo count($transferred) === 1 ? 'Transferred ticket' : 'Transferred tickets'; ?></h2>
+          <ul class="tr-done-list">
+          <?php foreach ($transferred as $t): ?>
+            <li><?php echo wp_kses( icon('check'), allowed_html() ); ?><span><?php echo esc_html( $t['category_name'] . ': transferred' . ($t['holder_name'] ? ' to ' . $t['holder_name'] : '') . ' on ' . fmt_dt($t['transferred_at']) . '. Its old QR code no longer works.' ); ?></span></li>
+          <?php endforeach; ?>
+          </ul>
+        </section>
+      <?php endif; ?>
+      <?php if (!$tickets && empty($transferred) && $o['status'] !== 'paid'): ?>
         <div class="empty"><?php echo esc_html( in_array($o['status'], ['awaiting_approval', 'pending_payment'], true) ? 'Your QR tickets appear here, and in your inbox, as soon as the booking is confirmed.' : 'There are no valid tickets in this booking.' ); ?></div>
       <?php endif; ?>
     </div>

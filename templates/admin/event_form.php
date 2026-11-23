@@ -26,6 +26,14 @@ $cover = upload_url($ev['cover_image']);
     </div>
     <?php echo wp_kses( field('select', 'venue_id', 'Venue', $ev['venue_id'] ?? '', ['options' => $venueOpts, 'help' => 'Address, map, access notes and capacity come from the venue.']), allowed_html() ); ?>
     <?php echo wp_kses( field('number', 'capacity', 'Capacity limit (optional)', $ev['capacity'] ?? '', ['min' => 0, 'help' => 'Leave empty to use the venue capacity. Cannot exceed it.']), allowed_html() ); ?>
+    <?php
+      // The event's currency. Gatecraft Pro lets the organiser choose it; without Pro it is shown and kept as it is.
+      $evCur = !empty($ev['id']) ? event_currency($ev) : site_currency();
+      $curLocked = !empty($ev['id']) && qv('SELECT 1 FROM {orders} WHERE event_id = ? LIMIT 1', [(int)$ev['id']]);
+    ?>
+    <?php if (slot_used('event_form_currency')): slot('event_form_currency', ['ev' => $ev, 'currency' => $evCur, 'locked' => (bool)$curLocked]); else: ?>
+      <?php echo wp_kses( field('text', 'currency_show', 'Currency', currency_options()[$evCur] ?? $evCur, ['readonly' => true, 'help' => 'Ticket prices, discounts and payments for this event use this currency.']), allowed_html() ); ?>
+    <?php endif; ?>
     <?php echo wp_kses( field('datetime-local', 'starts_at', 'Starts', dt_val($ev['starts_at'] ?? null, $ev), ['required' => true]), allowed_html() ); ?>
     <?php echo wp_kses( field('datetime-local', 'ends_at', 'Ends', dt_val($ev['ends_at'] ?? null, $ev)), allowed_html() ); ?>
     <?php echo wp_kses( field('datetime-local', 'doors_at', 'Doors open', dt_val($ev['doors_at'] ?? null, $ev)), allowed_html() ); ?>
@@ -42,7 +50,7 @@ $cover = upload_url($ev['cover_image']);
       <?php slot('event_form_visibility', ['ev' => $ev]); ?>
     </div>
     <?php
-      $payChoices = (card_enabled() ? ['card' => 'Card (Stripe)'] : []) + (paypal_enabled() ? ['paypal' => 'PayPal'] : []) + array_map(fn($m) => $m['name'], offline_methods());
+      $payChoices = (card_enabled() ? ['card' => 'Card (Stripe)'] : []) + (paypal_enabled() ? ['paypal' => paypal_takes($evCur) ? 'PayPal' : 'PayPal (not in ' . $evCur . ')'] : []) + array_map(fn($m) => $m['name'], offline_methods());
       $allowedPay = json_decode((string)($ev['payment_methods'] ?? ''), true);
     ?>
     <fieldset class="card stack-sm bare-fieldset">

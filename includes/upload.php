@@ -70,7 +70,6 @@ function save_image_path(string $tmp, int $maxWidth = 1600): string
         imagealphablending($dst, false);
         imagesavealpha($dst, true);
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $maxWidth, $nh, $w, $h);
-        imagedestroy($src);
         $src = $dst;
     }
     $dir = gatecraft_uploads()['dir'];
@@ -84,9 +83,7 @@ function save_image_path(string $tmp, int $maxWidth = 1600): string
         imagefill($bg, 0, 0, imagecolorallocate($bg, 255, 255, 255));
         imagecopy($bg, $src, 0, 0, 0, 0, imagesx($src), imagesy($src));
         imagejpeg($bg, $dir . '/' . $name, 85);
-        imagedestroy($bg);
     }
-    imagedestroy($src);
     return $name;
 }
 

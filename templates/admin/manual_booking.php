@@ -64,6 +64,7 @@ $help = [
     <?php echo wp_kses( field('email', 'email', 'Email (optional)', '', ['maxlength' => 190, 'autocomplete' => 'off', 'help' => 'Needed to email the tickets. Leave empty for someone at the door.']), allowed_html() ); ?>
     <?php echo wp_kses( field('tel', 'phone', 'Phone (optional)', '', ['maxlength' => 40, 'autocomplete' => 'off']), allowed_html() ); ?>
     <?php echo wp_kses( field('text', 'note', 'Note for staff (optional)', '', ['maxlength' => 500, 'help' => 'For example: DJ guest list, press, sponsor allocation.']), allowed_html() ); ?>
+    <?php slot('manual_booking_guest', ['kind' => $kind]); ?>
     <div class="span-all stack-sm">
       <label class="check"><input type="checkbox" name="send_email" value="1" checked> Email the tickets (when an email address is given)</label>
       <label class="check"><input type="checkbox" name="checkin_now" value="1"> Check them in now (they are at the door)</label>

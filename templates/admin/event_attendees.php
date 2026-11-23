@@ -19,7 +19,7 @@
     <tbody>
     <?php foreach ($rows as $r): ?>
       <tr>
-        <td><strong><?php echo esc_html( $r['buyer_name'] ); ?></strong><div class="tiny muted"><?php echo esc_html( $r['buyer_email'] ); ?></div></td>
+        <td><strong><?php echo esc_html( $r['holder_token'] ? ($r['holder_name'] ?: 'Ticket holder') : $r['buyer_name'] ); ?></strong><div class="tiny muted"><?php echo esc_html( $r['holder_token'] ? 'Transferred from ' . $r['buyer_name'] : $r['buyer_email'] ); ?></div></td>
         <td class="small"><?php echo esc_html( $r['category_name'] ); ?></td>
         <td class="mono small"><?php echo esc_html( format_code($r['code']) ); ?></td>
         <td><a href="/admin/orders/<?php echo (int)$r['order_id']; ?>" class="mono small"><?php echo esc_html( $r['reference'] ); ?></a></td>

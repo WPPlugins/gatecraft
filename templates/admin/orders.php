@@ -43,7 +43,7 @@ echo wp_kses( filter_chips('status', $f['status'], $chips, array_filter(['event'
         <td><?php echo esc_html( $r['buyer_name'] ); ?><div class="tiny muted"><?php echo esc_html( $r['buyer_email'] ); ?></div></td>
         <td class="small"><?php echo esc_html( $r['event_title'] ); ?></td>
         <td><?php echo (int)$r['qty']; ?></td>
-        <td class="num"><?php echo (int)$r['total'] > 0 ? esc_html(money((int)$r['total'])) : 'Free'; ?></td>
+        <td class="num"><?php echo (int)$r['total'] > 0 ? esc_html(money((int)$r['total'], $r['currency'])) : 'Free'; ?></td>
         <td><?php echo wp_kses( payment_chip($r), allowed_html() ); ?></td>
         <td><?php echo wp_kses( order_badge($r), allowed_html() ); ?></td>
         <td class="small nowrap" title="<?php echo esc_attr( fmt_dt($r['created_at']) ); ?>"><?php echo esc_html( fmt_short($r['created_at']) ); ?></td>

@@ -60,6 +60,11 @@ function create_manual_order(array $in, int $actorId): int
     $phone = trim((string)($in['phone'] ?? ''));
     if ($phone !== '' && !preg_match('/^[0-9+()\-\s]{6,40}$/', $phone)) fail('Enter a valid phone number, or leave it empty.');
     $note = mb_substr(trim((string)($in['note'] ?? '')), 0, 500);
+    // Guest passes (fields added by Gatecraft Pro): what the guest is invited as, and their organisation. Printed on the pass, so they stay short.
+    $pass = $kind === 'comp' ? mb_substr(trim((string)($in['pass_label'] ?? '')), 0, 30) : '';
+    if ($pass !== '' && preg_match('/[\x00-\x1f<>]/', $pass)) fail('The pass type cannot contain special characters.');
+    $org = $kind === 'comp' ? mb_substr(trim((string)($in['company'] ?? '')), 0, 80) : '';
+    if ($org !== '' && preg_match('/[\x00-\x1f<>]/', $org)) fail('The organisation cannot contain special characters.');
     $qty = array_filter(array_map('intval', (array)($in['qty'] ?? [])), fn($q) => $q > 0);
     if (!$qty) fail('Add at least one ticket.');
     if (array_sum($qty) > 500) fail('A single booking can have up to 500 tickets.');
@@ -68,7 +73,7 @@ function create_manual_order(array $in, int $actorId): int
     $over = !empty($in['over_capacity']);
     $eventId = (int)($in['event_id'] ?? 0);
 
-    $orderId = tx(function () use ($eventId, $qty, $kind, $name, $email, $phone, $note, $over, $actorId) {
+    $orderId = tx(function () use ($eventId, $qty, $kind, $name, $email, $phone, $note, $pass, $org, $over, $actorId) {
         $ev = q1('SELECT * FROM {events} WHERE id = ? FOR UPDATE', [$eventId]);
         if (!$ev) fail('Choose an event.');
         if (!in_array($ev['status'], ['draft', 'published'], true)) fail('This event is ' . status_label($ev['status']) . '. Bookings cannot be added.');
@@ -91,10 +96,10 @@ function create_manual_order(array $in, int $actorId): int
         $subtotal = array_sum(array_map(fn($l) => $l['qty'] * $l['unit_price'], $lines));
         $tax = tax_compute($subtotal);
         q('INSERT INTO {orders} (reference, public_token, event_id, buyer_name, buyer_email, buyer_phone, subtotal, discount_amount, total, currency, status,
-           payment_method, pay_option, decision_note, created_by, tax_mode, tax_rate, tax_label, tax_amount, language, paid_at, created_at)
-           VALUES (?,?,?,?,?,?,?,0,?,?,\'paid\',?,?,?,?,?,?,?,?,?,?,?)', [
-            new_reference(), bin2hex(random_bytes(32)), $eventId, $name, $email, $phone ?: null, $subtotal, $tax['total'], cfg('currency'),
-            $kind, MANUAL_KINDS[$kind], $note ?: null, $actorId,
+           payment_method, pay_option, pass_label, buyer_company, decision_note, created_by, tax_mode, tax_rate, tax_label, tax_amount, language, paid_at, created_at)
+           VALUES (?,?,?,?,?,?,?,0,?,?,\'paid\',?,?,?,?,?,?,?,?,?,?,?,?,?)', [
+            new_reference(), bin2hex(random_bytes(32)), $eventId, $name, $email, $phone ?: null, $subtotal, $tax['total'], event_currency($ev),
+            $kind, MANUAL_KINDS[$kind], $pass ?: null, $org ?: null, $note ?: null, $actorId,
             $tax['mode'] === 'none' ? null : $tax['mode'], $tax['rate'], $tax['label'], $tax['amount'], $ev['language'] ?: current_language(), now(), now(),
         ]);
         $id = (int)db_insert_id();
@@ -127,6 +132,7 @@ function a_manual_new(): void
     if (!$ev && count($events) === 1) $ev = q1('SELECT * FROM {events} WHERE id = ?', [$events[0]['id']]);
     $cats = [];
     if ($ev) {
+        money_ctx(event_currency($ev));
         $left = manual_left($ev);
         foreach (categories_with_tiers((int)$ev['id']) as $c) {
             $t = manual_tier($c);
@@ -146,10 +152,11 @@ function a_manual_create(): void
     gatecraft_remember_input('/admin/orders/new');
     $qty = [];
     foreach (post_list('qty') as $k => $v) if (ctype_digit((string)$k) && is_string($v) && ctype_digit($v)) $qty[(int)$k] = (int)$v;
-    $id = create_manual_order([
+    // An add-on may add fields of its own (Gatecraft Pro: the guest pass), checked by create_manual_order().
+    $id = create_manual_order((array)apply_filters('gatecraft_manual_order_input', [
         'event_id' => $eventId, 'qty' => $qty, 'kind' => (string)post('kind'), 'name' => post_text('name'), 'email' => post_text('email'), 'phone' => post_text('phone'),
         'note' => post_text('note'), 'send_email' => post_bool('send_email'), 'checkin_now' => post_bool('checkin_now'), 'over_capacity' => post_bool('over_capacity'),
-    ], (int)current_user()['id']);
+    ]), (int)current_user()['id']);
     $o = get_order($id);
     $n = (int)qv('SELECT COUNT(*) FROM {tickets} WHERE order_id = ?', [$id]);
     $msg = MANUAL_KINDS[$o['payment_method']] . ': ' . plural($n, 'ticket') . ' for ' . $o['buyer_name'] . '.';

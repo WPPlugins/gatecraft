@@ -164,7 +164,7 @@ function migrate_make(array $s): int
             'title' => $title, 'slug' => eventpack_unique_slug(slugify($title) ?: 'event'), 'summary' => mb_substr(trim((string)$s['summary']), 0, 300) ?: null,
             'category' => mb_substr(trim((string)$s['category']), 0, 60) ?: null, 'description' => rich_clean((string)$s['description']),
             'venue_id' => migrate_venue($s['venue']), 'capacity' => $capacity, 'starts_at' => $s['starts_at'], 'ends_at' => $s['ends_at'] && $s['ends_at'] >= $s['starts_at'] ? $s['ends_at'] : null,
-            'timezone' => $s['timezone'], 'status' => 'draft', 'visibility' => 'public', 'created_by' => get_current_user_id() ?: null, 'created_at' => now(), 'updated_at' => now(),
+            'timezone' => $s['timezone'], 'currency' => site_currency(), 'status' => 'draft', 'visibility' => 'public', 'created_by' => get_current_user_id() ?: null, 'created_at' => now(), 'updated_at' => now(),
         ]);
         if (!$eid) throw new UserError('An event could not be created.');
         foreach (array_values($tickets) as $i => $t) {

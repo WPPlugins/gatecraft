@@ -449,6 +449,17 @@ return [
         ['/^(.+?): enter an amount in (.+?), such as 12\\.50 or 12,50\\.$/u', '%1$s: enter an amount in %2$s, such as 12.50 or 12,50.', 'such as 12.50 or 12,50', [1], 1015],
         ['/^Card payment needs at least (.+?)\\. Add a ticket, or choose another way to pay\\.$/u', 'Card payment needs at least %1$s. Add a ticket, or choose another way to pay.', 'Add a ticket, or choose another way to pay', [], 1016],
         ['/^Card payment needs at least (.+?)\\. Please contact the organiser to pay another way\\.$/u', 'Card payment needs at least %1$s. Please contact the organiser to pay another way.', 'Please contact the organiser to pay another way', [], 1017],
+        ['/^This\\ code\\ was\\ replaced\\ on\\ (.+?)\\.\\ The\\ new\\ holder\\ has\\ the\\ valid\\ ticket\\.\\ \\(Another\\ event\\.\\)$/u', 'This code was replaced on %1$s. The new holder has the valid ticket. (Another event.)', 'The new holder has the valid ticket. (Another event.)', [], 1100],
+        ['/^This\\ code\\ was\\ replaced\\ on\\ (.+?)\\.\\ The\\ new\\ holder\\ has\\ the\\ valid\\ ticket\\.$/u', 'This code was replaced on %1$s. The new holder has the valid ticket.', 'The new holder has the valid ticket.', [], 1101],
+        ['/^(.+?)\\ \\(transferred\\)\\ ·\\ (.+?)$/u', '%1$s (transferred) · %2$s', '(transferred) ·', [], 1102],
+        ['/^(.+?):\\ transferred\\ to\\ (.+?)\\ on\\ (.+?)\\.\\ Its\\ old\\ QR\\ code\\ no\\ longer\\ works\\.$/u', '%1$s: transferred to %2$s on %3$s. Its old QR code no longer works.', ': transferred to', [], 1103],
+        ['/^(.+?):\\ transferred\\ on\\ (.+?)\\.\\ Its\\ old\\ QR\\ code\\ no\\ longer\\ works\\.$/u', '%1$s: transferred on %2$s. Its old QR code no longer works.', ': transferred on', [], 1104],
+        ['/^Transferred\\ from\\ (.+?)$/u', 'Transferred from %1$s', 'Transferred from', [], 1105],
+        ['/^([\\d,.]+)\\ events?\\ with\\ ticket\\ transfers\\ switched\\ on:\\ buyers\\ cannot\\ make\\ new\\ transfer\\ links\\.\\ Tickets\\ already\\ transferred\\ keep\\ working\\.$/u', '%1$s event(s) with ticket transfers switched on: buyers cannot make new transfer links. Tickets already transferred keep working.', 'with ticket transfers switched on: buyers cannot make new transfer links.', [], 1106],
+        ['/^PayPal\\ \\(not\\ in\\ ([A-Z]{3})\\)$/u', 'PayPal (not in %1$s)', 'PayPal (not in', [], 205],
+        ['/^([A-Z]{3})\\ \\(([\\d,.]+)\\ bookings?\\)$/u', '%1$s (%2$s bookings)', ' booking', [], 412],
+        ['/^The file is in (.+?)\\. This site sells in (.+?), so the event uses it\\.$/u', 'The file is in %1$s. This site sells in %2$s, so the event uses it.', 'This site sells in', [], 146],
+        ['/^Its bookings were left out, because they were paid in (.+?)\\.$/u', 'Its bookings were left out, because they were paid in %1$s.', 'Its bookings were left out, because they were paid in', [], 147],
     ],
     'js' => [
         'phrases' => [

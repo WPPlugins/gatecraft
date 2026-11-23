@@ -262,7 +262,7 @@ function field(string $type, string $name, string $label, $value = '', array $o 
         }
         $html .= '</select>';
     } elseif ($type === 'money') {
-        $html .= '<div class="input-affix"><span>' . e(cfg('currency')) . '</span><input type="text" inputmode="decimal"' . $attrs . ' value="' . e($value) . '"></div>';
+        $html .= '<div class="input-affix"><span>' . e(currency_code($o['currency'] ?? null)) . '</span><input type="text" inputmode="decimal"' . $attrs . ' value="' . e($value) . '"></div>';
     } else {
         $html .= '<input type="' . e($type) . '"' . $attrs . ' value="' . e($value) . '">';
     }
@@ -338,7 +338,7 @@ function allowed_html(): array
         'path' => ['d', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'stroke-dashoffset', 'fill-rule', 'clip-rule', 'transform', 'opacity'],
         'rect' => ['x', 'y', 'width', 'height', 'rx', 'ry', 'fill', 'stroke', 'stroke-width', 'transform', 'opacity'],
         'circle' => ['cx', 'cy', 'r', 'fill', 'fill-opacity', 'opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset', 'clip-path', 'transform'],
-        'clippath' => [], 'line' => ['x1', 'y1', 'x2', 'y2', 'stroke', 'stroke-width', 'stroke-linecap'],
+        'clippath' => [], 'image' => ['href', 'x', 'y', 'width', 'height', 'preserveaspectratio', 'clip-path'], 'line' => ['x1', 'y1', 'x2', 'y2', 'stroke', 'stroke-width', 'stroke-linecap'],
         'polyline' => ['points', 'fill', 'stroke', 'stroke-width'], 'polygon' => ['points', 'fill', 'stroke'],
         'text' => ['x', 'y', 'text-anchor', 'dominant-baseline', 'font-size', 'fill'],
     ];
@@ -373,7 +373,7 @@ function events_calendar_data(?string $month = null, string $category = ''): arr
     $args = [$from, $to];
     if ($category !== '') { $sql .= ' AND e.category = ?'; $args[] = $category; }
     $byDay = [];
-    foreach (q($sql . ' ORDER BY e.starts_at LIMIT 300', $args)->fetchAll() as $ev) {
+    foreach (events_localise(q($sql . ' ORDER BY e.starts_at LIMIT 300', $args)->fetchAll()) as $ev) {
         $day = event_local($ev['starts_at'], $ev, 'Y-m-d');
         if (str_starts_with($day, $month . '-')) $byDay[(int)substr($day, 8, 2)][] = $ev;
     }

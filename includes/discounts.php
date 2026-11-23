@@ -32,6 +32,10 @@ function discount_evaluate(array $d, int $eventId, array $lines, string $email):
     if ($d['event_id'] !== null && (int)$d['event_id'] !== $eventId) return [0, 'This code is not valid for this event.'];
     if ($d['starts_at'] !== null && $d['starts_at'] > $n) return [0, 'This code is not active yet.'];
     if ($d['ends_at'] !== null && $d['ends_at'] < $n) return [0, 'This code has expired.'];
+    // A fixed amount is in one currency, so it only applies to events that sell in that currency. Percent works everywhere.
+    if ($d['type'] === 'fixed' && strtoupper((string)($d['currency'] ?? '') ?: site_currency()) !== event_currency(q1('SELECT currency FROM {events} WHERE id = ?', [$eventId]))) {
+        return [0, 'This code is not valid for this event.'];
+    }
 
     $eligQty = 0; $eligSub = 0;
     foreach ($lines as $l) {
@@ -80,6 +84,6 @@ function discount_choose(int $eventId, array $lines, string $code, string $email
 
 function discount_describe(array $d): string
 {
-    $v = $d['type'] === 'percent' ? (int)$d['value'] . '% off' : money((int)$d['value']) . ' off' . ($d['applies_per'] === 'ticket' ? ' per ticket' : '');
+    $v = $d['type'] === 'percent' ? (int)$d['value'] . '% off' : money((int)$d['value'], $d['currency'] ?? null) . ' off' . ($d['applies_per'] === 'ticket' ? ' per ticket' : '');
     return $v . ($d['min_qty'] > 1 ? ', min ' . (int)$d['min_qty'] . ' tickets' : '');
 }

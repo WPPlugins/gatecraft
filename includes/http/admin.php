@@ -93,9 +93,10 @@ function admin_routes(): array
 
 function admin_event(int $id): array
 {
-    $ev = event_with_venue($id);
+    $ev = event_with_venue($id, false);
     if (!$ev) abort(404, 'Event not found.');
     display_tz($ev, true); // the screens of one event show its times in its time zone
+    money_ctx(event_currency($ev)); // and its amounts in its currency
     return $ev;
 }
 
@@ -150,6 +151,11 @@ function a_dashboard(): void
     if (!can('reports')) abort(403, 'Your account does not have access to this page.');
     $from = ldate('Y-m-d', lstrtotime('-29 days'));
     $kpi = q1("SELECT COALESCE(SUM(total),0) AS revenue, COUNT(*) AS orders FROM {orders} WHERE status = 'paid' AND paid_at >= ?", [$from . ' 00:00:00']);
+    // Never add amounts in different currencies: the tile shows the site currency, and other currencies after it.
+    $byCur = q("SELECT currency, SUM(total) FROM {orders} WHERE status = 'paid' AND paid_at >= ? GROUP BY currency", [$from . ' 00:00:00'])->fetchAll(Result::KEY_PAIR);
+    $kpi['revenue'] = (int)($byCur[site_currency()] ?? 0);
+    unset($byCur[site_currency()]);
+    $kpi['other'] = array_filter($byCur);
     $tickets = (int)qv("SELECT COUNT(*) FROM {tickets} tk JOIN {orders} o ON o.id = tk.order_id JOIN {events} e ON e.id = o.event_id WHERE tk.status = 'valid' AND e.starts_at > ?", [now()]);
     $pending = (int)qv("SELECT COUNT(*) FROM {orders} WHERE status = 'pending_payment' AND expires_at > ?", [now()]);
     $upcoming = (int)qv("SELECT COUNT(*) FROM {events} WHERE status = 'published' AND starts_at > ?", [now()]);
@@ -161,7 +167,7 @@ function a_dashboard(): void
         $held = held_counts((int)$ev['id']);
         $ev['sold'] = $held['total'];
         $ev['cap'] = event_cap($ev) ?? (int)qv('SELECT COALESCE(SUM(capacity),0) FROM {ticket_categories} WHERE event_id = ?', [$ev['id']]);
-        $ev['revenue'] = (int)qv("SELECT COALESCE(SUM(total),0) FROM {orders} WHERE event_id = ? AND status = 'paid'", [$ev['id']]);
+        $ev['revenue'] = (int)qv("SELECT COALESCE(SUM(total),0) FROM {orders} WHERE event_id = ? AND status = 'paid' AND currency = ?", [$ev['id'], event_currency($ev)]);
     }
     unset($ev);
     render('admin/dashboard', ['title' => 'Dashboard', 'kpi' => $kpi, 'tickets' => $tickets, 'upcoming' => $upcoming, 'pending' => $pending,
@@ -274,8 +280,19 @@ function a_event_save(): void
     // A new bank account or PayPay ID for an event is where buyers send money: confirm it is you, and tell the admins.
     $payChanged = $payDetailsJson !== null && ($id ? (string)($old['payment_details'] ?? '') !== $payDetailsJson : true);
     if ($payChanged) sensitive_confirm('payments');
+    // The event's currency: the site currency for a new event, unless an add-on (Gatecraft Pro) lets the organiser choose.
+    // It is locked once the event has a booking, so a booking and its event always agree, whatever the form sends.
+    $oldCur = $old ? event_currency($old) : null;
+    $cur = strtoupper((string)apply_filters('gatecraft_event_currency', $oldCur ?? site_currency(), $old));
+    if (!isset(currency_table()[$cur])) fail('Choose a currency.');
+    if ($id && $cur !== $oldCur && qv('SELECT 1 FROM {orders} WHERE event_id = ? LIMIT 1', [$id])) fail('The currency cannot change once the event has bookings.');
     $cover = handle_image_upload('cover', 1800);
-    tx(function () use ($id, $data, $cover, $old, $payMethods, $payDetailsJson, $tz, &$newId) {
+    tx(function () use ($id, $data, $cover, $old, $payMethods, $payDetailsJson, $tz, $cur, $oldCur, &$newId) {
+        if ($id && $cur !== $oldCur) {
+            // Again under the event lock create_order() takes, so a booking made since the check above cannot end up in another currency.
+            q('SELECT id FROM {events} WHERE id = ? FOR UPDATE', [$id]);
+            if (qv('SELECT 1 FROM {orders} WHERE event_id = ? LIMIT 1', [$id])) fail('The currency cannot change once the event has bookings.');
+        }
         if ($id) {
             q('UPDATE {events} SET title=?, slug=?, summary=?, category=?, description=?, venue_id=?, capacity=?, starts_at=?, ends_at=?, doors_at=?, status=?, visibility=?, max_per_order=?, terms=?, email_note=?, updated_at=? WHERE id=?',
                 array_merge($data, [now(), $id]));
@@ -286,7 +303,8 @@ function a_event_save(): void
             $newId = (int)db_insert_id();
         }
         $designJson = $old['design'] ?? null; // the page designer (Gatecraft Pro) saves designs on its own screen
-        q('UPDATE {events} SET payment_details = ?, timezone = ? WHERE id = ?', [$payDetailsJson, $tz, $newId]);
+        q('UPDATE {events} SET payment_details = ?, timezone = ?, currency = ? WHERE id = ?', [$payDetailsJson, $tz, $cur, $newId]);
+        if ($oldCur !== null && $cur !== $oldCur) event_currency_rescale($newId, $oldCur, $cur);
         q('UPDATE {events} SET payment_methods = ?, hero_overlay = ?, bot_check = ?, design = ? WHERE id = ?', [$payMethods, post_bool('hero_overlay') ? 1 : 0, (post_has('bot_check_sent') ? post_bool('bot_check') : !empty($old['bot_check'])) ? 1 : 0, $designJson, $newId]);
         if (post_has('language')) q('UPDATE {events} SET language = ? WHERE id = ?', [language_installed(post('language')) ? post('language') : null, $newId]);
         if ($cover) q('UPDATE {events} SET cover_image = ? WHERE id = ?', [$cover, $newId]);
@@ -341,7 +359,7 @@ function a_event_tab(int $id, string $tab): void
             $sql = "SELECT tk.*, c.name AS category_name, t.name AS tier_name, o.buyer_name, o.buyer_email, o.reference, o.id AS order_id FROM {tickets} tk
                     JOIN {orders} o ON o.id = tk.order_id JOIN {ticket_categories} c ON c.id = tk.category_id JOIN {ticket_tiers} t ON t.id = tk.tier_id WHERE o.event_id = ?";
             $args = [$id];
-            if ($q !== '') { $like = '%' . addcslashes($q, '%_\\') . '%'; $sql .= ' AND (o.buyer_name LIKE ? OR o.buyer_email LIKE ? OR tk.code = ? OR o.reference = ?)'; array_push($args, $like, $like, strtoupper(preg_replace('/\s/', '', $q)), strtoupper($q)); }
+            if ($q !== '') { $like = '%' . addcslashes($q, '%_\\') . '%'; $sql .= ' AND (o.buyer_name LIKE ? OR o.buyer_email LIKE ? OR tk.holder_name LIKE ? OR tk.code = ? OR o.reference = ?)'; array_push($args, $like, $like, $like, strtoupper(preg_replace('/\s/', '', $q)), strtoupper($q)); }
             $sum = q1("SELECT COUNT(*) AS total, SUM(tk.checked_in_at IS NOT NULL) AS done, SUM(o.payment_method = 'comp') AS comp, SUM(o.payment_method IN ('cash','door_card')) AS door
                 FROM {tickets} tk JOIN {orders} o ON o.id = tk.order_id WHERE o.event_id = ? AND o.status = 'paid' AND tk.status = 'valid'", [$id]);
             render('admin/event_attendees', $base + ['rows' => q($sql . ' ORDER BY o.buyer_name, tk.id LIMIT 2000', $args)->fetchAll(), 'q' => $q, 'sum' => array_map('intval', (array)$sum)]);
@@ -528,7 +546,7 @@ function a_category_save(int $eventId): void
     $color = strtolower(trim(post('color')));
     if ($color !== '' && !preg_match('/^#[0-9a-f]{6}$/', $color)) fail('Enter the colour as a hex code like #c2410c, or leave it empty to use the event colour.');
     $vals = [$section, $name, str_in('description', 500), $color !== '' ? $color : null, $capacity, $min, $max, post_has('is_active') ? post_bool('is_active') : 1, int_in('sort_order', 0, 1000, 0)];
-    $price = money_in(post('price'), null, 'Price');
+    $price = money_in(post('price'), event_currency($ev), 'Price');
     if ($cid) {
         q('UPDATE {ticket_categories} SET venue_section_id=?, name=?, description=?, color=?, capacity=?, min_per_order=?, max_per_order=?, is_active=?, sort_order=? WHERE id = ?', array_merge($vals, [$cid]));
     } else {
@@ -581,7 +599,9 @@ function discount_page_data(?int $eventId): array
     $edit = get_int('edit') ? q1('SELECT * FROM {discounts} WHERE id = ?', [get_int('edit')]) : null;
     $cats = $eventId ? q('SELECT id, name FROM {ticket_categories} WHERE event_id = ? ORDER BY sort_order, id', [$eventId])->fetchAll() : [];
     $events = q("SELECT id, title, starts_at FROM {events} WHERE status <> 'archived' ORDER BY starts_at DESC LIMIT 200")->fetchAll();
-    return ['discounts' => $rows, 'edit' => $edit, 'cats' => $cats, 'events' => $events, 'eventId' => $eventId];
+    // Currencies events sell in, site currency first: a fixed amount off every event is in one of them.
+    $curs = array_values(array_unique(array_merge([site_currency()], array_filter(array_map(fn($c) => isset(currency_table()[(string)$c]) ? (string)$c : null, q('SELECT DISTINCT currency FROM {events}')->fetchAll(Result::COLUMN))))));
+    return ['discounts' => $rows, 'edit' => $edit, 'cats' => $cats, 'events' => $events, 'eventId' => $eventId, 'currencies' => $curs];
 }
 
 function a_discounts(): void
@@ -600,10 +620,12 @@ function a_discount_save(): void
     if (!$auto && ($code === '' || strlen($code) < 3)) fail('Enter a code of at least 3 letters or numbers.');
     if ($code && qv('SELECT 1 FROM {discounts} WHERE code = ? AND id <> ?', [$code, $id])) fail('That code is already in use.');
     $type = post('type') === 'fixed' ? 'fixed' : 'percent';
-    $value = $type === 'percent' ? int_in('value', 1, 100) : money_in(post('value'), null, 'Discount value');
-    if (!$value) fail('Enter the discount value.');
     $eventId = post_int('event_id') ?: null;
     if ($eventId && !qv('SELECT 1 FROM {events} WHERE id = ?', [$eventId])) fail('Choose a valid event.');
+    // A fixed amount belongs to one currency: the event's, or for a discount on every event the one chosen (the site's by default).
+    $dcur = $eventId ? event_currency(q1('SELECT currency FROM {events} WHERE id = ?', [$eventId])) : (isset(currency_table()[strtoupper(post('currency'))]) ? strtoupper(post('currency')) : site_currency());
+    $value = $type === 'percent' ? int_in('value', 1, 100) : money_in(post('value'), $dcur, 'Discount value');
+    if (!$value) fail('Enter the discount value.');
     $cat = post_int('category_id') ?: null;
     if ($cat && (!$eventId || !qv('SELECT 1 FROM {ticket_categories} WHERE id = ? AND event_id = ?', [$cat, $eventId]))) $cat = null;
     $start = dt_in(post('starts_at')); $end = dt_in(post('ends_at'));
@@ -612,6 +634,7 @@ function a_discount_save(): void
         int_in('min_qty', 1, 100, 1), int_in('max_uses', 1, 1000000), int_in('max_per_email', 1, 1000), $start, $end, post_has('is_active') ? post_bool('is_active') : 1];
     if ($id) q('UPDATE {discounts} SET event_id=?, category_id=?, name=?, code=?, auto_apply=?, type=?, value=?, applies_per=?, min_qty=?, max_uses=?, max_per_email=?, starts_at=?, ends_at=?, is_active=? WHERE id = ?', array_merge($vals, [$id]));
     else { q('INSERT INTO {discounts} (event_id, category_id, name, code, auto_apply, type, value, applies_per, min_qty, max_uses, max_per_email, starts_at, ends_at, is_active, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', array_merge($vals, [now()])); $id = (int)db_insert_id(); }
+    q('UPDATE {discounts} SET currency = ? WHERE id = ?', [$type === 'fixed' ? $dcur : null, $id]);
     do_action('gatecraft_discount_saved', $id);
     audit('discount.save', 'discount', $id, ['name' => $vals[2], 'code' => $code]);
     flash('success', 'Discount saved.');
@@ -724,7 +747,8 @@ function a_orders(): void
 
 function a_order(int $id): void
 {
-    $o = get_order($id) ?? abort(404, 'Booking not found.');
+    $o = get_order($id, false) ?? abort(404, 'Booking not found.');
+    money_ctx((string)$o['currency']);
     $log = q("SELECT a.*, u.user_email AS who FROM {audit_log} a LEFT JOIN {wpusers} u ON u.ID = a.user_id WHERE a.entity = 'order' AND a.entity_id = ? ORDER BY a.id DESC", [$id])->fetchAll();
     $emails = q('SELECT id, subject, status, created_at, sent_at FROM {email_queue} WHERE to_email = ? ORDER BY id DESC LIMIT 20', [$o['buyer_email']])->fetchAll();
     render('admin/order', ['title' => 'Booking ' . $o['reference'], 'o' => $o, 'items' => order_items($id), 'tickets' => order_tickets($id),
@@ -740,15 +764,17 @@ function a_order_paid(int $id): void
 
 function a_order_cancel(int $id): void
 {
-    cancel_order($id, str_in('reason', 500), post_bool('notify') === 1);
+    set_back("/admin/orders/$id"); // a refused cancel or refund comes back here with its message
+    cancel_order($id, str_in('reason', 500), post_bool('notify') === 1, post_bool('void_transferred') === 1);
     flash('success', 'Booking cancelled and its tickets voided.');
     back_to("/admin/orders/$id");
 }
 
 function a_order_refund(int $id): void
 {
+    set_back("/admin/orders/$id"); // a refused cancel or refund comes back here with its message
     try {
-        refund_order($id, str_in('reason', 500));
+        refund_order($id, str_in('reason', 500), post_bool('void_transferred') === 1);
     } catch (RuntimeException $ex) {
         if ($ex instanceof UserError) throw $ex;
         fail('Stripe did not accept the refund. Nothing was changed. Check the Stripe dashboard.');
@@ -759,7 +785,7 @@ function a_order_refund(int $id): void
 
 function a_order_resend(int $id): void
 {
-    $o = get_order($id) ?? abort(404);
+    $o = get_order($id, false) ?? abort(404);
     $kind = match ($o['status']) { 'paid' => 'tickets', 'pending_payment' => awaiting_email_confirm($o) ? 'confirm_email' : ($o['decided_at'] ? 'approved' : 'payment_pending'), 'awaiting_approval' => 'approval_pending', default => null };
     if (!$kind) fail('There is nothing to resend for this booking.');
     if (!rate_limit('order-resend', (string)current_user()['id'], 60, 3600)) fail('You have resent many emails in the last hour. Please wait a little.');
@@ -814,20 +840,26 @@ function a_checkin_scan(int $eventId): void
     $u = current_user();
     if (!rate_limit('scan', (string)$u['id'], 240, 60)) json_out(['result' => 'invalid', 'title' => 'Slow down', 'detail' => 'Too many scans in a minute.'], 429);
     $code = strtoupper(preg_replace('/[^0-9A-Za-z]/', '', post('code')));
-    $t = strlen($code) === 16 ? q1('SELECT tk.*, o.event_id, o.status AS order_status, o.buyer_name, c.name AS category_name FROM {tickets} tk JOIN {orders} o ON o.id = tk.order_id
+    $t = strlen($code) === 16 ? q1('SELECT tk.*, o.event_id, o.status AS order_status, o.buyer_name, o.payment_method, o.pass_label, c.name AS category_name FROM {tickets} tk JOIN {orders} o ON o.id = tk.order_id
                                      JOIN {ticket_categories} c ON c.id = tk.category_id WHERE tk.code = ?', [$code]) : null;
     $result = 'invalid'; $title = 'Not a valid ticket'; $detail = 'Code not found.';
-    if ($t) {
+    // A code replaced when its ticket was passed on: say so, without naming anyone.
+    $moved = !$t && strlen($code) === 16 ? q1("SELECT ticket_id, event_id, accepted_at FROM {ticket_transfers} WHERE old_code = ? AND status = 'accepted' ORDER BY id DESC LIMIT 1", [$code]) : null;
+    if ($moved) {
+        $result = 'void'; $title = 'Ticket was transferred';
+        $detail = 'This code was replaced on ' . fmt_dt($moved['accepted_at']) . '. The new holder has the valid ticket.' . ((int)$moved['event_id'] !== $eventId ? ' (Another event.)' : '');
+        $t = ['id' => (int)$moved['ticket_id']];
+    } elseif ($t) {
         if ((int)$t['event_id'] !== $eventId) { $result = 'wrong_event'; $title = 'Wrong event'; $detail = 'This ticket is for: ' . qv('SELECT title FROM {events} WHERE id = ?', [$t['event_id']]); }
         elseif (($evStatus = (string)qv('SELECT status FROM {events} WHERE id = ?', [$eventId])) !== 'published') { $result = 'void'; $title = 'Ticket not valid'; $detail = $evStatus === 'cancelled' ? 'This event was cancelled.' : 'This event is not open for entry.'; }
-        elseif ($t['status'] !== 'valid' || $t['order_status'] !== 'paid') { $result = 'void'; $title = 'Ticket not valid'; $detail = 'This ticket was cancelled or refunded. ' . $t['buyer_name']; }
+        elseif ($t['status'] !== 'valid' || $t['order_status'] !== 'paid') { $result = 'void'; $title = 'Ticket not valid'; $detail = 'This ticket was cancelled or refunded. ' . ($t['holder_name'] ?: $t['buyer_name']); }
         else {
             $upd = q('UPDATE {tickets} SET checked_in_at = ?, checked_in_by = ? WHERE id = ? AND checked_in_at IS NULL', [now(), $u['id'], $t['id']]);
-            if ($upd->rowCount() === 1) { $result = 'ok'; $title = 'Valid. Let them in.'; $detail = $t['buyer_name'] . ' · ' . $t['category_name'] . ' · ' . format_code($code); }
+            if ($upd->rowCount() === 1) { $guest = $t['payment_method'] === 'comp'; $result = 'ok'; $title = $guest ? 'Valid guest pass. Let them in.' : 'Valid. Let them in.'; $detail = ($t['holder_name'] ?: $t['buyer_name']) . ($t['holder_token'] ? ' (transferred)' : '') . ' · ' . ($guest ? ($t['pass_label'] ?: 'Guest') . ' · ' : '') . $t['category_name'] . ' · ' . format_code($code); }
             else {
                 $prev = q1('SELECT tk.checked_in_at, u.display_name AS name, u.user_email AS email FROM {tickets} tk LEFT JOIN {wpusers} u ON u.ID = tk.checked_in_by WHERE tk.id = ?', [$t['id']]);
                 $result = 'duplicate'; $title = 'Already used';
-                $detail = 'Scanned at ' . fmt_time($prev['checked_in_at']) . ($prev['name'] || $prev['email'] ? ' by ' . ($prev['name'] ?: $prev['email']) : '') . ' · ' . $t['buyer_name'];
+                $detail = 'Scanned at ' . fmt_time($prev['checked_in_at']) . ($prev['name'] || $prev['email'] ? ' by ' . ($prev['name'] ?: $prev['email']) : '') . ' · ' . ($t['holder_name'] ?: $t['buyer_name']);
             }
         }
     }
@@ -841,7 +873,12 @@ function report_filters(): array
 {
     $from = date_in(get_str('from')); $to = date_in(get_str('to'));
     if ($from !== '' && $to !== '' && $from > $to) [$from, $to] = [$to, $from];
-    return [get_int('event') ?: null, $from ?: null, $to ?: null];
+    $eventId = get_int('event') ?: null;
+    // One currency at a time: an event's report is in its currency, all events in the chosen one (the site's by default).
+    $evCur = $eventId ? event_currency(q1('SELECT currency FROM {events} WHERE id = ?', [$eventId])) : null;
+    report_currency($evCur ?? (isset(currency_table()[strtoupper(get_str('cur'))]) ? strtoupper(get_str('cur')) : site_currency()));
+    money_ctx(report_currency());
+    return [$eventId, $from ?: null, $to ?: null];
 }
 
 function a_reports(): void
@@ -855,6 +892,7 @@ function a_reports(): void
         'checkin' => $eventId ? checkin_counts($eventId) : null,
         'scans' => $eventId ? q('SELECT result, COUNT(*) AS n FROM {checkin_scans} WHERE event_id = ? GROUP BY result', [$eventId])->fetchAll(Result::KEY_PAIR) : [],
         'events' => q("SELECT id, title, starts_at FROM {events} WHERE status <> 'draft' ORDER BY starts_at DESC LIMIT 200")->fetchAll(),
+        'currencies' => report_currencies(), 'cur' => report_currency(),
     ]);
 }
 
@@ -1099,8 +1137,10 @@ function a_settings_save(): void
     if ($tab === 'checkout' && offline_payment_details_changed(json_decode(setting('offline_methods'), true), json_decode($out['offline_methods'], true))) sensitive_confirm('payments');
     $watch = settings_watch_changes($out);
 
+    // Add-ons save settings of their own on this tab: [values to save, uploads to delete after saving]. Gatecraft Pro: the ticket QR code.
+    [$out, $old] = (array)apply_filters('gatecraft_settings_save', [$out, []], $tab) + [$out, []];
+    $out = (array)$out; $old = (array)$old;
     if ($tab === 'branding') {
-        $old = [];
         foreach (['brand_logo' => 800, 'brand_logo_dark' => 800, 'brand_favicon' => 256, 'default_cover' => 1800, 'hero_image' => 2400] as $f => $w) {
             $new = handle_image_upload($f, $w);
             if ($new) { $old[] = setting($f); $out[$f] = $new; }
@@ -1163,7 +1203,7 @@ function parse_offline_methods_post(): array
 function sample_email_vars(): array
 {
     return ['buyer_name' => 'Aiko', 'event_title' => 'Sample event', 'event_date' => fmt_dt(ldate('Y-m-d 19:00:00', lstrtotime('+14 days'))), 'venue' => 'Sample venue',
-        'doors_time' => '18:30', 'booking_reference' => 'SAMPLE01', 'amount' => money(9000 * (10 ** (int)cfg('currency_decimals', 0))), 'pay_deadline' => fmt_dt(ldate('Y-m-d 18:00:00', lstrtotime('+3 days'))),
+        'doors_time' => '18:30', 'booking_reference' => 'SAMPLE01', 'amount' => money(9000 * (10 ** currency_decimals())), 'pay_deadline' => fmt_dt(ldate('Y-m-d 18:00:00', lstrtotime('+3 days'))),
         'staff_note' => 'Note from the organiser: please bring your ID.',
         'payment_method' => 'PayPay', 'payment_instructions' => "Send ¥9,000 with PayPay to: example-id\nWrite SAMPLE01 in the message.", 'bank_instructions' => "Send ¥9,000 with PayPay to: example-id", 'event_note' => '', 'brand_name' => setting('brand_name'),
         'message_subject' => 'A message about your event', 'message_body' => 'Doors open 30 minutes earlier than planned.', 'alert_title' => 'Approval needed: SAMPLE01', 'alert_body' => 'A buyer requested tickets.'];

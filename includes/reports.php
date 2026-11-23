@@ -7,10 +7,42 @@ use WP_User, WP_Error, WP_Session_Tokens, WP_CLI, RuntimeException, Throwable, E
 
 if (!defined('ABSPATH')) exit;
 
-function money_num(int $minor)
+function money_num(int $minor, ?string $cur = null)
 {
-    $dec = (int)cfg('currency_decimals', 0);
+    $dec = currency_decimals($cur);
     return $dec === 0 ? $minor : round($minor / (10 ** $dec), $dec);
+}
+
+/**
+ * The currency reports add up. Amounts in different currencies are never summed: reports for all events show one
+ * currency at a time (the site currency unless another is picked). An event's report is in the event's currency.
+ */
+function report_currency(string|false|null $set = null): string
+{
+    static $cur = null;
+    if ($set === false) $cur = null;
+    elseif ($set !== null) $cur = currency_code($set);
+    return $cur ?? site_currency();
+}
+
+/** Currencies that have confirmed bookings, site currency first: code => number of bookings. */
+function report_currencies(): array
+{
+    $site = site_currency();
+    $rows = q("SELECT currency, COUNT(*) FROM {orders} WHERE status = 'paid' GROUP BY currency")->fetchAll(Result::KEY_PAIR);
+    $out = [$site => (int)($rows[$site] ?? 0)];
+    foreach ($rows as $c => $n) if (isset(currency_table()[strtoupper((string)$c)])) $out[strtoupper((string)$c)] = (int)$n;
+    return $out;
+}
+
+/** Sums in different currencies as one line, never added together: ¥120,000 + €1,450.00. */
+function money_multi(array $byCurrency): string
+{
+    $site = site_currency();
+    $parts = [];
+    if (isset($byCurrency[$site]) || !$byCurrency) $parts[] = money((int)($byCurrency[$site] ?? 0), $site);
+    foreach ($byCurrency as $c => $v) if (strtoupper((string)$c) !== $site && (int)$v !== 0) $parts[] = money((int)$v, (string)$c);
+    return implode(' + ', $parts);
 }
 
 /** Headline numbers. $eventId null = all events. Dates filter on order creation. */
@@ -44,6 +76,7 @@ function report_where(?int $eventId, ?string $from, ?string $to, string $alias =
 {
     $w = ['1=1']; $a = [];
     if ($eventId) { $w[] = "$alias.event_id = ?"; $a[] = $eventId; }
+    else { $w[] = "$alias.currency = ?"; $a[] = report_currency(); }
     if ($from) { $w[] = "$alias.created_at >= ?"; $a[] = $from . ' 00:00:00'; }
     if ($to) { $w[] = "$alias.created_at <= ?"; $a[] = $to . ' 23:59:59'; }
     return [implode(' AND ', $w), $a];
@@ -69,6 +102,7 @@ function report_daily(?int $eventId, int $days = 30): array
     $args = [$start . ' 00:00:00'];
     $ev = '';
     if ($eventId) { $ev = ' AND o.event_id = ?'; $args[] = $eventId; }
+    else { $ev = ' AND o.currency = ?'; $args[] = report_currency(); }
     $rows = q("SELECT DATE(o.paid_at) AS d, SUM(o.total) AS revenue, SUM((SELECT SUM(qty) FROM {order_items} WHERE order_id = o.id)) AS tickets
                FROM {orders} o WHERE o.status = 'paid' AND o.paid_at >= ?$ev GROUP BY DATE(o.paid_at)", $args)->fetchAll();
     $map = [];
@@ -86,6 +120,7 @@ function report_discounts(?int $eventId): array
     $args = [];
     $w = "o.status = 'paid'";
     if ($eventId) { $w .= ' AND o.event_id = ?'; $args[] = $eventId; }
+    else { $w .= ' AND o.currency = ?'; $args[] = report_currency(); }
     return q("SELECT d.id, d.name, d.code, d.auto_apply, COUNT(o.id) AS uses, COALESCE(SUM(o.discount_amount),0) AS amount
               FROM {discounts} d JOIN {orders} o ON o.discount_id = d.id WHERE $w GROUP BY d.id ORDER BY amount DESC", $args)->fetchAll();
 }
@@ -131,14 +166,16 @@ function export_attendees(int $eventId): array
 {
     $questions = q('SELECT label FROM {event_questions} WHERE event_id = ? ORDER BY sort_order, id', [$eventId])->fetchAll(Result::COLUMN);
     $rows = [array_merge(['Ticket code', 'Category', 'Attendee', 'Email', 'Phone', 'Booking', 'Paid at', 'Checked in at', 'Ticket status'], $questions)];
-    $st = q("SELECT tk.code, tk.status AS tstatus, tk.checked_in_at, c.name AS category, t.name AS tier, o.buyer_name, o.buyer_email, o.buyer_phone, o.reference, o.paid_at, o.answers
+    $st = q("SELECT tk.code, tk.status AS tstatus, tk.checked_in_at, tk.holder_name, tk.holder_email, tk.holder_token, c.name AS category, t.name AS tier, o.buyer_name, o.buyer_email, o.buyer_phone, o.reference, o.paid_at, o.answers
              FROM {tickets} tk JOIN {orders} o ON o.id = tk.order_id JOIN {ticket_categories} c ON c.id = tk.category_id JOIN {ticket_tiers} t ON t.id = tk.tier_id
              WHERE o.event_id = ? ORDER BY o.id, tk.id", [$eventId]);
     foreach ($st as $r) {
         $ans = [];
         foreach (answers_list($r['answers']) as $x) $ans[$x['q']] = $x['a'];
-        $rows[] = array_merge([format_code($r['code']), $r['category'], $r['buyer_name'], $r['buyer_email'], (string)$r['buyer_phone'], $r['reference'],
-            (string)$r['paid_at'], (string)$r['checked_in_at'], $r['tstatus']], array_map(fn($q) => $ans[$q] ?? '', $questions));
+        // A transferred ticket is listed under its new holder, and its status says it was transferred.
+        $moved = !empty($r['holder_token']);
+        $rows[] = array_merge([format_code($r['code']), $r['category'], $moved ? ((string)$r['holder_name'] ?: 'Ticket holder') : $r['buyer_name'], $moved ? (string)$r['holder_email'] : $r['buyer_email'],
+            $moved ? '' : (string)$r['buyer_phone'], $r['reference'], (string)$r['paid_at'], (string)$r['checked_in_at'], $r['tstatus'] . ($moved ? ', transferred from ' . $r['buyer_name'] : '')], array_map(fn($q) => $ans[$q] ?? '', $questions));
     }
     return $rows;
 }
@@ -146,12 +183,12 @@ function export_attendees(int $eventId): array
 function export_orders(array $filters): array
 {
     [$w, $a] = orders_filter_sql($filters);
-    $rows = [['Reference', 'Event', 'Buyer', 'Email', 'Phone', 'Status', 'Tickets', 'Subtotal', 'Discount', 'Tax', 'Total', 'Discount code', 'Payment', 'Created', 'Paid', 'Invoice', 'Company', 'Tax number']];
+    $rows = [['Reference', 'Event', 'Buyer', 'Email', 'Phone', 'Status', 'Tickets', 'Subtotal', 'Discount', 'Tax', 'Total', 'Currency', 'Discount code', 'Payment', 'Created', 'Paid', 'Invoice', 'Company', 'Tax number']];
     $st = q("SELECT o.*, e.title, d.name AS dname, d.code AS dcode, (SELECT SUM(qty) FROM {order_items} WHERE order_id = o.id) AS qty
              FROM {orders} o JOIN {events} e ON e.id = o.event_id LEFT JOIN {discounts} d ON d.id = o.discount_id WHERE $w ORDER BY o.id DESC", $a);
     foreach ($st as $r) {
         $rows[] = [$r['reference'], $r['title'], $r['buyer_name'], $r['buyer_email'], (string)$r['buyer_phone'], status_label($r['status']), (int)$r['qty'],
-            money_num((int)$r['subtotal']), money_num((int)$r['discount_amount']), money_num((int)$r['tax_amount']), money_num((int)$r['total']), (string)($r['dcode'] ?: $r['dname']),
+            money_num((int)$r['subtotal'], $r['currency']), money_num((int)$r['discount_amount'], $r['currency']), money_num((int)$r['tax_amount'], $r['currency']), money_num((int)$r['total'], $r['currency']), (string)$r['currency'], (string)($r['dcode'] ?: $r['dname']),
             (string)$r['payment_method'], $r['created_at'], (string)$r['paid_at'], (string)$r['invoice_number'], (string)$r['buyer_company'], (string)$r['buyer_tax_id']];
     }
     return $rows;
@@ -160,25 +197,25 @@ function export_orders(array $filters): array
 function export_sales_workbook(?int $eventId, ?string $from, ?string $to): array
 {
     $s = report_summary($eventId, $from, $to);
-    $cur = cfg('currency');
+    $cur = report_currency();
     $summary = [['Metric', 'Value'],
-        ['Revenue (' . $cur . ')', money_num($s['revenue'])], ['Gross before discounts (' . $cur . ')', money_num($s['gross'])],
-        ['Discounts given (' . $cur . ')', money_num($s['discounts'])], ['Tax collected (' . $cur . ')', money_num($s['tax'])], ['Refunded (' . $cur . ')', money_num($s['refunded'])],
+        ['Revenue (' . $cur . ')', money_num($s['revenue'], $cur)], ['Gross before discounts (' . $cur . ')', money_num($s['gross'], $cur)],
+        ['Discounts given (' . $cur . ')', money_num($s['discounts'], $cur)], ['Tax collected (' . $cur . ')', money_num($s['tax'], $cur)], ['Refunded (' . $cur . ')', money_num($s['refunded'], $cur)],
         ['Confirmed bookings', $s['paid_orders']], ['Tickets issued', $s['tickets']], ['Checked in', $s['checked_in']],
-        ['Awaiting approval', $s['awaiting_approval']], ['Awaiting payment', $s['pending_payment']], ['Average booking (' . $cur . ')', money_num($s['avg_order'])]];
+        ['Awaiting approval', $s['awaiting_approval']], ['Awaiting payment', $s['pending_payment']], ['Average booking (' . $cur . ')', money_num($s['avg_order'], $cur)]];
     $sheets = ['Summary' => $summary];
     if ($eventId) {
         $types = [['Category', 'Price', 'Sold', 'Held', 'Capacity', 'Gross']];
         foreach (report_by_ticket_type($eventId) as $r) {
-            $types[] = [$r['category'], money_num((int)$r['price']), (int)$r['sold'], (int)$r['held'], (int)$r['capacity'], money_num((int)$r['gross'])];
+            $types[] = [$r['category'], money_num((int)$r['price'], $cur), (int)$r['sold'], (int)$r['held'], (int)$r['capacity'], money_num((int)$r['gross'], $cur)];
         }
         $sheets['By category'] = $types;
     }
     $daily = [['Date', 'Tickets', 'Revenue']];
-    foreach (report_daily($eventId, 90) as $d) $daily[] = [$d['date'], $d['tickets'], money_num($d['revenue'])];
+    foreach (report_daily($eventId, 90) as $d) $daily[] = [$d['date'], $d['tickets'], money_num($d['revenue'], $cur)];
     $sheets['Daily (90 days)'] = $daily;
     $disc = [['Discount', 'Code', 'Automatic', 'Uses', 'Amount']];
-    foreach (report_discounts($eventId) as $d) $disc[] = [$d['name'], (string)$d['code'], $d['auto_apply'] ? 'Yes' : 'No', (int)$d['uses'], money_num((int)$d['amount'])];
+    foreach (report_discounts($eventId) as $d) $disc[] = [$d['name'], (string)$d['code'], $d['auto_apply'] ? 'Yes' : 'No', (int)$d['uses'], money_num((int)$d['amount'], $cur)];
     $sheets['Discounts'] = $disc;
     return $sheets;
 }

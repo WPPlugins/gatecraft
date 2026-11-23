@@ -4,7 +4,7 @@ Tags: tickets, event tickets, events, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2026.3.1.0
+Stable tag: 2026.4.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -184,6 +184,11 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log. For staff accounts, a cookie (gatecraft_dev) and a list of up to 20 browsers the account has used are kept, to send the new-browser notice.
 
 == Changelog ==
+
+= 2026.4.0.0 =
+* New: guest-list tickets show "Guest pass" and what the guest is invited as, on the ticket and at the door scanner.
+* New: the free plugin is ready for the new Gatecraft Pro features: ticket transfers, a currency for each event, tracking links, the QR code designer and event text in several languages. Ticket pages, the door scanner, emails and exports handle them, and they keep working if Pro is switched off.
+* Improved: tracking short links and transferred tickets never set a cookie of their own.
 
 = 2026.3.1.0 =
 * New: Gatecraft event and Gatecraft ticket button blocks for the block editor.

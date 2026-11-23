@@ -233,7 +233,8 @@ function a_series_apply(int $id): void
                     $tc = q1('SELECT * FROM {ticket_categories} WHERE event_id = ? AND name = ?', [$t['id'], $sc['name']]);
                     if (!$tc) { $skipped[$sc['name']] = true; continue; }
                     if (in_array('capacity', $parts, true)) q('UPDATE {ticket_categories} SET capacity = GREATEST(?, ?) WHERE id = ?', [(int)$sc['capacity'], (int)($held['cat'][$tc['id']] ?? 0), $tc['id']]);
-                    if (in_array('prices', $parts, true)) foreach ($sc['tiers'] as $st) q('UPDATE {ticket_tiers} SET price = ? WHERE category_id = ? AND name = ?', [(int)$st['price'], $tc['id'], $st['name']]);
+                    // Prices only copy between dates that sell in the same currency.
+                    if (in_array('prices', $parts, true) && event_currency($t) === event_currency($src)) foreach ($sc['tiers'] as $st) q('UPDATE {ticket_tiers} SET price = ? WHERE category_id = ? AND name = ?', [(int)$st['price'], $tc['id'], $st['name']]);
                 }
             }
             do_action('gatecraft_event_saved', (int)$t['id'], $t);

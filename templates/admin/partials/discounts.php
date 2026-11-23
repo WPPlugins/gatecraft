@@ -8,6 +8,9 @@ foreach ($events as $x) $evOpts[$x['id']] = $x['title'] . ' (' . fmt_date($x['st
 $catOpts = ['' => 'All categories'];
 foreach ($cats as $c) $catOpts[$c['id']] = $c['name'];
 $n = now();
+// The currency of a fixed amount: the event's on an event's tab, else the discount's own (the site's for a new one).
+$dEvent = $eventId ?: (int)($d['event_id'] ?? 0);
+$dcur = $dEvent ? event_currency(q1('SELECT currency FROM {events} WHERE id = ?', [$dEvent])) : currency_code($d['currency'] ?? site_currency());
 ?>
 <div class="split">
   <section class="card card-flush main">
@@ -44,7 +47,8 @@ $n = now();
     <?php echo wp_kses( field('text', 'code', 'Code', $d['code'] ?? '', ['maxlength' => 40, 'placeholder' => 'MEMBERS15', 'help' => 'Letters, numbers, dash and underscore. Not case sensitive.', 'autocomplete' => 'off']), allowed_html() ); ?>
     <div class="form-grid">
       <?php echo wp_kses( field('select', 'type', 'Type', $d['type'] ?? 'percent', ['options' => ['percent' => 'Percent off', 'fixed' => 'Fixed amount off']]), allowed_html() ); ?>
-      <?php echo wp_kses( field('text', 'value', 'Value', $d ? ($d['type'] === 'fixed' ? from_minor((int)$d['value']) : (string)$d['value']) : '', ['required' => true, 'inputmode' => 'decimal', 'help' => 'Percent: 1 to 100. Fixed: amount in ' . cfg('currency') . '.']), allowed_html() ); ?>
+      <?php echo wp_kses( field('text', 'value', 'Value', $d ? ($d['type'] === 'fixed' ? from_minor((int)$d['value'], $dcur) : (string)$d['value']) : '', ['required' => true, 'inputmode' => 'decimal', 'help' => 'Percent: 1 to 100. Fixed: amount in ' . $dcur . '.']), allowed_html() ); ?>
+      <?php if (!$eventId && count($currencies ?? []) > 1): ?><?php echo wp_kses( field('select', 'currency', 'Currency of a fixed amount', $dcur, ['options' => currency_options($currencies), 'help' => 'A fixed amount only applies to events in this currency. A discount for one event uses the event\'s currency.']), allowed_html() ); ?><?php endif; ?>
       <?php echo wp_kses( field('select', 'applies_per', 'Fixed amount per', $d['applies_per'] ?? 'order', ['options' => ['order' => 'Booking', 'ticket' => 'Ticket']]), allowed_html() ); ?>
       <?php echo wp_kses( field('number', 'min_qty', 'Minimum tickets in the booking', $d['min_qty'] ?? 1, ['min' => 1, 'help' => 'The code only works when the booking has at least this many tickets.']), allowed_html() ); ?>
       <?php echo wp_kses( field('number', 'max_uses', 'Total uses', $d['max_uses'] ?? '', ['min' => 1, 'placeholder' => 'Unlimited']), allowed_html() ); ?>

@@ -138,6 +138,9 @@ const EMAIL_TEMPLATES = [
     'refunded' => ['label' => 'Booking refunded', 'when' => 'When staff refund a booking.',
         'subject' => 'Refund issued: {event_title}', 'heading' => 'Your booking has been refunded',
         'body' => 'Hi {buyer_name}, we have refunded {amount} for booking {booking_reference}. Card refunds usually appear within 5 to 10 business days.', 'button' => ''],
+    'ticket_voided' => ['label' => 'Transferred ticket cancelled (to the holder)', 'when' => 'When staff cancel or refund a booking that has a ticket someone passed on, to the person who holds it now.',
+        'subject' => 'Your ticket was cancelled: {event_title}', 'heading' => 'Your ticket was cancelled',
+        'body' => "Hi {holder_name}, the ticket for {event_title}, {event_date}, that was passed on to you has been cancelled by the organiser. Its QR code no longer works.\nIf you have questions, ask the person who sent you the ticket.", 'button' => 'View your ticket'],
     'expired' => ['label' => 'Reservation expired', 'when' => 'When an unpaid hold runs out.',
         'subject' => 'Reservation expired: {event_title}', 'heading' => 'Your reservation has expired',
         'body' => 'Hi {buyer_name}, we did not receive payment for booking {booking_reference} in time, so the tickets were released.', 'button' => 'See the event'],
@@ -349,10 +352,12 @@ function event_payment_options(array $ev): array
 {
     $allowed = json_decode((string)($ev['payment_methods'] ?? ''), true);
     $own = event_payment_details($ev);
-    $build = function (?array $allowed) use ($own): array {
+    // Card and PayPal follow the event's currency: Stripe's local methods for it, and PayPal only in currencies it takes.
+    $cur = event_currency($ev);
+    $build = function (?array $allowed) use ($own, $cur): array {
         $opts = [];
-        if (card_enabled() && ($allowed === null || in_array('card', $allowed, true))) $opts['stripe'] = ['key' => 'stripe', 'name' => stripe_choice_label(), 'instructions' => null];
-        if (paypal_enabled() && ($allowed === null || in_array('paypal', $allowed, true))) $opts['paypal'] = ['key' => 'paypal', 'name' => 'PayPal', 'instructions' => null];
+        if (card_enabled() && ($allowed === null || in_array('card', $allowed, true))) $opts['stripe'] = ['key' => 'stripe', 'name' => stripe_choice_label($cur), 'instructions' => null];
+        if (paypal_enabled() && paypal_takes($cur) && ($allowed === null || in_array('paypal', $allowed, true))) $opts['paypal'] = ['key' => 'paypal', 'name' => 'PayPal', 'instructions' => null];
         foreach (offline_methods() as $m) {
             if ($allowed === null || in_array($m['id'], $allowed, true)) $opts['offline:' . $m['id']] = ['key' => 'offline:' . $m['id'], 'name' => $m['name'], 'instructions' => $own[$m['id']] ?? $m['instructions']];
         }

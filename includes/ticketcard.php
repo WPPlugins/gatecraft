@@ -98,8 +98,14 @@ function ticket_card_ctx(array $o, array $ev, array $tickets): array
     $coverUrl = $cover ? (string)preg_replace('#[^a-zA-Z0-9/:._~%?&=+-]#', '', esc_url_raw(map_url($cover))) : '';
     $bandImg = $coverUrl !== '' ? 'linear-gradient(100deg,' . $dark . 'f2 0%,' . $brand . 'cc 60%,' . $brand . '88 100%),url("' . $coverUrl . '")' : 'linear-gradient(100deg,' . $dark . ',' . $brand . ')';
     $css .= css_vars('.tk', ['--brand' => $brand, '--dark' => $dark, '--on' => $on]) . '.tk-band{background-image:' . $bandImg . '}';
+    // Guest-list bookings are printed as guest passes. The free plugin shows what staff stored; an add-on can give the pass
+    // its own look (stylesheet handles and a background drawing, both through filters).
+    $guest = ($o['payment_method'] ?? '') === 'comp';
     return [
         'brand' => $brand, 'dark' => $dark, 'on' => $on, 'logo' => $logo, 'brandName' => $brandName, 'place' => $place, 'times' => $times, 'css' => $css,
+        'guest' => $guest, 'passLabel' => trim((string)($o['pass_label'] ?? '')) ?: 'Guest', 'org' => trim((string)($o['buyer_company'] ?? '')),
+        'styles' => $guest ? array_values(array_filter((array)apply_filters('gatecraft_guest_pass_styles', []), 'is_string')) : [],
+        'art' => $guest ? (string)apply_filters('gatecraft_guest_pass_art', '') : '',
         'foot' => trim(implode(' · ', array_filter([setting('footer_text') ?: $brandName, setting('support_email')]))),
     ];
 }

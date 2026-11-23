@@ -3554,4 +3554,82 @@ function i18n_strings(): void
     __('WhatsApp, Facebook, X, email and copy link buttons', 'gatecraft');
     __('Automatic: shown when the site sells in another currency than yen', 'gatecraft');
     __('Plain links: nothing is loaded from those sites and nothing is shared until a visitor taps a button.', 'gatecraft');
+    __('Ticket was transferred', 'gatecraft');
+    __('This page is your ticket. Bookmark it, and keep the link private: anyone with it can use the ticket. To print it, use your browser\'s Print.', 'gatecraft');
+    __('This ticket could not be found.', 'gatecraft');
+    __('Transferred ticket', 'gatecraft');
+    __('Transferred tickets', 'gatecraft');
+    __('Tickets received', 'gatecraft');
+    __('Received', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('This code was replaced on %1$s. The new holder has the valid ticket. (Another event.)', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('This code was replaced on %1$s. The new holder has the valid ticket.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
+    __('%1$s (transferred) · %2$s', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence, %3$s: a value shown in this sentence */
+    __('%1$s: transferred to %2$s on %3$s. Its old QR code no longer works.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
+    __('%1$s: transferred on %2$s. Its old QR code no longer works.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('Transferred from %1$s', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('%1$s event(s) with ticket transfers switched on: buyers cannot make new transfer links. Tickets already transferred keep working.', 'gatecraft');
+    __('The currency cannot change once the event has bookings.', 'gatecraft');
+    __('The event currency changed. Check the ticket prices and discounts.', 'gatecraft');
+    __('PayPal cannot take this amount in this currency. Please choose another way to pay.', 'gatecraft');
+    __('Ticket prices, discounts and payments for this event use this currency.', 'gatecraft');
+    __('Currency of a fixed amount', 'gatecraft');
+    __('A fixed amount only applies to events in this currency. A discount for one event uses the event\'s currency.', 'gatecraft');
+    __('Amounts in different currencies are reported separately.', 'gatecraft');
+    __('Change it under Regional. Locked once the first booking exists. Events made earlier keep their currency.', 'gatecraft');
+    __('EUR, Euro', 'gatecraft');
+    __('GBP, Pound sterling', 'gatecraft');
+    __('NZD, New Zealand dollar', 'gatecraft');
+    __('HKD, Hong Kong dollar', 'gatecraft');
+    __('TWD, New Taiwan dollar', 'gatecraft');
+    __('KRW, South Korean won', 'gatecraft');
+    __('CNY, Chinese yuan', 'gatecraft');
+    __('THB, Thai baht', 'gatecraft');
+    __('MYR, Malaysian ringgit', 'gatecraft');
+    __('IDR, Indonesian rupiah', 'gatecraft');
+    __('PHP, Philippine peso', 'gatecraft');
+    __('VND, Vietnamese dong', 'gatecraft');
+    __('AED, UAE dirham', 'gatecraft');
+    __('SAR, Saudi riyal', 'gatecraft');
+    __('QAR, Qatari riyal', 'gatecraft');
+    __('NOK, Norwegian krone', 'gatecraft');
+    __('CZK, Czech koruna', 'gatecraft');
+    __('MXN, Mexican peso', 'gatecraft');
+    __('BRL, Brazilian real', 'gatecraft');
+    __('ZAR, South African rand', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('PayPal (not in %1$s)', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
+    __('%1$s (%2$s bookings)', 'gatecraft');
+    __('Valid guest pass. Let them in.', 'gatecraft');
+    __('Guest pass', 'gatecraft');
+    __('Invited as', 'gatecraft');
+    __('Complimentary guest pass. Valid for one entry, so do not share it.', 'gatecraft');
+    __('The pass type cannot contain special characters.', 'gatecraft');
+    __('The organisation cannot contain special characters.', 'gatecraft');
+    __('For your security, open your ticket again with the link in the email we sent you.', 'gatecraft');
+    __('For your security, open the transfer link you were sent again.', 'gatecraft');
+    __('This page is your ticket. It stays open on this device: bookmark it. The link in the email we sent you opens it on any device; keep that link private, as anyone with it can use the ticket. To print it, use your browser\'s Print.', 'gatecraft');
+    __('This page is your ticket. It stays open on this device for 30 days after your last visit: bookmark it, and keep it private, as anyone with it can use the ticket. To print it, use your browser\'s Print.', 'gatecraft');
+    __('Tickets of this booking were transferred to someone else and would stop working too. Tick the box to confirm, then try again.', 'gatecraft');
+    __('Transferred ticket cancelled (to the holder)', 'gatecraft');
+    __('When staff cancel or refund a booking that has a ticket someone passed on, to the person who holds it now.', 'gatecraft');
+    __('Your ticket was cancelled: {event_title}', 'gatecraft');
+    __('Your ticket was cancelled', 'gatecraft');
+    __('Hi {holder_name}, the ticket for {event_title}, {event_date}, that was passed on to you has been cancelled by the organiser. Its QR code no longer works.', 'gatecraft');
+    __('If you have questions, ask the person who sent you the ticket.', 'gatecraft');
+    __('View your ticket', 'gatecraft');
+    __('Transferred to', 'gatecraft');
+    __('No name given', 'gatecraft');
+    __('Also void the tickets transferred to someone else (see Tickets). Their holders are emailed if they gave an address.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
+    __('The file is in %1$s. This site sells in %2$s, so the event uses it.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('Its bookings were left out, because they were paid in %1$s.', 'gatecraft');
 }

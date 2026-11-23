@@ -14,6 +14,10 @@
 .tk-logo{max-height:9mm;max-width:46mm;object-fit:contain;display:block}
 .tk-brand{font-weight:800;font-size:13pt;letter-spacing:-.01em}
 .tk-kind{font-size:8pt;font-weight:800;letter-spacing:.18em;text-transform:uppercase;border:1px solid currentColor;border-radius:999px;padding:1.2mm 3.2mm;opacity:.95}
+/* Guest pass: what the guest is invited as, in place of the category. Gatecraft Pro adds the dark pass design. */
+.g-pass{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:.6mm;text-align:right;max-width:38mm}
+.g-pass .tk-k{font-size:6.5pt;letter-spacing:.28em}
+.g-pass b{font-size:11.5pt;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--cat-text,var(--brand));line-height:1.1;padding-top:1.2mm;border-top:.3mm solid var(--cat,var(--brand));overflow-wrap:anywhere}
 .tk-body{padding:5mm 7mm 4mm 9mm;display:flex;flex-direction:column;gap:3.5mm;flex:1}
 .tk-top{display:flex;justify-content:space-between;align-items:flex-start;gap:5mm}
 .tk-top h1{margin:0;font-size:19pt;line-height:1.12;letter-spacing:-.02em;font-weight:900;color:#0b1220}
@@ -79,5 +83,7 @@
   .tk-foot{font-size:11.5px;padding-top:12px}
   .tk-main>.tk-wm{width:260px;height:260px;right:-30px;bottom:-20px}
   .tk-kind{font-size:10.5px;padding:4px 11px}
+  .g-pass{align-items:flex-start;text-align:left;max-width:none}
+  .g-pass b{font-size:15px}
   .tk-logo{max-height:30px}
 }

@@ -16,8 +16,9 @@ if (!defined('ABSPATH')) exit;
  * and GATECRAFT_PAYPAL_SANDBOX (true for PayPal's test system).
  */
 
-/** Currencies Gatecraft sells in that PayPal accepts, with the decimals PayPal expects. */
-const PAYPAL_CURRENCIES = ['USD' => 2, 'EUR' => 2, 'GBP' => 2, 'AUD' => 2, 'CAD' => 2, 'SGD' => 2, 'JPY' => 0, 'PLN' => 2, 'CHF' => 2, 'SEK' => 2, 'DKK' => 2];
+/** Currencies Gatecraft sells in that PayPal accepts (from PayPal's list, as in the Business Edition), with the decimals PayPal expects. */
+const PAYPAL_CURRENCIES = ['AUD' => 2, 'CAD' => 2, 'CHF' => 2, 'CZK' => 2, 'DKK' => 2, 'EUR' => 2, 'GBP' => 2, 'HKD' => 2, 'JPY' => 0, 'MXN' => 2, 'NOK' => 2,
+    'NZD' => 2, 'PHP' => 2, 'PLN' => 2, 'SEK' => 2, 'SGD' => 2, 'THB' => 2, 'TWD' => 0, 'USD' => 2];
 const PAYPAL_HOSTS = ['www.paypal.com', 'www.sandbox.paypal.com'];
 
 add_filter('gatecraft_setting_defaults', fn(array $d) => $d + ['pay_paypal' => '0']);
@@ -48,10 +49,16 @@ function paypal_ready(): bool
     return cfg('paypal_client_id') !== '' && cfg('paypal_secret') !== '';
 }
 
-/** PayPal can be offered: switched on, keys set, and the site's currency is one PayPal takes. */
+/** PayPal is switched on and its keys are set. Whether an event can offer it also depends on its currency (paypal_takes()). */
 function paypal_enabled(): bool
 {
-    return setting_on('pay_paypal') && paypal_ready() && isset(PAYPAL_CURRENCIES[strtoupper((string)cfg('currency'))]);
+    return setting_on('pay_paypal') && paypal_ready();
+}
+
+/** PayPal takes payments in this currency. */
+function paypal_takes(string $currency): bool
+{
+    return isset(PAYPAL_CURRENCIES[strtoupper($currency)]);
 }
 
 function paypal_base(): string
@@ -91,12 +98,15 @@ function paypal_api(string $method, string $path, array|string|null $body = null
     return $data;
 }
 
-/** A booking total in PayPal's amount format ("12.50", "1500" for yen). */
-function paypal_amount(int $minor, string $currency): string
+/** A booking total in PayPal's amount format ("12.50", "1500" for yen), or null when PayPal cannot take it in that currency. */
+function paypal_amount(int $minor, string $currency): ?string
 {
-    $dec = PAYPAL_CURRENCIES[strtoupper($currency)] ?? 2;
-    $siteDec = (int)cfg('currency_decimals', 0);
-    return number_format($minor / (10 ** $siteDec), $dec, '.', '');
+    $cur = strtoupper($currency);
+    if (!paypal_takes($cur) || $minor < 0) return null;
+    $dec = PAYPAL_CURRENCIES[$cur];
+    $ours = currency_decimals($cur);
+    if ($dec < $ours && $minor % (10 ** ($ours - $dec)) !== 0) return null; // 12.50 Taiwan dollars cannot be paid with PayPal
+    return number_format($minor / (10 ** $ours), $dec, '.', '');
 }
 
 /** The link to PayPal's approval page from an order, if it is on PayPal's own site. */
@@ -132,12 +142,14 @@ function paypal_checkout_url(array $order): string
         }
         // PayPal keeps an unapproved order for about three hours; the seats are held at least as long as the PayPal page.
         $exp = max(min(lstrtotime($o['expires_at']), time() + 3 * 3600), time() + 31 * 60);
+        $value = paypal_amount((int)$o['total'], (string)$o['currency']);
+        if ($value === null) fail('PayPal cannot take this amount in this currency. Please choose another way to pay.');
         q('UPDATE {orders} SET expires_at = GREATEST(expires_at, ?) WHERE id = ?', [ldate('Y-m-d H:i:s', $exp + 60), $o['id']]);
         $po = paypal_api('POST', '/v2/checkout/orders', [
             'intent' => 'CAPTURE',
             'purchase_units' => [[
                 'reference_id' => (string)$o['id'], 'custom_id' => (string)$o['id'], 'description' => mb_substr((string)($order['event_title'] ?? 'Tickets') . ' (' . $o['reference'] . ')', 0, 127),
-                'amount' => ['currency_code' => strtoupper($o['currency']), 'value' => paypal_amount((int)$o['total'], (string)$o['currency'])],
+                'amount' => ['currency_code' => strtoupper($o['currency']), 'value' => $value],
             ]],
             'payment_source' => ['paypal' => ['experience_context' => [
                 'brand_name' => mb_substr(setting('brand_name'), 0, 127), 'user_action' => 'PAY_NOW', 'shipping_preference' => 'NO_SHIPPING',
@@ -192,6 +204,7 @@ function paypal_confirm_from_order(array $o, array $po): bool
     }
     if (($cap['status'] ?? '') !== 'COMPLETED') return false;
     $amountOk = strtoupper((string)($cap['amount']['currency_code'] ?? '')) === strtoupper((string)$o['currency'])
+        && paypal_amount((int)$o['total'], (string)$o['currency']) !== null
         && (string)($cap['amount']['value'] ?? '') === paypal_amount((int)$o['total'], (string)$o['currency']);
     if (!$amountOk) {
         log_debug('paypal amount mismatch booking ' . $id);

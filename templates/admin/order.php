@@ -3,6 +3,8 @@
 $answers = answers_list($o['answers']);
 $st = $o['status'];
 $pay = $o['payment_method'] === 'stripe' ? 'Card (Stripe)' : (payment_label($o) ?: 'Not chosen');
+// Tickets passed on to someone else: voiding the booking voids them too, so staff see who holds them and confirm it.
+$gc_moved = array_values(array_filter($tickets, fn($t) => !empty($t['holder_token']) && $t['status'] === 'valid'));
 ?>
 <div class="page-head">
   <div>
@@ -46,7 +48,7 @@ $pay = $o['payment_method'] === 'stripe' ? 'Card (Stripe)' : (payment_label($o) 
         <tbody>
         <?php foreach ($tickets as $t): ?>
           <tr>
-            <td class="mono small"><?php echo esc_html( format_code($t['code']) ); ?></td><td class="small"><?php echo esc_html( $t['category_name'] ); ?></td>
+            <td class="mono small"><?php echo esc_html( format_code($t['code']) ); ?><?php if (!empty($t['holder_token'])): ?><div class="tiny muted tk-moved" translate="no"><?php echo esc_html( t('Transferred to') . ' ' . ((string)$t['holder_name'] !== '' ? $t['holder_name'] : t('No name given')) . ((string)$t['holder_email'] !== '' ? ' (' . $t['holder_email'] . ')' : '') . ', ' . fmt_dt($t['transferred_at']) ); ?></div><?php endif; ?></td><td class="small"><?php echo esc_html( $t['category_name'] ); ?></td>
             <td><?php echo wp_kses( badge($t['status'], $t['status'] === 'valid' ? 'Valid' : 'Void'), allowed_html() ); ?></td>
             <td class="small"><?php echo $t['checked_in_at'] ? esc_html(fmt_dt($t['checked_in_at'])) : 'Not yet'; ?></td>
             <td class="num"><?php if ($t['checked_in_at']): ?><form method="post" action="/admin/tickets/<?php echo (int)$t['id']; ?>/undo" class="inline-form" data-confirm="Undo this check-in?"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-sm" type="submit">Undo check-in</button></form><?php endif; ?></td>
@@ -109,6 +111,7 @@ $pay = $o['payment_method'] === 'stripe' ? 'Card (Stripe)' : (payment_label($o) 
       <h2>Refund</h2>
       <p class="small muted"><?php echo esc_html( $o['payment_method'] === 'stripe' ? 'Refunds the card payment in full through Stripe, then voids the tickets.' : 'Voids the tickets and marks the booking refunded. Return the money to the buyer yourself.' ); ?></p>
       <?php echo wp_kses( field('text', 'reason', 'Reason (shown to the buyer)', '', ['maxlength' => 500]), allowed_html() ); ?>
+      <?php if ($gc_moved): ?><?php echo wp_kses( field('checkbox', 'void_transferred', 'Also void the tickets transferred to someone else (see Tickets). Their holders are emailed if they gave an address.', false, ['required' => true, 'id' => 'refund_void_transferred']), allowed_html() ); ?><?php endif; ?>
       <button class="btn btn-danger" type="submit">Refund booking</button>
     </form>
     <?php endif; ?>
@@ -120,6 +123,7 @@ $pay = $o['payment_method'] === 'stripe' ? 'Card (Stripe)' : (payment_label($o) 
       <p class="small muted">Voids tickets and releases seats. Does not move any money<?php echo esc_html( $st === 'paid' ? '; use Refund for that' : '' ); ?>.</p>
       <?php echo wp_kses( field('text', 'reason', 'Reason (shown to the buyer)', '', ['maxlength' => 500, 'id' => 'cancel_reason']), allowed_html() ); ?>
       <?php echo wp_kses( field('checkbox', 'notify', 'Email the buyer', true), allowed_html() ); ?>
+      <?php if ($gc_moved): ?><?php echo wp_kses( field('checkbox', 'void_transferred', 'Also void the tickets transferred to someone else (see Tickets). Their holders are emailed if they gave an address.', false, ['required' => true, 'id' => 'cancel_void_transferred']), allowed_html() ); ?><?php endif; ?>
       <button class="btn btn-danger" type="submit">Cancel booking</button>
     </form>
       </div>
