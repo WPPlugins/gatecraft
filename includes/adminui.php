@@ -96,7 +96,7 @@ const ADMIN_SECTIONS = [
     'events' => ['Events', 'calendar', ['/admin/events', '/admin/venues', '/admin/discounts', '/admin/categories', '/admin/tiers', '/admin/questions', '/admin/series']],
     'sales' => ['Sales', 'cart', ['/admin/orders', '/admin/tickets', '/admin/approvals', '/admin/audience', '/admin/reports', '/admin/export', '/admin/waitlist']],
     'door' => ['Door', 'scan', ['/admin/checkin']],
-    'admin' => ['Admin', 'settings', ['/admin/settings', '/admin/users', '/admin/emails', '/admin/audit', '/admin/backup', '/admin/privacy', '/admin/updates', '/admin/license', '/admin/event-design', '/admin/pro-settings', '/admin/import']],
+    'admin' => ['Admin', 'settings', ['/admin/settings', '/admin/connect', '/admin/users', '/admin/emails', '/admin/audit', '/admin/backup', '/admin/privacy', '/admin/updates', '/admin/license', '/admin/event-design', '/admin/pro-settings', '/admin/import']],
     'gatecraft' => ['Gatecraft', 'info', ['/admin/about', '/admin/release-notes']],
 ];
 

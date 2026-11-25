@@ -191,7 +191,11 @@ function settings_watch_changes(array $out): array
 {
     $labels = ['staff_2fa' => 'Two-step sign-in for staff', 'admin_ip_allowlist' => 'Admin allowed addresses', 'password_breach_check' => 'Breached password check',
         'login_max_attempts' => 'Sign-in attempts before a pause', 'login_lock_minutes' => 'Sign-in pause', 'staff_session_hours' => 'Staff session length',
-        'session_idle_minutes' => 'Idle sign-out', 'free_email_confirm' => 'Email confirmation for free tickets', 'mail_from_address' => 'Email sender address', 'reply_to' => 'Reply-to address'];
+        'session_idle_minutes' => 'Idle sign-out', 'free_email_confirm' => 'Email confirmation for free tickets', 'mail_from_address' => 'Email sender address', 'reply_to' => 'Reply-to address',
+        // Which ways of paying take money: switching one on (after a new payment service is set up) alerts every admin.
+        'pay_card' => 'Card payments (Stripe)', 'pay_paypal' => 'PayPal', 'pay_razorpay' => 'Razorpay', 'pay_konbini' => 'Konbini', 'pay_paypay_stripe' => 'PayPay through Stripe',
+        'pay_local_eu' => 'European bank methods', 'pay_sepa' => 'SEPA Direct Debit', 'pay_ach' => 'ACH bank debit', 'pay_cashapp' => 'Cash App Pay', 'pay_amazon' => 'Amazon Pay',
+        'pay_later_us' => 'Pay later (Affirm, Klarna, Afterpay)', 'pay_bank' => 'Bank transfer'];
     $lines = [];
     foreach ($out as $k => $v) {
         $before = setting($k);

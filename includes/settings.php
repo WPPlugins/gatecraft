@@ -69,7 +69,7 @@ const SETTING_DEFAULTS = [
     'require_terms' => '1',
     'default_max_per_order' => '10',
     'hold_minutes' => '20',
-    'pay_konbini' => '0', 'pay_paypay_stripe' => '0', 'konbini_days' => '3', 'pay_local_eu' => '0', 'pay_sepa' => '0',
+    'pay_konbini' => '0', 'pay_paypay_stripe' => '0', 'konbini_days' => '3', 'pay_local_eu' => '0', 'pay_sepa' => '0', 'pay_cashapp' => '0', 'pay_amazon' => '0', 'pay_ach' => '0', 'pay_later_us' => '0',
     'offline_hold_hours' => '48',
     'offline_methods' => '',
     'approval_hold_days' => '7',
@@ -164,7 +164,8 @@ function settings_cache(bool $reset = false): array
     if ($cache === null) {
         $cache = [];
         try {
-            foreach (q('SELECT k, v FROM {settings}')->fetchAll() as $r) $cache[$r['k']] = $r['v'];
+            // Integration keys (connect.php) are read only there, never through setting().
+            foreach (q('SELECT k, v FROM {settings} WHERE SUBSTR(k, 1, 5) <> ?', ['_conn'])->fetchAll() as $r) $cache[$r['k']] = $r['v'];
         } catch (Throwable $t) {
             log_debug('settings: ' . $t->getMessage());
         }
@@ -352,12 +353,13 @@ function event_payment_options(array $ev): array
 {
     $allowed = json_decode((string)($ev['payment_methods'] ?? ''), true);
     $own = event_payment_details($ev);
-    // Card and PayPal follow the event's currency: Stripe's local methods for it, and PayPal only in currencies it takes.
+    // Card, PayPal and Razorpay follow the event's currency: Stripe's local methods for it, PayPal only in currencies it takes, Razorpay only in INR.
     $cur = event_currency($ev);
     $build = function (?array $allowed) use ($own, $cur): array {
         $opts = [];
         if (card_enabled() && ($allowed === null || in_array('card', $allowed, true))) $opts['stripe'] = ['key' => 'stripe', 'name' => stripe_choice_label($cur), 'instructions' => null];
         if (paypal_enabled() && paypal_takes($cur) && ($allowed === null || in_array('paypal', $allowed, true))) $opts['paypal'] = ['key' => 'paypal', 'name' => 'PayPal', 'instructions' => null];
+        if (razorpay_enabled() && razorpay_takes($cur) && ($allowed === null || in_array('razorpay', $allowed, true))) $opts['razorpay'] = ['key' => 'razorpay', 'name' => 'UPI, card, netbanking or wallet (Razorpay)', 'instructions' => null];
         foreach (offline_methods() as $m) {
             if ($allowed === null || in_array($m['id'], $allowed, true)) $opts['offline:' . $m['id']] = ['key' => 'offline:' . $m['id'], 'name' => $m['name'], 'instructions' => $own[$m['id']] ?? $m['instructions']];
         }

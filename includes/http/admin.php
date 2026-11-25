@@ -264,7 +264,7 @@ function a_event_save(): void
     ];
     // Payment methods allowed for this event. Ticking every method that is on stores "all" (NULL), so methods
     // you add later are offered too.
-    $choices = array_merge(card_enabled() ? ['card'] : [], paypal_enabled() ? ['paypal'] : [], array_keys(offline_methods()));
+    $choices = array_merge(card_enabled() ? ['card'] : [], paypal_enabled() ? ['paypal'] : [], razorpay_enabled() ? ['razorpay'] : [], array_keys(offline_methods()));
     $picked = array_values(array_intersect($choices, array_map('strval', post_list('pay_methods'))));
     if ($choices && post_has('pay_methods_sent') && !$picked) fail('Choose at least one payment method for this event.');
     $payMethods = (!post_has('pay_methods_sent') || count($picked) === count($choices)) ? null : wp_json_encode($picked);
@@ -777,6 +777,7 @@ function a_order_refund(int $id): void
         refund_order($id, str_in('reason', 500), post_bool('void_transferred') === 1);
     } catch (RuntimeException $ex) {
         if ($ex instanceof UserError) throw $ex;
+        if ((string)qv('SELECT payment_method FROM {orders} WHERE id = ?', [$id]) === 'razorpay') fail('Razorpay did not accept the refund. Nothing was changed. Check the Razorpay dashboard.');
         fail('Stripe did not accept the refund. Nothing was changed. Check the Stripe dashboard.');
     }
     flash('success', 'Refunded. Tickets voided and the buyer emailed.');
@@ -1029,8 +1030,7 @@ function a_settings(): void
     $tpl = get_str('tpl', 'tickets');
     if (!isset(email_templates()[$tpl])) $tpl = 'tickets';
     render('admin/settings', ['title' => 'Settings', 'tab' => $tab, 'tpl' => $tpl, 'nav' => 'settings',
-        'queue' => q('SELECT status, COUNT(*) AS n FROM {email_queue} GROUP BY status')->fetchAll(Result::KEY_PAIR),
-        'lastWebhook' => qv("SELECT MAX(paid_at) FROM {orders} WHERE payment_method = 'stripe'")]);
+        'queue' => q('SELECT status, COUNT(*) AS n FROM {email_queue} GROUP BY status')->fetchAll(Result::KEY_PAIR)]);
 }
 
 /** Validation rules per field: [type, extra]. */
@@ -1047,7 +1047,7 @@ function setting_rules(string $tab): array
             'support_email' => ['email'], 'support_phone' => ['text', 40], 'social_instagram' => ['url'], 'social_x' => ['url'], 'social_linkedin' => ['url'], 'social_facebook' => ['url'], 'social_website' => ['url'], 'footer_links' => ['links'], 'share_line' => ['enum', ['auto', '1', '0']], 'share_more' => ['enum', ['auto', '1', '0']], 'meta_description' => ['text', 300]],
         'emails' => ['mail_from_name' => ['text', 80], 'mail_from_address' => ['email'], 'reply_to' => ['email'], 'email_footer' => ['text', 300]],
         'checkout' => ['pay_card' => ['bool'], 'guest_checkout' => ['bool'], 'phone_mode' => ['enum', ['optional', 'required', 'hidden']],
-            'require_terms' => ['bool'], 'hold_minutes' => ['int', 10, 120], 'offline_hold_hours' => ['int', 1, 336], 'pay_konbini' => ['bool'], 'pay_paypay_stripe' => ['bool'], 'konbini_days' => ['int', 1, 14], 'pay_local_eu' => ['bool'], 'pay_sepa' => ['bool'],
+            'require_terms' => ['bool'], 'hold_minutes' => ['int', 10, 120], 'offline_hold_hours' => ['int', 1, 336], 'pay_konbini' => ['bool'], 'pay_paypay_stripe' => ['bool'], 'konbini_days' => ['int', 1, 14], 'pay_local_eu' => ['bool'], 'pay_sepa' => ['bool'], 'pay_cashapp' => ['bool'], 'pay_amazon' => ['bool'], 'pay_ach' => ['bool'], 'pay_later_us' => ['bool'],
             'tax_note' => ['text', 200]],
         'notifications' => array_merge(
             array_merge(...array_map(fn($k) => ["alert_{$k}_app" => ['bool'], "alert_{$k}_email" => ['bool']], array_keys(alert_types()))),
@@ -1126,7 +1126,7 @@ function a_settings_save(): void
     if ($tab === 'checkout') {
         $out['offline_methods'] = wp_json_encode(parse_offline_methods_post(), JSON_UNESCAPED_UNICODE);
         $anyOffline = (bool)array_filter(json_decode($out['offline_methods'], true), fn($m) => $m['on']);
-        if (!$anyOffline && ($out['pay_card'] === '0' || cfg('stripe_secret', '') === '') && (($out['pay_paypal'] ?? '0') === '0' || !paypal_ready())) fail('Keep at least one payment method on.');
+        if (!$anyOffline && ($out['pay_card'] === '0' || cfg('stripe_secret', '') === '') && (($out['pay_paypal'] ?? '0') === '0' || !paypal_ready()) && (($out['pay_razorpay'] ?? '0') === '0' || !razorpay_ready())) fail('Keep at least one payment method on.');
     }
     if ($tab === 'checkout' && isset($out['tax_reg_number'])) $out['tax_reg_number'] = strtoupper((string)preg_replace('/\s+/', '', $out['tax_reg_number']));
     if ($tab === 'checkout' && isset($out['tax_mode']) && $out['tax_mode'] !== 'none' && (float)($out['tax_rate'] ?? 0) <= 0) fail('Enter a tax rate above zero, or choose No tax line.');

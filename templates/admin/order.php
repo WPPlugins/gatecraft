@@ -109,7 +109,7 @@ $gc_moved = array_values(array_filter($tickets, fn($t) => !empty($t['holder_toke
     <form class="card stack-sm act act-refund" method="post" action="/admin/orders/<?php echo (int)$o['id']; ?>/refund" data-confirm="The tickets are voided and the booking is marked refunded. This cannot be undone." data-confirm-title="Refund this booking?" data-confirm-ok="Yes, refund" data-confirm-facts="<?php echo esc_attr( 'Amount::' . money((int)$o['total']) . '||Booking::' . $o['reference'] ); ?>">
       <?php echo wp_kses( csrf_field(), allowed_html() ); ?>
       <h2>Refund</h2>
-      <p class="small muted"><?php echo esc_html( $o['payment_method'] === 'stripe' ? 'Refunds the card payment in full through Stripe, then voids the tickets.' : 'Voids the tickets and marks the booking refunded. Return the money to the buyer yourself.' ); ?></p>
+      <p class="small muted"><?php echo esc_html( $o['payment_method'] === 'stripe' ? 'Refunds the card payment in full through Stripe, then voids the tickets.' : ($o['payment_method'] === 'razorpay' ? 'Refunds the payment in full through Razorpay, then voids the tickets.' : 'Voids the tickets and marks the booking refunded. Return the money to the buyer yourself.') ); ?></p>
       <?php echo wp_kses( field('text', 'reason', 'Reason (shown to the buyer)', '', ['maxlength' => 500]), allowed_html() ); ?>
       <?php if ($gc_moved): ?><?php echo wp_kses( field('checkbox', 'void_transferred', 'Also void the tickets transferred to someone else (see Tickets). Their holders are emailed if they gave an address.', false, ['required' => true, 'id' => 'refund_void_transferred']), allowed_html() ); ?><?php endif; ?>
       <button class="btn btn-danger" type="submit">Refund booking</button>

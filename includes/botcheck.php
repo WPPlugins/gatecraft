@@ -7,7 +7,7 @@ if (!defined('ABSPATH')) exit;
 
 /*
  * High-demand protection: Cloudflare Turnstile at checkout, for events that switch it on. Turnstile is free and mostly
- * invisible; it asks for a click only when a visitor looks automated. Keys come from the server configuration.
+ * invisible; it asks for a click only when a visitor looks automated. Keys come from wp-config.php or Settings, Integrations.
  */
 const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Cloudflare Turnstile is a service the site owner opts into per event; its script must load from Cloudflare
 const TURNSTILE_VERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'; // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- server-side verification endpoint of the Turnstile service
@@ -61,17 +61,8 @@ add_action('gatecraft_slot_event_form_visibility', function (array $ctx) {
     echo '<input type="hidden" name="bot_check_sent" value="1">';
     echo wp_kses(field('checkbox', 'bot_check', 'High-demand protection', (int)($ev['bot_check'] ?? 0), ['help' => bot_check_ready()
         ? 'Buyers pass a quick person check (Cloudflare Turnstile) before booking, so bots cannot take the tickets. Most people never see a puzzle.'
-        : 'Needs Cloudflare Turnstile keys on the server first. See Settings, Integrations.']), allowed_html());
+        : 'Set up Cloudflare Turnstile first, under Settings, Integrations.']), allowed_html());
 });
 add_action('gatecraft_slot_settings_security_bots', function () {
-    echo '<p class="small muted mt-16">' . esc_html(bot_check_ready() ? 'High-demand protection is ready. Switch it on for an event on the event page, under Visibility.' : 'High-demand protection (a quick person check at checkout) needs Cloudflare Turnstile keys on the server. See Integrations.') . '</p>';
-});
-add_filter('gatecraft_integration_blocks', function (array $blocks) {
-    $mask = fn(string $v) => $v === '' ? 'Not set' : (strlen($v) > 12 ? substr($v, 0, 7) . '…' . substr($v, -4) : 'Set');
-    $at = array_search('Email sending', array_column($blocks, 0), true);
-    array_splice($blocks, $at === false ? count($blocks) : (int)$at, 0, [
-        ['High-demand protection (Cloudflare Turnstile)', bot_check_ready(), ['Site key' => $mask((string)cfg('turnstile_site_key')), 'Secret key' => cfg('turnstile_secret') ? 'Set on server' : 'Not set',
-            'Where to get the keys' => 'Cloudflare dashboard, Turnstile, Add widget. Add this site\'s domain and choose the Managed mode.', 'Events using it' => (string)(int)qv('SELECT COUNT(*) FROM {events} WHERE bot_check = 1 AND status = \'published\'')]],
-    ]);
-    return $blocks;
+    echo '<p class="small muted mt-16">' . esc_html(bot_check_ready() ? 'High-demand protection is ready. Switch it on for an event on the event page, under Visibility.' : 'High-demand protection (a quick person check at checkout) needs Cloudflare Turnstile. Set it up under Settings, Integrations.') . '</p>';
 });

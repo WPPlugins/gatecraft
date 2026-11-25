@@ -92,7 +92,7 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
     $evRow = q1('SELECT * FROM {events} WHERE id = ?', [$eventId]);
     $options = $evRow ? event_payment_options($evRow) : [];
     $opt = $options[$payWith] ?? (count($options) === 1 ? reset($options) : null);
-    $mode = $opt ? (in_array($opt['key'], ['stripe', 'paypal'], true) ? $opt['key'] : 'offline') : 'offline';
+    $mode = $opt ? (in_array($opt['key'], ['stripe', 'paypal', 'razorpay'], true) ? $opt['key'] : 'offline') : 'offline';
 
     $ipHash = PHP_SAPI === 'cli' ? null : substr(hash_hmac('sha256', 'order-ip|' . ip_bucket(client_ip()), app_key()), 0, 16);
     // The sales channel the booking came through. The free plugin has none of its own: an add-on returns the id of one
@@ -130,6 +130,7 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
         if ($mode === 'paypal' && $quote['total'] > 0 && paypal_amount($quote['total'], $cur) === null) {
             fail('PayPal cannot take this amount in this currency. Please choose another way to pay.');
         }
+        if ($mode === 'razorpay' && $quote['total'] > 0 && $quote['total'] < RAZORPAY_MIN) fail('Razorpay needs at least ₹1.00. Add a ticket, or choose another way to pay.');
         if ($quote['requires_approval']) {
             $status = 'awaiting_approval';
             $expires = ldate('Y-m-d H:i:s', lstrtotime('+' . setting_int('approval_hold_days', 1, 60) . ' days'));
@@ -140,7 +141,7 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
             $method = 'free';
         } else {
             $status = 'pending_payment';
-            $hold = in_array($mode, ['stripe', 'paypal'], true) ? '+' . setting_int('hold_minutes', 10, 120) . ' minutes' : '+' . setting_int('offline_hold_hours', 1, 336) . ' hours';
+            $hold = in_array($mode, ['stripe', 'paypal', 'razorpay'], true) ? '+' . setting_int('hold_minutes', 10, 120) . ' minutes' : '+' . setting_int('offline_hold_hours', 1, 336) . ' hours';
             $expires = ldate('Y-m-d H:i:s', lstrtotime($hold));
             $method = $mode;
         }
@@ -437,14 +438,14 @@ function mark_paid(int $orderId, string $method, ?int $actorId = null, bool $for
     $result = tx(function () use ($orderId, $method, $force) {
         $o = q1('SELECT * FROM {orders} WHERE id = ? FOR UPDATE', [$orderId]);
         if (!$o || $o['status'] === 'paid') return false;
-        $allowed = $o['status'] === 'pending_payment' || ($o['status'] === 'expired' && in_array($method, ['stripe', 'paypal', 'offline'], true));
+        $allowed = $o['status'] === 'pending_payment' || ($o['status'] === 'expired' && in_array($method, ['stripe', 'paypal', 'razorpay', 'offline'], true));
         if (!$allowed) fail('This booking cannot be marked as paid from its current status.');
         q('SELECT id FROM {events} WHERE id = ? FOR UPDATE', [$o['event_id']]);
         $overflow = false;
         if ($o['expires_at'] <= now() || $o['status'] === 'expired') {
             if (!order_still_fits($o)) {
-                // Stripe or PayPal already took the money: confirm and warn staff. Manual confirmations must not oversell.
-                if (!in_array($method, ['stripe', 'paypal'], true) && !$force) fail('The hold on this booking expired and there is no longer enough capacity. Increase capacity first.');
+                // Stripe, PayPal or Razorpay already took the money: confirm and warn staff. Manual confirmations must not oversell.
+                if (!in_array($method, ['stripe', 'paypal', 'razorpay'], true) && !$force) fail('The hold on this booking expired and there is no longer enough capacity. Increase capacity first.');
                 $overflow = true;
             }
         }
@@ -459,7 +460,7 @@ function mark_paid(int $orderId, string $method, ?int $actorId = null, bool $for
     do_action('gatecraft_order_paid', $orderId);
     email_order($orderId, 'tickets');
     if ($result['overflow']) notify_staff('payment', 'Capacity exceeded by booking ' . $result['ref'], 'Payment arrived after the hold expired. Check capacity for this event.', '/admin/orders/' . $orderId);
-    elseif ($method !== 'free') notify_staff('paid', 'Paid booking ' . $result['ref'], 'Payment received (' . ($method === 'stripe' ? 'card' : ($method === 'paypal' ? 'PayPal' : 'confirmed by staff')) . ').', '/admin/orders/' . $orderId);
+    elseif ($method !== 'free') notify_staff('paid', 'Paid booking ' . $result['ref'], 'Payment received (' . ($method === 'stripe' ? 'card' : ($method === 'paypal' ? 'PayPal' : ($method === 'razorpay' ? 'Razorpay' : 'confirmed by staff'))) . ').', '/admin/orders/' . $orderId);
     check_capacity_alert((int)qv('SELECT event_id FROM {orders} WHERE id = ?', [$orderId]));
     return true;
 }
@@ -515,6 +516,7 @@ function cancel_order(int $orderId, string $reason = '', bool $notify = true, bo
         $moved = transferred_void_check($orderId, $voidTransferred);
         // A card payment taken through Stripe has to go back to the buyer, so it is refunded rather than cancelled.
         if ($o['status'] === 'paid' && $o['payment_method'] === 'paypal' && (int)$o['total'] > 0) fail('This booking was paid with PayPal. Use Refund so the money goes back to the buyer.');
+        if ($o['status'] === 'paid' && $o['payment_method'] === 'razorpay' && (int)$o['total'] > 0) fail('This booking was paid with Razorpay. Use Refund so the money goes back to the buyer.');
         if ($o['status'] === 'paid' && $o['payment_method'] === 'stripe' && (int)$o['total'] > 0) fail('This booking was paid by card. Use Refund so the money goes back to the buyer.');
         q("UPDATE {orders} SET status = 'cancelled', decision_note = ?, closed_at = ? WHERE id = ?", [mb_substr($reason, 0, 500) ?: null, now(), $orderId]);
         q("UPDATE {tickets} SET status = 'void' WHERE order_id = ?", [$orderId]);
@@ -532,6 +534,7 @@ function refund_order(int $orderId, string $reason = '', bool $voidTransferred =
     transferred_void_check($orderId, $voidTransferred); // before any money moves
     if ($o['payment_method'] === 'stripe' && (int)$o['total'] > 0) stripe_refund($o); // throws on failure, before we change anything
     if ($o['payment_method'] === 'paypal' && (int)$o['total'] > 0) paypal_refund($o); // the same
+    if ($o['payment_method'] === 'razorpay' && (int)$o['total'] > 0) razorpay_refund($o); // the same
     $moved = tx(function () use ($orderId, $reason) {
         $upd = q("UPDATE {orders} SET status = 'refunded', decision_note = ?, closed_at = ? WHERE id = ? AND status = 'paid'", [mb_substr($reason, 0, 500) ?: null, now(), $orderId]);
         if ($upd->rowCount() !== 1) fail('Booking changed while refunding. Reload and check.');

@@ -163,7 +163,7 @@ function gatecraft_schema(): array
           status ENUM('awaiting_approval','pending_payment','paid','rejected','cancelled','expired','refunded') NOT NULL,
           answers TEXT NULL, decision_note VARCHAR(500) NULL, decided_by BIGINT UNSIGNED NULL, decided_at DATETIME NULL,
           expires_at DATETIME NULL,
-          payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported','paypal') NULL, stripe_session_id VARCHAR(255) NULL, paypal_order_id VARCHAR(40) NULL, paypal_capture_id VARCHAR(40) NULL, created_by BIGINT UNSIGNED NULL,
+          payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported','paypal','razorpay') NULL, stripe_session_id VARCHAR(255) NULL, paypal_order_id VARCHAR(40) NULL, paypal_capture_id VARCHAR(40) NULL, razorpay_link_id VARCHAR(40) NULL, razorpay_payment_id VARCHAR(40) NULL, created_by BIGINT UNSIGNED NULL,
           import_source VARCHAR(40) NULL, external_ref VARCHAR(100) NULL,
           pay_option VARCHAR(80) NULL, pay_instructions TEXT NULL, pass_label VARCHAR(40) NULL, ip_hash CHAR(16) NULL,
           tax_mode VARCHAR(10) NULL, tax_rate DECIMAL(5,2) NULL, tax_label VARCHAR(60) NULL, tax_amount INT UNSIGNED NOT NULL DEFAULT 0,
@@ -171,7 +171,7 @@ function gatecraft_schema(): array
           invoice_number VARCHAR(40) NULL UNIQUE, invoiced_at DATETIME NULL, invoice_meta TEXT NULL, language VARCHAR(20) NULL,
           channel_id INT UNSIGNED NULL,
           paid_at DATETIME NULL, closed_at DATETIME NULL, created_at DATETIME NOT NULL,
-          KEY idx_event_status (event_id, status), KEY idx_channel (channel_id), KEY idx_email (buyer_email), KEY idx_user (user_id), KEY idx_status_exp (status, expires_at), KEY idx_event_ip (event_id, ip_hash), KEY idx_paypal (paypal_order_id), UNIQUE KEY uniq_import (import_source, external_ref),
+          KEY idx_event_status (event_id, status), KEY idx_channel (channel_id), KEY idx_email (buyer_email), KEY idx_user (user_id), KEY idx_status_exp (status, expires_at), KEY idx_event_ip (event_id, ip_hash), KEY idx_paypal (paypal_order_id), KEY idx_razorpay (razorpay_payment_id), UNIQUE KEY uniq_import (import_source, external_ref),
           FOREIGN KEY (event_id) REFERENCES {events}(id),
           FOREIGN KEY (discount_id) REFERENCES {discounts}(id) ON DELETE SET NULL
         ) $cs",
@@ -458,7 +458,7 @@ function gatecraft_migrate(int $from): void
     }
     if ($from < 15) {
         // Bookings imported from other ticketing platforms, kept for records and reports.
-        q("ALTER TABLE {orders} MODIFY COLUMN payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported') NULL");
+        q("ALTER TABLE {orders} MODIFY COLUMN payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported','paypal','razorpay') NULL");
         if (!gatecraft_column_exists('orders', 'external_ref')) q('ALTER TABLE {orders} ADD COLUMN import_source VARCHAR(40) NULL, ADD COLUMN external_ref VARCHAR(100) NULL, ADD UNIQUE KEY uniq_import (import_source, external_ref)');
     }
     if ($from < 14) {
@@ -468,7 +468,7 @@ function gatecraft_migrate(int $from): void
     if ($from < 13) {
         // 3.0: bookings made by staff (guest list, door sales), repeating events, waiting lists.
         // The full list, including later additions: on a fresh install this runs after the newer steps.
-        q("ALTER TABLE {orders} MODIFY COLUMN payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported') NULL");
+        q("ALTER TABLE {orders} MODIFY COLUMN payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported','paypal','razorpay') NULL");
         if (!gatecraft_column_exists('orders', 'created_by')) q('ALTER TABLE {orders} ADD COLUMN created_by BIGINT UNSIGNED NULL AFTER stripe_session_id');
         if (!gatecraft_column_exists('events', 'series_id')) q('ALTER TABLE {events} ADD COLUMN series_id INT UNSIGNED NULL AFTER language, ADD KEY idx_series (series_id, starts_at)');
     }
@@ -532,13 +532,19 @@ function gatecraft_migrate(int $from): void
         // Sites with Gatecraft Pro had the WordPress.org comparison in Pro's Security check: they keep it.
         if ($from > 0 && in_array('gatecraft-pro/gatecraft-pro.php', (array)get_option('active_plugins', []), true) && !qv('SELECT 1 FROM {settings} WHERE k = ?', ['security_check_wporg'])) q('INSERT INTO {settings} (k, v) VALUES (?, ?)', ['security_check_wporg', '1']);
         // PayPal payments: the method, and the PayPal order and capture a booking belongs to.
-        q("ALTER TABLE {orders} MODIFY COLUMN payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported','paypal') NULL");
+        q("ALTER TABLE {orders} MODIFY COLUMN payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported','paypal','razorpay') NULL");
         if (!gatecraft_column_exists('orders', 'paypal_order_id')) q('ALTER TABLE {orders} ADD COLUMN paypal_order_id VARCHAR(40) NULL AFTER stripe_session_id, ADD COLUMN paypal_capture_id VARCHAR(40) NULL AFTER paypal_order_id, ADD KEY idx_paypal (paypal_order_id)');
         foreach (['events', 'orders', 'accounts', 'users', 'contacts', 'waitlist'] as $t) {
             if (qv('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [tbl($t)]) && gatecraft_column_exists($t, 'language')) {
                 q("ALTER TABLE {{$t}} MODIFY COLUMN language VARCHAR(20) NULL");
             }
         }
+    }
+    if ($from < 26) {
+        // Last, after every older step: the razorpay columns go after paypal_capture_id, which the < 20 step adds.
+        // Razorpay payments: the method, and the payment link and payment a booking belongs to. Every older step that changes this column lists the full set too, because a new install runs them all, in file order.
+        q("ALTER TABLE {orders} MODIFY COLUMN payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported','paypal','razorpay') NULL");
+        if (!gatecraft_column_exists('orders', 'razorpay_link_id')) q('ALTER TABLE {orders} ADD COLUMN razorpay_link_id VARCHAR(40) NULL AFTER paypal_capture_id, ADD COLUMN razorpay_payment_id VARCHAR(40) NULL AFTER razorpay_link_id, ADD KEY idx_razorpay (razorpay_payment_id)');
     }
 }
 

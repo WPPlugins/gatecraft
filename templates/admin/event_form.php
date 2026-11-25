@@ -50,7 +50,7 @@ $cover = upload_url($ev['cover_image']);
       <?php slot('event_form_visibility', ['ev' => $ev]); ?>
     </div>
     <?php
-      $payChoices = (card_enabled() ? ['card' => 'Card (Stripe)'] : []) + (paypal_enabled() ? ['paypal' => paypal_takes($evCur) ? 'PayPal' : 'PayPal (not in ' . $evCur . ')'] : []) + array_map(fn($m) => $m['name'], offline_methods());
+      $payChoices = (card_enabled() ? ['card' => 'Card (Stripe)'] : []) + (paypal_enabled() ? ['paypal' => paypal_takes($evCur) ? 'PayPal' : 'PayPal (not in ' . $evCur . ')'] : []) + (razorpay_enabled() ? ['razorpay' => razorpay_takes($evCur) ? 'Razorpay' : 'Razorpay (INR only)'] : []) + array_map(fn($m) => $m['name'], offline_methods());
       $allowedPay = json_decode((string)($ev['payment_methods'] ?? ''), true);
     ?>
     <fieldset class="card stack-sm bare-fieldset">

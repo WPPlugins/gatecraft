@@ -3632,4 +3632,224 @@ function i18n_strings(): void
     __('The file is in %1$s. This site sells in %2$s, so the event uses it.', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
     __('Its bookings were left out, because they were paid in %1$s.', 'gatecraft');
+    __('Cash App Pay through Stripe', 'gatecraft');
+    __('Buyers pay from their Cash App on Stripe\'s payment page, and the booking is confirmed automatically like a card. From $0.50. Switch Cash App Pay on in your Stripe Dashboard first (Settings, Payment methods).', 'gatecraft');
+    __('Amazon Pay through Stripe', 'gatecraft');
+    __('Buyers pay with the card saved in their Amazon account, on Stripe\'s payment page, and the booking is confirmed automatically like a card. From $0.50. Switch Amazon Pay on in your Stripe Dashboard first.', 'gatecraft');
+    __('Pay later through Stripe: Affirm, Klarna and Afterpay', 'gatecraft');
+    __('Buyers spread the cost over several payments while you are paid in full at once, and the booking is confirmed automatically like a card. Each is offered only for totals it accepts: Affirm $35 to $30,000, Klarna $1 to $10,000, Afterpay $1 to $4,000. Switch each one on in your Stripe Dashboard first.', 'gatecraft');
+    __('ACH bank debit through Stripe', 'gatecraft');
+    __('The buyer links their US bank account and pays from it. The bank takes up to 4 business days to confirm, so it is offered only for events at least 7 days away. Seats stay reserved until then, and tickets are emailed once the bank confirms. Switch ACH Direct Debit on in your Stripe Dashboard first.', 'gatecraft');
+    __('Available when the currency is the US dollar.', 'gatecraft');
+    __('ACH bank debit', 'gatecraft');
+    __('Awaiting ACH bank debit', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('Your bank is confirming the ACH bank debit of %1$s. This usually takes a few business days. Your QR tickets arrive by email as soon as it is confirmed, and your places are held until then.', 'gatecraft');
+    __('UPI, card, netbanking or wallet (Razorpay)', 'gatecraft');
+    __('Razorpay (INR only)', 'gatecraft');
+    __('Razorpay (India)', 'gatecraft');
+    __('Razorpay is not available.', 'gatecraft');
+    __('We could not reach Razorpay. Please try again in a moment.', 'gatecraft');
+    __('We could not reach Razorpay. Your tickets are reserved, please try paying again.', 'gatecraft');
+    __('Razorpay needs at least ₹1.00. Add a ticket, or choose another way to pay.', 'gatecraft');
+    __('The Razorpay payment did not match this booking. Not confirmed. Check Razorpay.', 'gatecraft');
+    __('Razorpay is still confirming your payment. Your tickets arrive by email as soon as it is confirmed.', 'gatecraft');
+    __('We could not confirm the Razorpay payment yet. If Razorpay took the money, your tickets arrive by email shortly.', 'gatecraft');
+    __('No Razorpay payment found for this booking.', 'gatecraft');
+    __('A refund was made in Razorpay. Mark the booking refunded in Gatecraft too, so the tickets stop working.', 'gatecraft');
+    __('Razorpay could not complete a refund for this booking. Check Razorpay, and return the money to the buyer another way if needed.', 'gatecraft');
+    __('This booking was paid with Razorpay. Use Refund so the money goes back to the buyer.', 'gatecraft');
+    __('Razorpay did not accept the refund. Nothing was changed. Check the Razorpay dashboard.', 'gatecraft');
+    __('Refunds the payment in full through Razorpay, then voids the tickets.', 'gatecraft');
+    __('Payment received (Razorpay).', 'gatecraft');
+    __('Buyers pay on Razorpay\'s page with UPI, cards, netbanking or wallets. Offered for events priced in Indian rupees. Refunds go back through Razorpay from the booking page.', 'gatecraft');
+    __('Needs Razorpay keys before it can be used (see Integrations).', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('Razorpay refund for booking %1$s', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('Razorpay refund failed for booking %1$s', 'gatecraft');
+    __('Cards, Apple Pay, Google Pay, konbini, PayPay and European bank methods', 'gatecraft');
+    __('Pay with a PayPal account or a card on PayPal\'s page', 'gatecraft');
+    __('Bot protection for high-demand sales', 'gatecraft');
+    __('Stripe could not be reached from this server. Try again in a minute.', 'gatecraft');
+    __('Stripe did not accept this key. Copy it again from Developers, API keys.', 'gatecraft');
+    __('This restricted key cannot read payment method settings. Use the standard secret key, or allow Payment method configurations (read) and Webhook endpoints (write).', 'gatecraft');
+    __('No webhook was made, because this site is not on a public https address. Card payments are still confirmed when buyers come back from Stripe. Konbini and SEPA need the webhook.', 'gatecraft');
+    __('Stripe has another webhook for this address that was made by hand. Delete it in Stripe (Developers, Webhooks); Gatecraft made its own.', 'gatecraft');
+    __('This restricted key cannot create webhooks. Allow Webhook endpoints (write), or use the standard secret key.', 'gatecraft');
+    __('That does not look like a Stripe secret key. It starts with sk_test_ or sk_live_.', 'gatecraft');
+    __('That does not look like a PayPal client ID. Copy it from Apps and Credentials.', 'gatecraft');
+    __('That does not look like a PayPal secret. Click Show next to Secret in your app and copy it.', 'gatecraft');
+    __('PayPal could not be reached from this server. Try again in a minute.', 'gatecraft');
+    __('PayPal did not accept this client ID and secret. Check that the toggle in PayPal says Live, or choose Sandbox here.', 'gatecraft');
+    __('PayPal did not accept this client ID and secret. Check that the toggle in PayPal says Sandbox, or choose Live here.', 'gatecraft');
+    __('No webhook was made, because this site is not on a public https address. Payments are still confirmed when buyers come back from PayPal.', 'gatecraft');
+    __('This PayPal app has the most webhooks it can have. Delete one you do not use, or create a new app for Gatecraft.', 'gatecraft');
+    __('PayPal did not create the webhook. Try again, or check the app in PayPal.', 'gatecraft');
+    __('That does not look like a Turnstile site key. It starts with 0x.', 'gatecraft');
+    __('That does not look like a Turnstile secret key. It starts with 0x.', 'gatecraft');
+    __('Cloudflare could not be reached from this server. Try again in a minute.', 'gatecraft');
+    __('Cloudflare did not accept this secret key. Copy it again from the Turnstile widget.', 'gatecraft');
+    __('Live payments', 'gatecraft');
+    __('Test mode (no real money)', 'gatecraft');
+    __('Sandbox (no real money)', 'gatecraft');
+    __('Stripe could not be reached just now.', 'gatecraft');
+    __('Stripe no longer accepts this key. It may have been rolled or deleted. Set up Stripe again with the new key.', 'gatecraft');
+    __('Switched on in Stripe', 'gatecraft');
+    __('Webhook', 'gatecraft');
+    __('Made by Gatecraft, working', 'gatecraft');
+    __('Made by Gatecraft, switched off in Stripe', 'gatecraft');
+    __('Missing in Stripe', 'gatecraft');
+    __('Stripe has switched the webhook off, usually after many failed deliveries. Set up Stripe again to make a new one.', 'gatecraft');
+    __('The webhook is missing in Stripe. Set up Stripe again to make a new one.', 'gatecraft');
+    __('There is no webhook, so konbini and SEPA payments are not confirmed by themselves.', 'gatecraft');
+    __('Set in wp-config.php', 'gatecraft');
+    __('PayPal could not be reached just now.', 'gatecraft');
+    __('PayPal no longer accepts this client ID and secret. Set up PayPal again.', 'gatecraft');
+    __('There is no webhook, so payments that PayPal completes later are not confirmed by themselves.', 'gatecraft');
+    __('Working', 'gatecraft');
+    __('Missing in PayPal', 'gatecraft');
+    __('The webhook is missing in PayPal. Set up PayPal again to make a new one.', 'gatecraft');
+    __('Konbini', 'gatecraft');
+    __('These keys are set in wp-config.php on the server. Change them there.', 'gatecraft');
+    __('A change is already waiting. Cancel it first, then save the new keys.', 'gatecraft');
+    __('Too many tries. Please wait an hour and try again.', 'gatecraft');
+    __('The change was cancelled. The current keys stay in use.', 'gatecraft');
+    __('There was no change waiting.', 'gatecraft');
+    __('There are no keys saved in the admin for this service.', 'gatecraft');
+    __('Card payments, Apple Pay and Google Pay, konbini, PayPay and the European bank methods all go through Stripe.', 'gatecraft');
+    __('Buyers pay on PayPal\'s own page, with their PayPal account or a card.', 'gatecraft');
+    __('Stops bots from buying up tickets when demand is high, without puzzles for real people.', 'gatecraft');
+    __('Not set up', 'gatecraft');
+    __('Needs attention', 'gatecraft');
+    __('Check again', 'gatecraft');
+    __('New keys are waiting', 'gatecraft');
+    __('Until then the current keys stay in use.', 'gatecraft');
+    __('This waiting time means someone who gets into an admin account cannot quietly send buyers\' money somewhere else. If nobody on your team made this change, cancel it and change your admin passwords.', 'gatecraft');
+    __('Cancel this change', 'gatecraft');
+    __('Change the keys', 'gatecraft');
+    __('New keys take effect a day after you save them, and every admin is told. The current keys work until then.', 'gatecraft');
+    __('Sign in to your Stripe account. To try Gatecraft first, use the account picker at the top left to switch to a sandbox (test mode). No real money moves there.', 'gatecraft');
+    __('Open Stripe', 'gatecraft');
+    __('Open Developers, API keys. Under Standard keys, click Reveal next to Secret key and copy it. It starts with sk_test_ or sk_live_.', 'gatecraft');
+    __('Paste it below and save. Gatecraft checks the key with Stripe and makes its own webhook, so you do not need to copy anything else.', 'gatecraft');
+    __('For iDEAL, SEPA Direct Debit, konbini and the other methods, also switch them on in Stripe, under Settings, Payment methods. The status above shows which ones Stripe has on.', 'gatecraft');
+    __('Sign in to the PayPal developer site with your PayPal business account and open Apps and Credentials.', 'gatecraft');
+    __('Open PayPal', 'gatecraft');
+    __('Choose Sandbox at the top to test with PayPal\'s test accounts, or Live for real payments. Choose the same below.', 'gatecraft');
+    __('Open the Default Application, or click Create App and name it Gatecraft. Copy the Client ID, then click Show next to Secret and copy it.', 'gatecraft');
+    __('Paste both below and save. Gatecraft checks them with PayPal and makes its own webhook.', 'gatecraft');
+    __('Sign in to Cloudflare and open Turnstile. A free account is enough; your site does not need to use Cloudflare.', 'gatecraft');
+    __('Open Cloudflare', 'gatecraft');
+    __('Click Add widget, add this site\'s domain and choose Managed.', 'gatecraft');
+    __('Copy the Site key and the Secret key, paste them below and save. Then switch the check on for each event that needs it.', 'gatecraft');
+    __('This site is not on a public https address, so Stripe and PayPal cannot send it messages. You can still connect and take payments; the webhook is made when the site moves to its public address and you save again.', 'gatecraft');
+    __('PayPal environment', 'gatecraft');
+    __('Sandbox, for testing', 'gatecraft');
+    __('Secret', 'gatecraft');
+    __('Save new keys', 'gatecraft');
+    __('Check and connect', 'gatecraft');
+    __('Disconnect', 'gatecraft');
+    __('Removes the saved keys at once and deletes Gatecraft\'s webhook in Stripe.', 'gatecraft');
+    __('Removes the saved keys at once.', 'gatecraft');
+    __('Buyers can no longer pay this way until it is set up again.', 'gatecraft');
+    __('Setting it up again within a week waits a day, like any change.', 'gatecraft');
+    __('Change waiting', 'gatecraft');
+    __('Keys in wp-config.php', 'gatecraft');
+    __('Set up here', 'gatecraft');
+    __('Set up', 'gatecraft');
+    __('For developers: keys in wp-config.php', 'gatecraft');
+    __('To switch setting up in the admin off for every service, add this line:', 'gatecraft');
+    __('Addresses to register by hand when the keys are in wp-config.php:', 'gatecraft');
+    __('UPI, cards, netbanking and wallets in India', 'gatecraft');
+    __('Razorpay', 'gatecraft');
+    __('Cloudflare Turnstile', 'gatecraft');
+    __('Stripe refused the check. Try again, or use the standard secret key.', 'gatecraft');
+    __('Stripe did not create the webhook. Try again in a minute.', 'gatecraft');
+    __('Your PayPal app already had a webhook for this address. Check in PayPal that it sends these events:', 'gatecraft');
+    __('That does not look like a Razorpay Key ID. It starts with rzp_test_ or rzp_live_.', 'gatecraft');
+    __('That does not look like a Razorpay Key Secret. Copy it again from API Keys.', 'gatecraft');
+    __('Razorpay could not be reached from this server. Try again in a minute.', 'gatecraft');
+    __('Razorpay did not accept this Key ID and Key Secret. Copy both again from API Keys, in the same mode.', 'gatecraft');
+    __('Razorpay refused the check. Try again in a minute.', 'gatecraft');
+    __('In Razorpay, open Accounts and Settings, Webhooks, and click Add New Webhook. Use this address:', 'gatecraft');
+    __('Paste this as the Secret. It is shown only now:', 'gatecraft');
+    __('Tick these events, then save the webhook in Razorpay:', 'gatecraft');
+    __('This site is not on a public https address yet, so Razorpay cannot reach the webhook until it is.', 'gatecraft');
+    __('Unknown service.', 'gatecraft');
+    __('Key ID', 'gatecraft');
+    __('Razorpay could not be reached just now.', 'gatecraft');
+    __('Razorpay no longer accepts this Key ID and Key Secret. Set up Razorpay again.', 'gatecraft');
+    __('There is no webhook secret, so payments are not confirmed by themselves.', 'gatecraft');
+    __('Add this webhook in Razorpay now. It starts working when the new keys take effect. Then delete the old webhook in Razorpay.', 'gatecraft');
+    __('Buyers in India pay with UPI, cards, netbanking or wallets on Razorpay\'s page.', 'gatecraft');
+    __('The keys for this service are in wp-config.php on the server. Change them there, or remove them from wp-config.php to set them up here.', 'gatecraft');
+    __('Setting up services in the admin is switched off in wp-config.php (GATECRAFT_INTEGRATIONS_IN_CONFIG_ONLY). Add the keys to wp-config.php instead.', 'gatecraft');
+    __('Sign in to the Razorpay Dashboard. To try Gatecraft first, switch to Test Mode at the top. No real money moves there.', 'gatecraft');
+    __('Open Razorpay', 'gatecraft');
+    __('Open Accounts and Settings, API Keys, and generate a key. Copy the Key ID (it starts with rzp_test_ or rzp_live_) and the Key Secret.', 'gatecraft');
+    __('Paste both below and save. Gatecraft checks them with Razorpay and makes a webhook secret for you.', 'gatecraft');
+    __('After saving, this page shows the webhook address, the secret and the events once. Add them in Razorpay, under Accounts and Settings, Webhooks.', 'gatecraft');
+    __('Key Secret', 'gatecraft');
+    __('Keys are checked with the service before they are saved, stored encrypted, and never shown again. You will be asked to confirm it\'s you.', 'gatecraft');
+    __('Set up each service here: follow the steps, paste the keys, and Gatecraft checks them and makes the webhooks for you. Keys are stored encrypted and never shown again. Changing a key that is in use waits a day and every admin is told.', 'gatecraft');
+    __('Setting up services in the admin is switched off in wp-config.php. Keys go in wp-config.php.', 'gatecraft');
+    __('Set up Stripe first, under Settings, Integrations.', 'gatecraft');
+    __('Set up PayPal first, under Settings, Integrations.', 'gatecraft');
+    __('Payment keys kept in wp-config.php or stored encrypted, never shown again', 'gatecraft');
+    __('Set up Cloudflare Turnstile first, under Settings, Integrations.', 'gatecraft');
+    __('High-demand protection (a quick person check at checkout) needs Cloudflare Turnstile. Set it up under Settings, Integrations.', 'gatecraft');
+    __('Keys can also go in wp-config.php, above the line that says to stop editing. A service with keys there uses them, and cannot be changed in the admin.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('Set up %1$s', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('%1$s is connected.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('%1$s was disconnected.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('%1$s connected', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('New %1$s keys are waiting', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('%1$s keys changed', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('%1$s key change cancelled', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('%1$s disconnected', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('Saved. The new keys take effect on %1$s. Every admin has been told, and any admin can cancel the change until then.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('%1$s is on in Gatecraft but not in your Stripe account. Switch it on in Stripe, under Settings, Payment methods, or buyers will not see it.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
+    __('New keys were saved on %1$s by %2$s.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('New keys were saved on %1$s.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('They take effect on %1$s.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('%1$s was set up in the admin, under Settings, Integrations.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
+    __('New %1$s keys were saved. They take effect on %2$s. Until then the current keys stay in use. If nobody on your team made this change, open the link and cancel it now, then change your admin passwords.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('The %1$s keys saved a day ago are now in use.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('The waiting change to the %1$s keys was cancelled. The current keys stay in use.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('The %1$s keys saved in the admin were removed.', 'gatecraft');
+    __('Set up Razorpay first, under Settings, Integrations.', 'gatecraft');
+    __('If the new keys are for another account, those payments are not confirmed here by themselves. Check them in the old account.', 'gatecraft');
+    __('If the new keys are for another account, refunds of payments made before the change must be made in the old account\'s dashboard.', 'gatecraft');
+    __('Keys cannot be saved safely on this site yet, because its secret keys in wp-config.php are missing or still the sample ones. Add GATECRAFT_APP_KEY or set proper salts in wp-config.php, then come back here.', 'gatecraft');
+    __('Keys cannot be saved safely on this site yet, because its secret keys in wp-config.php are missing or still the sample ones. Add GATECRAFT_APP_KEY or set proper salts in wp-config.php, then try again.', 'gatecraft');
+    __('This stops someone who gets into an admin account from quietly adding their own account.', 'gatecraft');
+    __('The saved keys cannot be read; set the service up again.', 'gatecraft');
+    __('Thank you. Now choose the key file again and save.', 'gatecraft');
+    __('Your payment is confirmed. Your tickets are on their way by email.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('Bookings waiting for a payment that is still on its way (konbini, a bank debit or a payment link): %1$s.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence */
+    __('This site already takes payments another way, or a service was disconnected in the last week. So %1$s takes effect a day after you save, and every admin is told.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
+    __('Saved. %1$s takes effect on %2$s. This site already takes payments another way, or a payment service was disconnected in the last week, so a new one waits a day. Every admin has been told, and any admin can cancel it until then.', 'gatecraft');
+    __('Cards, Apple Pay, Google Pay, and local methods in Japan, Europe and the US', 'gatecraft');
 }

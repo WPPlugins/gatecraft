@@ -24,6 +24,7 @@ function public_routes(): array
         ['POST', '/order/{token}/confirm/resend', 'h_order_confirm_resend', null],
         ['GET', '/order/{token}/calendar.ics', 'h_order_ics', null],
         ['GET', '/order/{token}/paypal', 'h_paypal_return', null],
+        ['GET', '/order/{token}/razorpay', 'h_razorpay_return', null],
         ['GET', '/order/{token}/tickets', 'h_order_tickets', null],
         ['GET', '/t/{token}', 'h_holder_ticket', null],
         ['GET', '/t/{token}/calendar.ics', 'h_holder_ics', null],
@@ -36,6 +37,7 @@ function public_routes(): array
         ['POST', '/account/security/forget-browsers', 'h_trust_forget', null],
         ['POST', '/webhooks/stripe', 'h_stripe_webhook', null],
         ['POST', '/webhooks/paypal', 'h_paypal_webhook', null],
+        ['POST', '/webhooks/razorpay', 'h_razorpay_webhook', null],
         ['GET', '/unsubscribe', 'h_unsubscribe', null],
         ['POST', '/unsubscribe', 'h_unsubscribe_post', null],
         ['POST', '/unsubscribe/one-click', 'h_unsubscribe_one_click', null],
@@ -225,6 +227,14 @@ function h_checkout(): void
             flash('error', 'We could not reach PayPal. Your tickets are reserved, please try paying again.');
         }
     }
+    if ($order['status'] === 'pending_payment' && $order['payment_method'] === 'razorpay') {
+        try {
+            razorpay_redirect(razorpay_checkout_url($order));
+        } catch (RuntimeException $ex) {
+            if ($ex instanceof UserError) throw $ex;
+            flash('error', 'We could not reach Razorpay. Your tickets are reserved, please try paying again.');
+        }
+    }
     if ($order['status'] === 'pending_payment' && $order['payment_method'] === 'stripe') {
         try {
             redirect(stripe_checkout_url($order));
@@ -328,9 +338,15 @@ function h_order_pay(string $token): void
         catch (RuntimeException $ex) { flash('error', 'We could not reach PayPal. Please try again in a moment.'); }
         redirect(order_path($token));
     }
+    if ($o['payment_method'] === 'razorpay') {
+        try { razorpay_redirect(razorpay_checkout_url($o)); }
+        catch (UserError $ex) { flash('error', $ex->getMessage()); }
+        catch (RuntimeException $ex) { flash('error', 'We could not reach Razorpay. Please try again in a moment.'); }
+        redirect(order_path($token));
+    }
     if ($o['payment_method'] !== 'stripe') redirect(order_path($token));
-    // A SEPA Direct Debit is already on its way: never start a second payment.
-    if (($o['pay_option'] ?? '') === 'SEPA Direct Debit') { flash('info', 'Your bank is still confirming your payment. Your tickets arrive by email once it is confirmed.'); redirect(order_path($token)); }
+    // A bank debit (SEPA or ACH) is already on its way: never start a second payment.
+    if (stripe_debit_pending($o)) { flash('info', 'Your bank is still confirming your payment. Your tickets arrive by email once it is confirmed.'); redirect(order_path($token)); }
     if (($o['pay_option'] ?? '') === 'Konbini') {
         $slip = (string)($o['pay_instructions'] ?? '');
         if (str_starts_with($slip, 'https://')) redirect($slip);

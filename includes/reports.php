@@ -229,7 +229,7 @@ function orders_filter_sql(array $f): array
         $w[] = 'o.status = ?'; $a[] = $f['status'];
     }
     if (!empty($f['type'])) {
-        $types = ['online' => "o.payment_method IN ('stripe','offline','free')", 'comp' => "o.payment_method = 'comp'", 'door' => "o.payment_method IN ('cash','door_card')", 'imported' => "o.payment_method = 'imported'"];
+        $types = ['online' => "o.payment_method IN ('stripe','paypal','razorpay','offline','free')", 'comp' => "o.payment_method = 'comp'", 'door' => "o.payment_method IN ('cash','door_card')", 'imported' => "o.payment_method = 'imported'"];
         if (isset($types[$f['type']])) $w[] = $types[$f['type']];
     }
     if (!empty($f['q'])) {

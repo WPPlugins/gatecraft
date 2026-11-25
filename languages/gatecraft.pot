@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Gatecraft 2026.4.0.0\n"
+"Project-Id-Version: Gatecraft 2026.5.0.0\n"
 "Report-Msgid-Bugs-To: https://gatecraftjp.com/contact.html\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-23T06:47:52+00:00\n"
+"POT-Creation-Date: 2026-11-25T02:17:06+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: gatecraft\n"
@@ -26,7 +26,7 @@ msgstr ""
 msgid "Sell tickets for your own events: priced categories, card and offline payments, QR tickets by email, and a phone camera door scanner."
 msgstr ""
 
-#: includes/helpers.php:362
+#: includes/helpers.php:369
 #: includes/i18n-strings.php:1067
 msgid "Error"
 msgstr ""
@@ -13629,4 +13629,836 @@ msgstr ""
 #: includes/i18n-strings.php:3634
 #, php-format
 msgid "Its bookings were left out, because they were paid in %1$s."
+msgstr ""
+
+#: includes/i18n-strings.php:3635
+msgid "Cash App Pay through Stripe"
+msgstr ""
+
+#: includes/i18n-strings.php:3636
+msgid "Buyers pay from their Cash App on Stripe's payment page, and the booking is confirmed automatically like a card. From $0.50. Switch Cash App Pay on in your Stripe Dashboard first (Settings, Payment methods)."
+msgstr ""
+
+#: includes/i18n-strings.php:3637
+msgid "Amazon Pay through Stripe"
+msgstr ""
+
+#: includes/i18n-strings.php:3638
+msgid "Buyers pay with the card saved in their Amazon account, on Stripe's payment page, and the booking is confirmed automatically like a card. From $0.50. Switch Amazon Pay on in your Stripe Dashboard first."
+msgstr ""
+
+#: includes/i18n-strings.php:3639
+msgid "Pay later through Stripe: Affirm, Klarna and Afterpay"
+msgstr ""
+
+#: includes/i18n-strings.php:3640
+msgid "Buyers spread the cost over several payments while you are paid in full at once, and the booking is confirmed automatically like a card. Each is offered only for totals it accepts: Affirm $35 to $30,000, Klarna $1 to $10,000, Afterpay $1 to $4,000. Switch each one on in your Stripe Dashboard first."
+msgstr ""
+
+#: includes/i18n-strings.php:3641
+msgid "ACH bank debit through Stripe"
+msgstr ""
+
+#: includes/i18n-strings.php:3642
+msgid "The buyer links their US bank account and pays from it. The bank takes up to 4 business days to confirm, so it is offered only for events at least 7 days away. Seats stay reserved until then, and tickets are emailed once the bank confirms. Switch ACH Direct Debit on in your Stripe Dashboard first."
+msgstr ""
+
+#: includes/i18n-strings.php:3643
+msgid "Available when the currency is the US dollar."
+msgstr ""
+
+#: includes/i18n-strings.php:3644
+msgid "ACH bank debit"
+msgstr ""
+
+#: includes/i18n-strings.php:3645
+msgid "Awaiting ACH bank debit"
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3647
+#, php-format
+msgid "Your bank is confirming the ACH bank debit of %1$s. This usually takes a few business days. Your QR tickets arrive by email as soon as it is confirmed, and your places are held until then."
+msgstr ""
+
+#: includes/i18n-strings.php:3648
+msgid "UPI, card, netbanking or wallet (Razorpay)"
+msgstr ""
+
+#: includes/i18n-strings.php:3649
+msgid "Razorpay (INR only)"
+msgstr ""
+
+#: includes/i18n-strings.php:3650
+msgid "Razorpay (India)"
+msgstr ""
+
+#: includes/i18n-strings.php:3651
+msgid "Razorpay is not available."
+msgstr ""
+
+#: includes/i18n-strings.php:3652
+msgid "We could not reach Razorpay. Please try again in a moment."
+msgstr ""
+
+#: includes/i18n-strings.php:3653
+msgid "We could not reach Razorpay. Your tickets are reserved, please try paying again."
+msgstr ""
+
+#: includes/i18n-strings.php:3654
+msgid "Razorpay needs at least ₹1.00. Add a ticket, or choose another way to pay."
+msgstr ""
+
+#: includes/i18n-strings.php:3655
+msgid "The Razorpay payment did not match this booking. Not confirmed. Check Razorpay."
+msgstr ""
+
+#: includes/i18n-strings.php:3656
+msgid "Razorpay is still confirming your payment. Your tickets arrive by email as soon as it is confirmed."
+msgstr ""
+
+#: includes/i18n-strings.php:3657
+msgid "We could not confirm the Razorpay payment yet. If Razorpay took the money, your tickets arrive by email shortly."
+msgstr ""
+
+#: includes/i18n-strings.php:3658
+msgid "No Razorpay payment found for this booking."
+msgstr ""
+
+#: includes/i18n-strings.php:3659
+msgid "A refund was made in Razorpay. Mark the booking refunded in Gatecraft too, so the tickets stop working."
+msgstr ""
+
+#: includes/i18n-strings.php:3660
+msgid "Razorpay could not complete a refund for this booking. Check Razorpay, and return the money to the buyer another way if needed."
+msgstr ""
+
+#: includes/i18n-strings.php:3661
+msgid "This booking was paid with Razorpay. Use Refund so the money goes back to the buyer."
+msgstr ""
+
+#: includes/i18n-strings.php:3662
+msgid "Razorpay did not accept the refund. Nothing was changed. Check the Razorpay dashboard."
+msgstr ""
+
+#: includes/i18n-strings.php:3663
+msgid "Refunds the payment in full through Razorpay, then voids the tickets."
+msgstr ""
+
+#: includes/i18n-strings.php:3664
+msgid "Payment received (Razorpay)."
+msgstr ""
+
+#: includes/i18n-strings.php:3665
+msgid "Buyers pay on Razorpay's page with UPI, cards, netbanking or wallets. Offered for events priced in Indian rupees. Refunds go back through Razorpay from the booking page."
+msgstr ""
+
+#: includes/i18n-strings.php:3666
+msgid "Needs Razorpay keys before it can be used (see Integrations)."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3668
+#, php-format
+msgid "Razorpay refund for booking %1$s"
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3670
+#, php-format
+msgid "Razorpay refund failed for booking %1$s"
+msgstr ""
+
+#: includes/i18n-strings.php:3671
+msgid "Cards, Apple Pay, Google Pay, konbini, PayPay and European bank methods"
+msgstr ""
+
+#: includes/i18n-strings.php:3672
+msgid "Pay with a PayPal account or a card on PayPal's page"
+msgstr ""
+
+#: includes/i18n-strings.php:3673
+msgid "Bot protection for high-demand sales"
+msgstr ""
+
+#: includes/i18n-strings.php:3674
+msgid "Stripe could not be reached from this server. Try again in a minute."
+msgstr ""
+
+#: includes/i18n-strings.php:3675
+msgid "Stripe did not accept this key. Copy it again from Developers, API keys."
+msgstr ""
+
+#: includes/i18n-strings.php:3676
+msgid "This restricted key cannot read payment method settings. Use the standard secret key, or allow Payment method configurations (read) and Webhook endpoints (write)."
+msgstr ""
+
+#: includes/i18n-strings.php:3677
+msgid "No webhook was made, because this site is not on a public https address. Card payments are still confirmed when buyers come back from Stripe. Konbini and SEPA need the webhook."
+msgstr ""
+
+#: includes/i18n-strings.php:3678
+msgid "Stripe has another webhook for this address that was made by hand. Delete it in Stripe (Developers, Webhooks); Gatecraft made its own."
+msgstr ""
+
+#: includes/i18n-strings.php:3679
+msgid "This restricted key cannot create webhooks. Allow Webhook endpoints (write), or use the standard secret key."
+msgstr ""
+
+#: includes/i18n-strings.php:3680
+msgid "That does not look like a Stripe secret key. It starts with sk_test_ or sk_live_."
+msgstr ""
+
+#: includes/i18n-strings.php:3681
+msgid "That does not look like a PayPal client ID. Copy it from Apps and Credentials."
+msgstr ""
+
+#: includes/i18n-strings.php:3682
+msgid "That does not look like a PayPal secret. Click Show next to Secret in your app and copy it."
+msgstr ""
+
+#: includes/i18n-strings.php:3683
+msgid "PayPal could not be reached from this server. Try again in a minute."
+msgstr ""
+
+#: includes/i18n-strings.php:3684
+msgid "PayPal did not accept this client ID and secret. Check that the toggle in PayPal says Live, or choose Sandbox here."
+msgstr ""
+
+#: includes/i18n-strings.php:3685
+msgid "PayPal did not accept this client ID and secret. Check that the toggle in PayPal says Sandbox, or choose Live here."
+msgstr ""
+
+#: includes/i18n-strings.php:3686
+msgid "No webhook was made, because this site is not on a public https address. Payments are still confirmed when buyers come back from PayPal."
+msgstr ""
+
+#: includes/i18n-strings.php:3687
+msgid "This PayPal app has the most webhooks it can have. Delete one you do not use, or create a new app for Gatecraft."
+msgstr ""
+
+#: includes/i18n-strings.php:3688
+msgid "PayPal did not create the webhook. Try again, or check the app in PayPal."
+msgstr ""
+
+#: includes/i18n-strings.php:3689
+msgid "That does not look like a Turnstile site key. It starts with 0x."
+msgstr ""
+
+#: includes/i18n-strings.php:3690
+msgid "That does not look like a Turnstile secret key. It starts with 0x."
+msgstr ""
+
+#: includes/i18n-strings.php:3691
+msgid "Cloudflare could not be reached from this server. Try again in a minute."
+msgstr ""
+
+#: includes/i18n-strings.php:3692
+msgid "Cloudflare did not accept this secret key. Copy it again from the Turnstile widget."
+msgstr ""
+
+#: includes/i18n-strings.php:3693
+msgid "Live payments"
+msgstr ""
+
+#: includes/i18n-strings.php:3694
+msgid "Test mode (no real money)"
+msgstr ""
+
+#: includes/i18n-strings.php:3695
+msgid "Sandbox (no real money)"
+msgstr ""
+
+#: includes/i18n-strings.php:3696
+msgid "Stripe could not be reached just now."
+msgstr ""
+
+#: includes/i18n-strings.php:3697
+msgid "Stripe no longer accepts this key. It may have been rolled or deleted. Set up Stripe again with the new key."
+msgstr ""
+
+#: includes/i18n-strings.php:3698
+msgid "Switched on in Stripe"
+msgstr ""
+
+#: includes/i18n-strings.php:3699
+msgid "Webhook"
+msgstr ""
+
+#: includes/i18n-strings.php:3700
+msgid "Made by Gatecraft, working"
+msgstr ""
+
+#: includes/i18n-strings.php:3701
+msgid "Made by Gatecraft, switched off in Stripe"
+msgstr ""
+
+#: includes/i18n-strings.php:3702
+msgid "Missing in Stripe"
+msgstr ""
+
+#: includes/i18n-strings.php:3703
+msgid "Stripe has switched the webhook off, usually after many failed deliveries. Set up Stripe again to make a new one."
+msgstr ""
+
+#: includes/i18n-strings.php:3704
+msgid "The webhook is missing in Stripe. Set up Stripe again to make a new one."
+msgstr ""
+
+#: includes/i18n-strings.php:3705
+msgid "There is no webhook, so konbini and SEPA payments are not confirmed by themselves."
+msgstr ""
+
+#: includes/i18n-strings.php:3706
+msgid "Set in wp-config.php"
+msgstr ""
+
+#: includes/i18n-strings.php:3707
+msgid "PayPal could not be reached just now."
+msgstr ""
+
+#: includes/i18n-strings.php:3708
+msgid "PayPal no longer accepts this client ID and secret. Set up PayPal again."
+msgstr ""
+
+#: includes/i18n-strings.php:3709
+msgid "There is no webhook, so payments that PayPal completes later are not confirmed by themselves."
+msgstr ""
+
+#: includes/i18n-strings.php:3710
+msgid "Working"
+msgstr ""
+
+#: includes/i18n-strings.php:3711
+msgid "Missing in PayPal"
+msgstr ""
+
+#: includes/i18n-strings.php:3712
+msgid "The webhook is missing in PayPal. Set up PayPal again to make a new one."
+msgstr ""
+
+#: includes/i18n-strings.php:3713
+msgid "Konbini"
+msgstr ""
+
+#: includes/i18n-strings.php:3714
+msgid "These keys are set in wp-config.php on the server. Change them there."
+msgstr ""
+
+#: includes/i18n-strings.php:3715
+msgid "A change is already waiting. Cancel it first, then save the new keys."
+msgstr ""
+
+#: includes/i18n-strings.php:3716
+msgid "Too many tries. Please wait an hour and try again."
+msgstr ""
+
+#: includes/i18n-strings.php:3717
+msgid "The change was cancelled. The current keys stay in use."
+msgstr ""
+
+#: includes/i18n-strings.php:3718
+msgid "There was no change waiting."
+msgstr ""
+
+#: includes/i18n-strings.php:3719
+msgid "There are no keys saved in the admin for this service."
+msgstr ""
+
+#: includes/i18n-strings.php:3720
+msgid "Card payments, Apple Pay and Google Pay, konbini, PayPay and the European bank methods all go through Stripe."
+msgstr ""
+
+#: includes/i18n-strings.php:3721
+msgid "Buyers pay on PayPal's own page, with their PayPal account or a card."
+msgstr ""
+
+#: includes/i18n-strings.php:3722
+msgid "Stops bots from buying up tickets when demand is high, without puzzles for real people."
+msgstr ""
+
+#: includes/i18n-strings.php:3723
+msgid "Not set up"
+msgstr ""
+
+#: includes/i18n-strings.php:3724
+msgid "Needs attention"
+msgstr ""
+
+#: includes/i18n-strings.php:3725
+msgid "Check again"
+msgstr ""
+
+#: includes/i18n-strings.php:3726
+msgid "New keys are waiting"
+msgstr ""
+
+#: includes/i18n-strings.php:3727
+msgid "Until then the current keys stay in use."
+msgstr ""
+
+#: includes/i18n-strings.php:3728
+msgid "This waiting time means someone who gets into an admin account cannot quietly send buyers' money somewhere else. If nobody on your team made this change, cancel it and change your admin passwords."
+msgstr ""
+
+#: includes/i18n-strings.php:3729
+msgid "Cancel this change"
+msgstr ""
+
+#: includes/i18n-strings.php:3730
+msgid "Change the keys"
+msgstr ""
+
+#: includes/i18n-strings.php:3731
+msgid "New keys take effect a day after you save them, and every admin is told. The current keys work until then."
+msgstr ""
+
+#: includes/i18n-strings.php:3732
+msgid "Sign in to your Stripe account. To try Gatecraft first, use the account picker at the top left to switch to a sandbox (test mode). No real money moves there."
+msgstr ""
+
+#: includes/i18n-strings.php:3733
+msgid "Open Stripe"
+msgstr ""
+
+#: includes/i18n-strings.php:3734
+msgid "Open Developers, API keys. Under Standard keys, click Reveal next to Secret key and copy it. It starts with sk_test_ or sk_live_."
+msgstr ""
+
+#: includes/i18n-strings.php:3735
+msgid "Paste it below and save. Gatecraft checks the key with Stripe and makes its own webhook, so you do not need to copy anything else."
+msgstr ""
+
+#: includes/i18n-strings.php:3736
+msgid "For iDEAL, SEPA Direct Debit, konbini and the other methods, also switch them on in Stripe, under Settings, Payment methods. The status above shows which ones Stripe has on."
+msgstr ""
+
+#: includes/i18n-strings.php:3737
+msgid "Sign in to the PayPal developer site with your PayPal business account and open Apps and Credentials."
+msgstr ""
+
+#: includes/i18n-strings.php:3738
+msgid "Open PayPal"
+msgstr ""
+
+#: includes/i18n-strings.php:3739
+msgid "Choose Sandbox at the top to test with PayPal's test accounts, or Live for real payments. Choose the same below."
+msgstr ""
+
+#: includes/i18n-strings.php:3740
+msgid "Open the Default Application, or click Create App and name it Gatecraft. Copy the Client ID, then click Show next to Secret and copy it."
+msgstr ""
+
+#: includes/i18n-strings.php:3741
+msgid "Paste both below and save. Gatecraft checks them with PayPal and makes its own webhook."
+msgstr ""
+
+#: includes/i18n-strings.php:3742
+msgid "Sign in to Cloudflare and open Turnstile. A free account is enough; your site does not need to use Cloudflare."
+msgstr ""
+
+#: includes/i18n-strings.php:3743
+msgid "Open Cloudflare"
+msgstr ""
+
+#: includes/i18n-strings.php:3744
+msgid "Click Add widget, add this site's domain and choose Managed."
+msgstr ""
+
+#: includes/i18n-strings.php:3745
+msgid "Copy the Site key and the Secret key, paste them below and save. Then switch the check on for each event that needs it."
+msgstr ""
+
+#: includes/i18n-strings.php:3746
+msgid "This site is not on a public https address, so Stripe and PayPal cannot send it messages. You can still connect and take payments; the webhook is made when the site moves to its public address and you save again."
+msgstr ""
+
+#: includes/i18n-strings.php:3747
+msgid "PayPal environment"
+msgstr ""
+
+#: includes/i18n-strings.php:3748
+msgid "Sandbox, for testing"
+msgstr ""
+
+#: includes/i18n-strings.php:3749
+msgid "Secret"
+msgstr ""
+
+#: includes/i18n-strings.php:3750
+msgid "Save new keys"
+msgstr ""
+
+#: includes/i18n-strings.php:3751
+msgid "Check and connect"
+msgstr ""
+
+#: includes/i18n-strings.php:3752
+msgid "Disconnect"
+msgstr ""
+
+#: includes/i18n-strings.php:3753
+msgid "Removes the saved keys at once and deletes Gatecraft's webhook in Stripe."
+msgstr ""
+
+#: includes/i18n-strings.php:3754
+msgid "Removes the saved keys at once."
+msgstr ""
+
+#: includes/i18n-strings.php:3755
+msgid "Buyers can no longer pay this way until it is set up again."
+msgstr ""
+
+#: includes/i18n-strings.php:3756
+msgid "Setting it up again within a week waits a day, like any change."
+msgstr ""
+
+#: includes/i18n-strings.php:3757
+msgid "Change waiting"
+msgstr ""
+
+#: includes/i18n-strings.php:3758
+msgid "Keys in wp-config.php"
+msgstr ""
+
+#: includes/i18n-strings.php:3759
+msgid "Set up here"
+msgstr ""
+
+#: includes/i18n-strings.php:3760
+msgid "Set up"
+msgstr ""
+
+#: includes/i18n-strings.php:3761
+msgid "For developers: keys in wp-config.php"
+msgstr ""
+
+#: includes/i18n-strings.php:3762
+msgid "To switch setting up in the admin off for every service, add this line:"
+msgstr ""
+
+#: includes/i18n-strings.php:3763
+msgid "Addresses to register by hand when the keys are in wp-config.php:"
+msgstr ""
+
+#: includes/i18n-strings.php:3764
+msgid "UPI, cards, netbanking and wallets in India"
+msgstr ""
+
+#: includes/i18n-strings.php:3765
+msgid "Razorpay"
+msgstr ""
+
+#: includes/i18n-strings.php:3766
+msgid "Cloudflare Turnstile"
+msgstr ""
+
+#: includes/i18n-strings.php:3767
+msgid "Stripe refused the check. Try again, or use the standard secret key."
+msgstr ""
+
+#: includes/i18n-strings.php:3768
+msgid "Stripe did not create the webhook. Try again in a minute."
+msgstr ""
+
+#: includes/i18n-strings.php:3769
+msgid "Your PayPal app already had a webhook for this address. Check in PayPal that it sends these events:"
+msgstr ""
+
+#: includes/i18n-strings.php:3770
+msgid "That does not look like a Razorpay Key ID. It starts with rzp_test_ or rzp_live_."
+msgstr ""
+
+#: includes/i18n-strings.php:3771
+msgid "That does not look like a Razorpay Key Secret. Copy it again from API Keys."
+msgstr ""
+
+#: includes/i18n-strings.php:3772
+msgid "Razorpay could not be reached from this server. Try again in a minute."
+msgstr ""
+
+#: includes/i18n-strings.php:3773
+msgid "Razorpay did not accept this Key ID and Key Secret. Copy both again from API Keys, in the same mode."
+msgstr ""
+
+#: includes/i18n-strings.php:3774
+msgid "Razorpay refused the check. Try again in a minute."
+msgstr ""
+
+#: includes/i18n-strings.php:3775
+msgid "In Razorpay, open Accounts and Settings, Webhooks, and click Add New Webhook. Use this address:"
+msgstr ""
+
+#: includes/i18n-strings.php:3776
+msgid "Paste this as the Secret. It is shown only now:"
+msgstr ""
+
+#: includes/i18n-strings.php:3777
+msgid "Tick these events, then save the webhook in Razorpay:"
+msgstr ""
+
+#: includes/i18n-strings.php:3778
+msgid "This site is not on a public https address yet, so Razorpay cannot reach the webhook until it is."
+msgstr ""
+
+#: includes/i18n-strings.php:3779
+msgid "Unknown service."
+msgstr ""
+
+#: includes/i18n-strings.php:3780
+msgid "Key ID"
+msgstr ""
+
+#: includes/i18n-strings.php:3781
+msgid "Razorpay could not be reached just now."
+msgstr ""
+
+#: includes/i18n-strings.php:3782
+msgid "Razorpay no longer accepts this Key ID and Key Secret. Set up Razorpay again."
+msgstr ""
+
+#: includes/i18n-strings.php:3783
+msgid "There is no webhook secret, so payments are not confirmed by themselves."
+msgstr ""
+
+#: includes/i18n-strings.php:3784
+msgid "Add this webhook in Razorpay now. It starts working when the new keys take effect. Then delete the old webhook in Razorpay."
+msgstr ""
+
+#: includes/i18n-strings.php:3785
+msgid "Buyers in India pay with UPI, cards, netbanking or wallets on Razorpay's page."
+msgstr ""
+
+#: includes/i18n-strings.php:3786
+msgid "The keys for this service are in wp-config.php on the server. Change them there, or remove them from wp-config.php to set them up here."
+msgstr ""
+
+#: includes/i18n-strings.php:3787
+msgid "Setting up services in the admin is switched off in wp-config.php (GATECRAFT_INTEGRATIONS_IN_CONFIG_ONLY). Add the keys to wp-config.php instead."
+msgstr ""
+
+#: includes/i18n-strings.php:3788
+msgid "Sign in to the Razorpay Dashboard. To try Gatecraft first, switch to Test Mode at the top. No real money moves there."
+msgstr ""
+
+#: includes/i18n-strings.php:3789
+msgid "Open Razorpay"
+msgstr ""
+
+#: includes/i18n-strings.php:3790
+msgid "Open Accounts and Settings, API Keys, and generate a key. Copy the Key ID (it starts with rzp_test_ or rzp_live_) and the Key Secret."
+msgstr ""
+
+#: includes/i18n-strings.php:3791
+msgid "Paste both below and save. Gatecraft checks them with Razorpay and makes a webhook secret for you."
+msgstr ""
+
+#: includes/i18n-strings.php:3792
+msgid "After saving, this page shows the webhook address, the secret and the events once. Add them in Razorpay, under Accounts and Settings, Webhooks."
+msgstr ""
+
+#: includes/i18n-strings.php:3793
+msgid "Key Secret"
+msgstr ""
+
+#: includes/i18n-strings.php:3794
+msgid "Keys are checked with the service before they are saved, stored encrypted, and never shown again. You will be asked to confirm it's you."
+msgstr ""
+
+#: includes/i18n-strings.php:3795
+msgid "Set up each service here: follow the steps, paste the keys, and Gatecraft checks them and makes the webhooks for you. Keys are stored encrypted and never shown again. Changing a key that is in use waits a day and every admin is told."
+msgstr ""
+
+#: includes/i18n-strings.php:3796
+msgid "Setting up services in the admin is switched off in wp-config.php. Keys go in wp-config.php."
+msgstr ""
+
+#: includes/i18n-strings.php:3797
+msgid "Set up Stripe first, under Settings, Integrations."
+msgstr ""
+
+#: includes/i18n-strings.php:3798
+msgid "Set up PayPal first, under Settings, Integrations."
+msgstr ""
+
+#: includes/i18n-strings.php:3799
+msgid "Payment keys kept in wp-config.php or stored encrypted, never shown again"
+msgstr ""
+
+#: includes/i18n-strings.php:3800
+msgid "Set up Cloudflare Turnstile first, under Settings, Integrations."
+msgstr ""
+
+#: includes/i18n-strings.php:3801
+msgid "High-demand protection (a quick person check at checkout) needs Cloudflare Turnstile. Set it up under Settings, Integrations."
+msgstr ""
+
+#: includes/i18n-strings.php:3802
+msgid "Keys can also go in wp-config.php, above the line that says to stop editing. A service with keys there uses them, and cannot be changed in the admin."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3804
+#, php-format
+msgid "Set up %1$s"
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3806
+#, php-format
+msgid "%1$s is connected."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3808
+#, php-format
+msgid "%1$s was disconnected."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3810
+#, php-format
+msgid "%1$s connected"
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3812
+#, php-format
+msgid "New %1$s keys are waiting"
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3814
+#, php-format
+msgid "%1$s keys changed"
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3816
+#, php-format
+msgid "%1$s key change cancelled"
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3818
+#, php-format
+msgid "%1$s disconnected"
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3820
+#, php-format
+msgid "Saved. The new keys take effect on %1$s. Every admin has been told, and any admin can cancel the change until then."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3822
+#, php-format
+msgid "%1$s is on in Gatecraft but not in your Stripe account. Switch it on in Stripe, under Settings, Payment methods, or buyers will not see it."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3824
+#, php-format
+msgid "New keys were saved on %1$s by %2$s."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3826
+#, php-format
+msgid "New keys were saved on %1$s."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3828
+#, php-format
+msgid "They take effect on %1$s."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3830
+#, php-format
+msgid "%1$s was set up in the admin, under Settings, Integrations."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3832
+#, php-format
+msgid "New %1$s keys were saved. They take effect on %2$s. Until then the current keys stay in use. If nobody on your team made this change, open the link and cancel it now, then change your admin passwords."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3834
+#, php-format
+msgid "The %1$s keys saved a day ago are now in use."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3836
+#, php-format
+msgid "The waiting change to the %1$s keys was cancelled. The current keys stay in use."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3838
+#, php-format
+msgid "The %1$s keys saved in the admin were removed."
+msgstr ""
+
+#: includes/i18n-strings.php:3839
+msgid "Set up Razorpay first, under Settings, Integrations."
+msgstr ""
+
+#: includes/i18n-strings.php:3840
+msgid "If the new keys are for another account, those payments are not confirmed here by themselves. Check them in the old account."
+msgstr ""
+
+#: includes/i18n-strings.php:3841
+msgid "If the new keys are for another account, refunds of payments made before the change must be made in the old account's dashboard."
+msgstr ""
+
+#: includes/i18n-strings.php:3842
+msgid "Keys cannot be saved safely on this site yet, because its secret keys in wp-config.php are missing or still the sample ones. Add GATECRAFT_APP_KEY or set proper salts in wp-config.php, then come back here."
+msgstr ""
+
+#: includes/i18n-strings.php:3843
+msgid "Keys cannot be saved safely on this site yet, because its secret keys in wp-config.php are missing or still the sample ones. Add GATECRAFT_APP_KEY or set proper salts in wp-config.php, then try again."
+msgstr ""
+
+#: includes/i18n-strings.php:3844
+msgid "This stops someone who gets into an admin account from quietly adding their own account."
+msgstr ""
+
+#: includes/i18n-strings.php:3845
+msgid "The saved keys cannot be read; set the service up again."
+msgstr ""
+
+#: includes/i18n-strings.php:3846
+msgid "Thank you. Now choose the key file again and save."
+msgstr ""
+
+#: includes/i18n-strings.php:3847
+msgid "Your payment is confirmed. Your tickets are on their way by email."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3849
+#, php-format
+msgid "Bookings waiting for a payment that is still on its way (konbini, a bank debit or a payment link): %1$s."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3851
+#, php-format
+msgid "This site already takes payments another way, or a service was disconnected in the last week. So %1$s takes effect a day after you save, and every admin is told."
+msgstr ""
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3853
+#, php-format
+msgid "Saved. %1$s takes effect on %2$s. This site already takes payments another way, or a payment service was disconnected in the last week, so a new one waits a day. Every admin has been told, and any admin can cancel it until then."
+msgstr ""
+
+#: includes/i18n-strings.php:3854
+msgid "Cards, Apple Pay, Google Pay, and local methods in Japan, Europe and the US"
 msgstr ""

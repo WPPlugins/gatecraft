@@ -9,12 +9,16 @@ if (!defined('ABSPATH')) exit;
 
 
 /**
- * Configuration. Secrets come only from constants in wp-config.php (never the database):
+ * Configuration. Secrets come from constants in wp-config.php, or from keys set up under Settings, Integrations and
+ * stored encrypted (connect.php). A service with its keys in wp-config.php always uses wp-config.php:
  *   GATECRAFT_GOOGLE_CLIENT_ID, GATECRAFT_GOOGLE_CLIENT_SECRET, GATECRAFT_STRIPE_SECRET, GATECRAFT_STRIPE_WEBHOOK_SECRET,
  *   GATECRAFT_APP_KEY (optional), GATECRAFT_TRUSTED_PROXIES (optional, comma separated), GATECRAFT_ADMIN_IPS (optional).
  */
 function cfg(string $key, $default = null)
 {
+    // Keys set up in the admin (connect.php), for a service that has none in wp-config.php.
+    $c = function_exists(__NAMESPACE__ . '\\connect_value') ? connect_value($key) : null;
+    if ($c !== null) return $c;
     switch ($key) {
         case 'google_client_id': return defined('GATECRAFT_GOOGLE_CLIENT_ID') ? (string)GATECRAFT_GOOGLE_CLIENT_ID : '';
         case 'google_client_secret': return defined('GATECRAFT_GOOGLE_CLIENT_SECRET') ? (string)GATECRAFT_GOOGLE_CLIENT_SECRET : '';
@@ -23,6 +27,9 @@ function cfg(string $key, $default = null)
         case 'paypal_client_id': return defined('GATECRAFT_PAYPAL_CLIENT_ID') ? (string)GATECRAFT_PAYPAL_CLIENT_ID : '';
         case 'paypal_secret': return defined('GATECRAFT_PAYPAL_SECRET') ? (string)GATECRAFT_PAYPAL_SECRET : '';
         case 'paypal_webhook_id': return defined('GATECRAFT_PAYPAL_WEBHOOK_ID') ? (string)GATECRAFT_PAYPAL_WEBHOOK_ID : '';
+        case 'razorpay_key_id': return defined('GATECRAFT_RAZORPAY_KEY_ID') ? (string)GATECRAFT_RAZORPAY_KEY_ID : '';
+        case 'razorpay_key_secret': return defined('GATECRAFT_RAZORPAY_KEY_SECRET') ? (string)GATECRAFT_RAZORPAY_KEY_SECRET : '';
+        case 'razorpay_webhook_secret': return defined('GATECRAFT_RAZORPAY_WEBHOOK_SECRET') ? (string)GATECRAFT_RAZORPAY_WEBHOOK_SECRET : '';
         case 'paypal_sandbox': return defined('GATECRAFT_PAYPAL_SANDBOX') && GATECRAFT_PAYPAL_SANDBOX;
         case 'turnstile_site_key': return defined('GATECRAFT_TURNSTILE_SITE_KEY') ? (string)GATECRAFT_TURNSTILE_SITE_KEY : '';
         case 'turnstile_secret': return defined('GATECRAFT_TURNSTILE_SECRET') ? (string)GATECRAFT_TURNSTILE_SECRET : '';
@@ -275,7 +282,7 @@ function gatecraft_admin_page_for(string $seg): string
 {
     $map = ['' => 'gatecraft', 'notifications' => 'gatecraft', 'events' => 'gatecraft-events', 'categories' => 'gatecraft-events', 'tiers' => 'gatecraft-events', 'questions' => 'gatecraft-events',
         'venues' => 'gatecraft-venues', 'discounts' => 'gatecraft-discounts', 'approvals' => 'gatecraft-approvals', 'orders' => 'gatecraft-orders', 'tickets' => 'gatecraft-orders',
-        'reports' => 'gatecraft-reports', 'export' => 'gatecraft-reports', 'checkin' => 'gatecraft-checkin', 'users' => 'gatecraft-users', 'settings' => 'gatecraft-settings',
+        'reports' => 'gatecraft-reports', 'export' => 'gatecraft-reports', 'checkin' => 'gatecraft-checkin', 'users' => 'gatecraft-users', 'settings' => 'gatecraft-settings', 'connect' => 'gatecraft-settings',
         'emails' => 'gatecraft-emails', 'audit' => 'gatecraft-audit', 'wallet' => 'gatecraft-settings', 'import' => 'gatecraft-audience',
         'about' => 'gatecraft-about', 'release-notes' => 'gatecraft-release-notes', 'license' => 'gatecraft-license', 'security' => 'gatecraft-security'];
     return $map[$seg] ?? 'gatecraft';
@@ -771,8 +778,8 @@ function payment_chip(array $o): string
 {
     $m = (string)($o['payment_method'] ?? '');
     [$tone, $ic] = match ($m) {
-        'stripe' => in_array($o['pay_option'] ?? '', ['Konbini', 'SEPA Direct Debit'], true) ? ['amber', ($o['pay_option'] ?? '') === 'Konbini' ? 'building' : 'clock'] : ['blue', 'cart'],
-        'offline' => ['amber', 'clock'], 'paypal' => ['blue', 'cart'], 'free' => ['grey', 'ticket'], 'comp' => ['violet', 'star'],
+        'stripe' => in_array($o['pay_option'] ?? '', ['Konbini', ...array_column(STRIPE_DEBITS, 1)], true) ? ['amber', ($o['pay_option'] ?? '') === 'Konbini' ? 'building' : 'clock'] : ['blue', 'cart'],
+        'offline' => ['amber', 'clock'], 'paypal', 'razorpay' => ['blue', 'cart'], 'free' => ['grey', 'ticket'], 'comp' => ['violet', 'star'],
         'cash', 'door_card' => ['teal', 'scan'], 'imported' => ['slate', 'download'], default => ['grey', 'info'],
     };
     $label = payment_label($o);
@@ -993,6 +1000,7 @@ function order_status_label(array $o): string
     if ($o['status'] === 'pending_payment' && ($o['payment_method'] ?? '') === 'offline') return 'Payment to confirm';
     if ($o['status'] === 'pending_payment' && ($o['payment_method'] ?? '') === 'stripe' && ($o['pay_option'] ?? '') === 'Konbini') return 'Awaiting konbini payment';
     if ($o['status'] === 'pending_payment' && ($o['payment_method'] ?? '') === 'stripe' && ($o['pay_option'] ?? '') === 'SEPA Direct Debit') return 'Awaiting SEPA Direct Debit';
+    if ($o['status'] === 'pending_payment' && ($o['payment_method'] ?? '') === 'stripe' && ($o['pay_option'] ?? '') === 'ACH bank debit') return 'Awaiting ACH bank debit';
     return status_label($o['status']);
 }
 
@@ -1004,7 +1012,7 @@ function order_badge(array $o): string
 function payment_label(array $o): string
 {
     return match ($o['payment_method'] ?? null) {
-        'stripe' => ($o['pay_option'] ?? '') ?: 'Card', 'paypal' => 'PayPal', 'free' => 'Free', 'offline' => $o['pay_option'] ?: 'Bank transfer',
+        'stripe' => ($o['pay_option'] ?? '') ?: 'Card', 'paypal' => 'PayPal', 'razorpay' => 'Razorpay', 'free' => 'Free', 'offline' => $o['pay_option'] ?: 'Bank transfer',
         'comp' => 'Guest list', 'cash' => 'Cash at the door', 'door_card' => 'Card at the door', 'imported' => ($o['pay_option'] ?? '') ? 'Imported from ' . $o['pay_option'] : 'Imported', default => '',
     };
 }

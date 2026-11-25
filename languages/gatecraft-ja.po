@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Gatecraft\n"
 "Report-Msgid-Bugs-To: https://gatecraftjp.com/contact.html\n"
-"POT-Creation-Date: 2026-11-23T06:47:52+00:00\n"
+"POT-Creation-Date: 2026-11-25T02:17:06+00:00\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -26,7 +26,7 @@ msgid ""
 "payments, QR tickets by email, and a phone camera door scanner."
 msgstr ""
 
-#: includes/helpers.php:362 includes/i18n-strings.php:1067
+#: includes/helpers.php:369 includes/i18n-strings.php:1067
 msgid "Error"
 msgstr "エラー"
 
@@ -7870,7 +7870,9 @@ msgstr ""
 #: includes/i18n-strings.php:1895
 msgid "Payment is already being processed. Refresh this page in a moment."
 msgstr ""
-"お支払いはすでに処理中です。しばらくしてからこのページを更新してください。"
+"お支払いはすでに処理中です。しばらくしてからこのページを再読み込みしてくださ"
+"い。お支払いはすでに処理中です。しばらくしてからこのページを更新してくださ"
+"い。"
 
 #: includes/i18n-strings.php:1896
 msgid ""
@@ -15586,6 +15588,1229 @@ msgstr ""
 #, php-format
 msgid "Its bookings were left out, because they were paid in %1$s."
 msgstr "ファイルの予約は%1$sで支払われているため、取り込みませんでした。"
+
+#: includes/i18n-strings.php:3635
+msgid "Cash App Pay through Stripe"
+msgstr "Stripe経由のCash App Pay"
+
+#: includes/i18n-strings.php:3636
+msgid ""
+"Buyers pay from their Cash App on Stripe's payment page, and the booking is "
+"confirmed automatically like a card. From $0.50. Switch Cash App Pay on in "
+"your Stripe Dashboard first (Settings, Payment methods)."
+msgstr ""
+"購入者はStripeの決済ページでCash Appから支払い、予約はカードと同様に自動で確"
+"定します。0.50ドルから。先にStripeダッシュボード（設定、支払い方法）でCash "
+"App Payを有効にしてください。"
+
+#: includes/i18n-strings.php:3637
+msgid "Amazon Pay through Stripe"
+msgstr "Stripe経由のAmazon Pay"
+
+#: includes/i18n-strings.php:3638
+msgid ""
+"Buyers pay with the card saved in their Amazon account, on Stripe's payment "
+"page, and the booking is confirmed automatically like a card. From $0.50. "
+"Switch Amazon Pay on in your Stripe Dashboard first."
+msgstr ""
+"購入者はStripeの決済ページで、Amazonアカウントに保存したカードで支払い、予約"
+"はカードと同様に自動で確定します。0.50ドルから。先にStripeダッシュボードで"
+"Amazon Payを有効にしてください。"
+
+#: includes/i18n-strings.php:3639
+msgid "Pay later through Stripe: Affirm, Klarna and Afterpay"
+msgstr "Stripe経由の後払い：Affirm、Klarna、Afterpay"
+
+#: includes/i18n-strings.php:3640
+msgid ""
+"Buyers spread the cost over several payments while you are paid in full at "
+"once, and the booking is confirmed automatically like a card. Each is "
+"offered only for totals it accepts: Affirm $35 to $30,000, Klarna $1 to "
+"$10,000, Afterpay $1 to $4,000. Switch each one on in your Stripe Dashboard "
+"first."
+msgstr ""
+"購入者は代金を複数回に分けて支払い、主催者には全額がすぐに支払われます。予約"
+"はカードと同様に自動で確定します。それぞれ対応する金額の場合のみ表示されま"
+"す：Affirmは35ドルから30,000ドル、Klarnaは1ドルから10,000ドル、Afterpayは1ド"
+"ルから4,000ドル。先にStripeダッシュボードでそれぞれを有効にしてください。"
+
+#: includes/i18n-strings.php:3641
+msgid "ACH bank debit through Stripe"
+msgstr "Stripe経由のACH口座引き落とし"
+
+#: includes/i18n-strings.php:3642
+msgid ""
+"The buyer links their US bank account and pays from it. The bank takes up to "
+"4 business days to confirm, so it is offered only for events at least 7 days "
+"away. Seats stay reserved until then, and tickets are emailed once the bank "
+"confirms. Switch ACH Direct Debit on in your Stripe Dashboard first."
+msgstr ""
+"購入者が米国の銀行口座を連携して支払います。銀行の確認に最大4営業日かかるた"
+"め、7日以上先のイベントでのみ表示されます。それまで席は確保され、銀行の確認後"
+"にチケットがメールで届きます。先にStripeダッシュボードでACHダイレクトデビット"
+"を有効にしてください。"
+
+#: includes/i18n-strings.php:3643
+msgid "Available when the currency is the US dollar."
+msgstr "通貨が米ドルの場合に利用できます。"
+
+#: includes/i18n-strings.php:3644
+msgid "ACH bank debit"
+msgstr "ACH口座引き落とし"
+
+#: includes/i18n-strings.php:3645
+msgid "Awaiting ACH bank debit"
+msgstr "ACH口座引き落としの確認待ち"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3647
+#, php-format
+msgid ""
+"Your bank is confirming the ACH bank debit of %1$s. This usually takes a few "
+"business days. Your QR tickets arrive by email as soon as it is confirmed, "
+"and your places are held until then."
+msgstr ""
+"%1$sのACH口座引き落としを銀行が確認しています。通常、数営業日かかります。確認"
+"され次第QRチケットがメールで届き、それまでお席は確保されています。"
+
+#: includes/i18n-strings.php:3648
+msgid "UPI, card, netbanking or wallet (Razorpay)"
+msgstr "UPI・カード・ネットバンキング・ウォレット（Razorpay）"
+
+#: includes/i18n-strings.php:3649
+msgid "Razorpay (INR only)"
+msgstr "Razorpay（インドルピーのみ）"
+
+#: includes/i18n-strings.php:3650
+msgid "Razorpay (India)"
+msgstr "Razorpay（インド）"
+
+#: includes/i18n-strings.php:3651
+msgid "Razorpay is not available."
+msgstr "Razorpayは利用できません。"
+
+#: includes/i18n-strings.php:3652
+msgid "We could not reach Razorpay. Please try again in a moment."
+msgstr ""
+"Razorpayに接続できませんでした。しばらくしてからもう一度お試しください。"
+
+#: includes/i18n-strings.php:3653
+msgid ""
+"We could not reach Razorpay. Your tickets are reserved, please try paying "
+"again."
+msgstr ""
+"Razorpayに接続できませんでした。チケットは確保されています。もう一度お支払い"
+"をお試しください。"
+
+#: includes/i18n-strings.php:3654
+msgid ""
+"Razorpay needs at least ₹1.00. Add a ticket, or choose another way to pay."
+msgstr ""
+"Razorpayでのお支払いは₹1.00以上が必要です。チケットを追加するか、別のお支払い"
+"方法を選んでください。"
+
+#: includes/i18n-strings.php:3655
+msgid ""
+"The Razorpay payment did not match this booking. Not confirmed. Check "
+"Razorpay."
+msgstr ""
+"Razorpayの支払いがこの予約と一致しませんでした。確定していません。Razorpayを"
+"確認してください。"
+
+#: includes/i18n-strings.php:3656
+msgid ""
+"Razorpay is still confirming your payment. Your tickets arrive by email as "
+"soon as it is confirmed."
+msgstr ""
+"Razorpayがお支払いを確認中です。確認でき次第、チケットをメールでお送りしま"
+"す。"
+
+#: includes/i18n-strings.php:3657
+msgid ""
+"We could not confirm the Razorpay payment yet. If Razorpay took the money, "
+"your tickets arrive by email shortly."
+msgstr ""
+"Razorpayの支払いをまだ確認できませんでした。Razorpayで決済が完了していれば、"
+"まもなくチケットがメールで届きます。"
+
+#: includes/i18n-strings.php:3658
+msgid "No Razorpay payment found for this booking."
+msgstr "この予約のRazorpayでの支払いが見つかりません。"
+
+#: includes/i18n-strings.php:3659
+msgid ""
+"A refund was made in Razorpay. Mark the booking refunded in Gatecraft too, "
+"so the tickets stop working."
+msgstr ""
+"Razorpayで返金が行われました。チケットが使えなくなるよう、Gatecraftでも予約を"
+"返金済みにしてください。"
+
+#: includes/i18n-strings.php:3660
+msgid ""
+"Razorpay could not complete a refund for this booking. Check Razorpay, and "
+"return the money to the buyer another way if needed."
+msgstr ""
+"Razorpayはこの予約の返金を完了できませんでした。Razorpayを確認し、必要なら別"
+"の方法で購入者に返金してください。"
+
+#: includes/i18n-strings.php:3661
+msgid ""
+"This booking was paid with Razorpay. Use Refund so the money goes back to "
+"the buyer."
+msgstr ""
+"この予約はRazorpayで支払われています。購入者に返金されるよう「返金」を使って"
+"ください。"
+
+#: includes/i18n-strings.php:3662
+msgid ""
+"Razorpay did not accept the refund. Nothing was changed. Check the Razorpay "
+"dashboard."
+msgstr ""
+"Razorpayが返金を受け付けませんでした。何も変更されていません。Razorpayのダッ"
+"シュボードを確認してください。"
+
+#: includes/i18n-strings.php:3663
+msgid "Refunds the payment in full through Razorpay, then voids the tickets."
+msgstr "Razorpayで全額を返金し、チケットを無効にします。"
+
+#: includes/i18n-strings.php:3664
+msgid "Payment received (Razorpay)."
+msgstr "支払いを受領しました（Razorpay）。"
+
+#: includes/i18n-strings.php:3665
+msgid ""
+"Buyers pay on Razorpay's page with UPI, cards, netbanking or wallets. "
+"Offered for events priced in Indian rupees. Refunds go back through Razorpay "
+"from the booking page."
+msgstr ""
+"購入者はRazorpayのページでUPI、カード、ネットバンキング、ウォレットを使って支"
+"払います。インドルピーで販売するイベントで表示されます。返金は予約ページから"
+"Razorpayを通して行います。"
+
+#: includes/i18n-strings.php:3666
+msgid "Needs Razorpay keys before it can be used (see Integrations)."
+msgstr "使用するにはRazorpayのキーが必要です（「連携」を参照）。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3668
+#, php-format
+msgid "Razorpay refund for booking %1$s"
+msgstr "予約%1$sのRazorpayでの返金"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3670
+#, php-format
+msgid "Razorpay refund failed for booking %1$s"
+msgstr "予約%1$sのRazorpayでの返金に失敗しました"
+
+#: includes/i18n-strings.php:3671
+msgid "Cards, Apple Pay, Google Pay, konbini, PayPay and European bank methods"
+msgstr ""
+"カード、Apple Pay、Google Pay、コンビニ払い、PayPay、ヨーロッパの銀行決済"
+
+#: includes/i18n-strings.php:3672
+msgid "Pay with a PayPal account or a card on PayPal's page"
+msgstr "PayPalのページでPayPalアカウントまたはカードで支払い"
+
+#: includes/i18n-strings.php:3673
+msgid "Bot protection for high-demand sales"
+msgstr "人気公演の販売時のボット対策"
+
+#: includes/i18n-strings.php:3674
+msgid "Stripe could not be reached from this server. Try again in a minute."
+msgstr ""
+"このサーバーからStripeに接続できませんでした。少し待ってからもう一度お試しく"
+"ださい。"
+
+#: includes/i18n-strings.php:3675
+msgid ""
+"Stripe did not accept this key. Copy it again from Developers, API keys."
+msgstr ""
+"Stripeがこのキーを受け付けませんでした。「開発者」→「APIキー」からもう一度コ"
+"ピーしてください。"
+
+#: includes/i18n-strings.php:3676
+msgid ""
+"This restricted key cannot read payment method settings. Use the standard "
+"secret key, or allow Payment method configurations (read) and Webhook "
+"endpoints (write)."
+msgstr ""
+"この制限付きキーでは決済手段の設定を読み取れません。標準のシークレットキーを"
+"使うか、「Payment method configurations」の読み取りと「Webhook endpoints」の"
+"書き込みを許可してください。"
+
+#: includes/i18n-strings.php:3677
+msgid ""
+"No webhook was made, because this site is not on a public https address. "
+"Card payments are still confirmed when buyers come back from Stripe. Konbini "
+"and SEPA need the webhook."
+msgstr ""
+"このサイトは公開されたhttpsアドレスではないため、Webhookは作成されませんでし"
+"た。カード決済は購入者がStripeから戻った時点で確定されます。コンビニ払いと"
+"SEPA口座振替にはWebhookが必要です。"
+
+#: includes/i18n-strings.php:3678
+msgid ""
+"Stripe has another webhook for this address that was made by hand. Delete it "
+"in Stripe (Developers, Webhooks); Gatecraft made its own."
+msgstr ""
+"Stripeに、手動で作成された同じアドレスのWebhookがあります。Stripeの「開発者」"
+"→「Webhook」で削除してください。Gatecraftは独自のWebhookを作成しました。"
+
+#: includes/i18n-strings.php:3679
+msgid ""
+"This restricted key cannot create webhooks. Allow Webhook endpoints (write), "
+"or use the standard secret key."
+msgstr ""
+"この制限付きキーではWebhookを作成できません。「Webhook endpoints」の書き込み"
+"を許可するか、標準のシークレットキーを使ってください。"
+
+#: includes/i18n-strings.php:3680
+msgid ""
+"That does not look like a Stripe secret key. It starts with sk_test_ or "
+"sk_live_."
+msgstr ""
+"Stripeのシークレットキーではないようです。sk_test_ または sk_live_ で始まりま"
+"す。"
+
+#: includes/i18n-strings.php:3681
+msgid ""
+"That does not look like a PayPal client ID. Copy it from Apps and "
+"Credentials."
+msgstr ""
+"PayPalのクライアントIDではないようです。「Apps & Credentials」からコピーして"
+"ください。"
+
+#: includes/i18n-strings.php:3682
+msgid ""
+"That does not look like a PayPal secret. Click Show next to Secret in your "
+"app and copy it."
+msgstr ""
+"PayPalのシークレットではないようです。アプリのSecretの横の「Show」をクリック"
+"してコピーしてください。"
+
+#: includes/i18n-strings.php:3683
+msgid "PayPal could not be reached from this server. Try again in a minute."
+msgstr ""
+"このサーバーからPayPalに接続できませんでした。少し待ってからもう一度お試しく"
+"ださい。"
+
+#: includes/i18n-strings.php:3684
+msgid ""
+"PayPal did not accept this client ID and secret. Check that the toggle in "
+"PayPal says Live, or choose Sandbox here."
+msgstr ""
+"PayPalがこのクライアントIDとシークレットを受け付けませんでした。PayPalの切り"
+"替えが「Live」になっているか確認するか、ここで「サンドボックス」を選んでくだ"
+"さい。"
+
+#: includes/i18n-strings.php:3685
+msgid ""
+"PayPal did not accept this client ID and secret. Check that the toggle in "
+"PayPal says Sandbox, or choose Live here."
+msgstr ""
+"PayPalがこのクライアントIDとシークレットを受け付けませんでした。PayPalの切り"
+"替えが「Sandbox」になっているか確認するか、ここで「本番決済」を選んでくださ"
+"い。"
+
+#: includes/i18n-strings.php:3686
+msgid ""
+"No webhook was made, because this site is not on a public https address. "
+"Payments are still confirmed when buyers come back from PayPal."
+msgstr ""
+"このサイトは公開されたhttpsアドレスではないため、Webhookは作成されませんでし"
+"た。支払いは購入者がPayPalから戻った時点で確定されます。"
+
+#: includes/i18n-strings.php:3687
+msgid ""
+"This PayPal app has the most webhooks it can have. Delete one you do not "
+"use, or create a new app for Gatecraft."
+msgstr ""
+"このPayPalアプリのWebhookは上限に達しています。使っていないものを削除するか、"
+"Gatecraft用に新しいアプリを作成してください。"
+
+#: includes/i18n-strings.php:3688
+msgid ""
+"PayPal did not create the webhook. Try again, or check the app in PayPal."
+msgstr ""
+"PayPalでWebhookが作成されませんでした。もう一度お試しいただくか、PayPalでアプ"
+"リを確認してください。"
+
+#: includes/i18n-strings.php:3689
+msgid "That does not look like a Turnstile site key. It starts with 0x."
+msgstr "Turnstileのサイトキーではないようです。0x で始まります。"
+
+#: includes/i18n-strings.php:3690
+msgid "That does not look like a Turnstile secret key. It starts with 0x."
+msgstr "Turnstileのシークレットキーではないようです。0x で始まります。"
+
+#: includes/i18n-strings.php:3691
+msgid ""
+"Cloudflare could not be reached from this server. Try again in a minute."
+msgstr ""
+"このサーバーからCloudflareに接続できませんでした。少し待ってからもう一度お試"
+"しください。"
+
+#: includes/i18n-strings.php:3692
+msgid ""
+"Cloudflare did not accept this secret key. Copy it again from the Turnstile "
+"widget."
+msgstr ""
+"Cloudflareがこのシークレットキーを受け付けませんでした。Turnstileのウィジェッ"
+"トからもう一度コピーしてください。"
+
+#: includes/i18n-strings.php:3693
+msgid "Live payments"
+msgstr "本番決済"
+
+#: includes/i18n-strings.php:3694
+msgid "Test mode (no real money)"
+msgstr "テストモード（実際のお金は動きません）"
+
+#: includes/i18n-strings.php:3695
+msgid "Sandbox (no real money)"
+msgstr "サンドボックス（実際のお金は動きません）"
+
+#: includes/i18n-strings.php:3696
+msgid "Stripe could not be reached just now."
+msgstr "現在Stripeに接続できません。"
+
+#: includes/i18n-strings.php:3697
+msgid ""
+"Stripe no longer accepts this key. It may have been rolled or deleted. Set "
+"up Stripe again with the new key."
+msgstr ""
+"Stripeがこのキーを受け付けなくなりました。キーが更新または削除された可能性が"
+"あります。新しいキーでStripeを再設定してください。"
+
+#: includes/i18n-strings.php:3698
+msgid "Switched on in Stripe"
+msgstr "Stripeで有効"
+
+#: includes/i18n-strings.php:3699
+msgid "Webhook"
+msgstr "Webhook"
+
+#: includes/i18n-strings.php:3700
+msgid "Made by Gatecraft, working"
+msgstr "Gatecraftが作成、動作中"
+
+#: includes/i18n-strings.php:3701
+msgid "Made by Gatecraft, switched off in Stripe"
+msgstr "Gatecraftが作成、Stripeで無効"
+
+#: includes/i18n-strings.php:3702
+msgid "Missing in Stripe"
+msgstr "Stripeにありません"
+
+#: includes/i18n-strings.php:3703
+msgid ""
+"Stripe has switched the webhook off, usually after many failed deliveries. "
+"Set up Stripe again to make a new one."
+msgstr ""
+"StripeがWebhookを無効にしました（通常、配信の失敗が続いた場合）。Stripeを再設"
+"定して新しく作成してください。"
+
+#: includes/i18n-strings.php:3704
+msgid ""
+"The webhook is missing in Stripe. Set up Stripe again to make a new one."
+msgstr ""
+"StripeにWebhookがありません。Stripeを再設定して新しく作成してください。"
+
+#: includes/i18n-strings.php:3705
+msgid ""
+"There is no webhook, so konbini and SEPA payments are not confirmed by "
+"themselves."
+msgstr "Webhookがないため、コンビニ払いとSEPA口座振替は自動で確定されません。"
+
+#: includes/i18n-strings.php:3706
+msgid "Set in wp-config.php"
+msgstr "wp-config.php で設定"
+
+#: includes/i18n-strings.php:3707
+msgid "PayPal could not be reached just now."
+msgstr "現在PayPalに接続できません。"
+
+#: includes/i18n-strings.php:3708
+msgid ""
+"PayPal no longer accepts this client ID and secret. Set up PayPal again."
+msgstr ""
+"PayPalがこのクライアントIDとシークレットを受け付けなくなりました。PayPalを再"
+"設定してください。"
+
+#: includes/i18n-strings.php:3709
+msgid ""
+"There is no webhook, so payments that PayPal completes later are not "
+"confirmed by themselves."
+msgstr ""
+"Webhookがないため、PayPalが後から完了する支払いは自動で確定されません。"
+
+#: includes/i18n-strings.php:3710
+msgid "Working"
+msgstr "動作中"
+
+#: includes/i18n-strings.php:3711
+msgid "Missing in PayPal"
+msgstr "PayPalにありません"
+
+#: includes/i18n-strings.php:3712
+msgid ""
+"The webhook is missing in PayPal. Set up PayPal again to make a new one."
+msgstr ""
+"PayPalにWebhookがありません。PayPalを再設定して新しく作成してください。"
+
+#: includes/i18n-strings.php:3713
+msgid "Konbini"
+msgstr "コンビニ払い"
+
+#: includes/i18n-strings.php:3714
+msgid "These keys are set in wp-config.php on the server. Change them there."
+msgstr ""
+"これらのキーはサーバーの wp-config.php に設定されています。そちらで変更してく"
+"ださい。"
+
+#: includes/i18n-strings.php:3715
+msgid "A change is already waiting. Cancel it first, then save the new keys."
+msgstr ""
+"すでに反映待ちの変更があります。先に取り消してから、新しいキーを保存してくだ"
+"さい。"
+
+#: includes/i18n-strings.php:3716
+msgid "Too many tries. Please wait an hour and try again."
+msgstr "試行回数が多すぎます。1時間ほど待ってからもう一度お試しください。"
+
+#: includes/i18n-strings.php:3717
+msgid "The change was cancelled. The current keys stay in use."
+msgstr "変更を取り消しました。現在のキーが引き続き使われます。"
+
+#: includes/i18n-strings.php:3718
+msgid "There was no change waiting."
+msgstr "反映待ちの変更はありませんでした。"
+
+#: includes/i18n-strings.php:3719
+msgid "There are no keys saved in the admin for this service."
+msgstr "このサービスのキーは管理画面に保存されていません。"
+
+#: includes/i18n-strings.php:3720
+msgid ""
+"Card payments, Apple Pay and Google Pay, konbini, PayPay and the European "
+"bank methods all go through Stripe."
+msgstr ""
+"カード決済、Apple Pay、Google Pay、コンビニ払い、PayPay、ヨーロッパの銀行決済"
+"は、すべてStripeを通じて行われます。"
+
+#: includes/i18n-strings.php:3721
+msgid "Buyers pay on PayPal's own page, with their PayPal account or a card."
+msgstr "購入者はPayPalのページで、PayPalアカウントまたはカードで支払います。"
+
+#: includes/i18n-strings.php:3722
+msgid ""
+"Stops bots from buying up tickets when demand is high, without puzzles for "
+"real people."
+msgstr ""
+"人気の高い販売時に、ボットによるチケットの買い占めを防ぎます。実際の人にパズ"
+"ルは表示されません。"
+
+#: includes/i18n-strings.php:3723
+msgid "Not set up"
+msgstr "未設定"
+
+#: includes/i18n-strings.php:3724
+msgid "Needs attention"
+msgstr "対応が必要な項目"
+
+#: includes/i18n-strings.php:3725
+msgid "Check again"
+msgstr "再確認"
+
+#: includes/i18n-strings.php:3726
+msgid "New keys are waiting"
+msgstr "新しいキーの反映待ち"
+
+#: includes/i18n-strings.php:3727
+msgid "Until then the current keys stay in use."
+msgstr "それまでは現在のキーが使われます。"
+
+#: includes/i18n-strings.php:3728
+msgid ""
+"This waiting time means someone who gets into an admin account cannot "
+"quietly send buyers' money somewhere else. If nobody on your team made this "
+"change, cancel it and change your admin passwords."
+msgstr ""
+"この待ち時間により、管理者アカウントに不正に入った人が、気づかれないうちに購"
+"入者の代金を別の口座へ送ることはできません。チームの誰もこの変更をしていない"
+"場合は、取り消して管理者のパスワードを変更してください。"
+
+#: includes/i18n-strings.php:3729
+msgid "Cancel this change"
+msgstr "この変更を取り消す"
+
+#: includes/i18n-strings.php:3730
+msgid "Change the keys"
+msgstr "キーを変更"
+
+#: includes/i18n-strings.php:3731
+msgid ""
+"New keys take effect a day after you save them, and every admin is told. The "
+"current keys work until then."
+msgstr ""
+"新しいキーは保存の1日後に反映され、すべての管理者に通知されます。それまでは現"
+"在のキーが使われます。"
+
+#: includes/i18n-strings.php:3732
+msgid ""
+"Sign in to your Stripe account. To try Gatecraft first, use the account "
+"picker at the top left to switch to a sandbox (test mode). No real money "
+"moves there."
+msgstr ""
+"Stripeアカウントにログインします。まず試すには、左上のアカウント切り替えでサ"
+"ンドボックス（テストモード）に切り替えてください。実際のお金は動きません。"
+
+#: includes/i18n-strings.php:3733
+msgid "Open Stripe"
+msgstr "Stripeを開く"
+
+#: includes/i18n-strings.php:3734
+msgid ""
+"Open Developers, API keys. Under Standard keys, click Reveal next to Secret "
+"key and copy it. It starts with sk_test_ or sk_live_."
+msgstr ""
+"「開発者」→「APIキー」を開きます。「標準キー」のシークレットキーの横にある"
+"「表示」をクリックしてコピーします。sk_test_ または sk_live_ で始まります。"
+
+#: includes/i18n-strings.php:3735
+msgid ""
+"Paste it below and save. Gatecraft checks the key with Stripe and makes its "
+"own webhook, so you do not need to copy anything else."
+msgstr ""
+"下に貼り付けて保存します。GatecraftがStripeでキーを確認し、Webhookを自動で作"
+"成するので、ほかにコピーするものはありません。"
+
+#: includes/i18n-strings.php:3736
+msgid ""
+"For iDEAL, SEPA Direct Debit, konbini and the other methods, also switch "
+"them on in Stripe, under Settings, Payment methods. The status above shows "
+"which ones Stripe has on."
+msgstr ""
+"iDEAL、SEPA口座振替、コンビニ払いなどは、Stripeの「設定」→「決済手段」でも有"
+"効にしてください。上の「状態」に、Stripeで有効な方法が表示されます。"
+
+#: includes/i18n-strings.php:3737
+msgid ""
+"Sign in to the PayPal developer site with your PayPal business account and "
+"open Apps and Credentials."
+msgstr ""
+"PayPalビジネスアカウントでPayPal開発者サイトにログインし、「Apps & "
+"Credentials」を開きます。"
+
+#: includes/i18n-strings.php:3738
+msgid "Open PayPal"
+msgstr "PayPalを開く"
+
+#: includes/i18n-strings.php:3739
+msgid ""
+"Choose Sandbox at the top to test with PayPal's test accounts, or Live for "
+"real payments. Choose the same below."
+msgstr ""
+"PayPalのテストアカウントで試すには上部で「Sandbox」を、実際の決済には「Live」"
+"を選びます。下でも同じものを選んでください。"
+
+#: includes/i18n-strings.php:3740
+msgid ""
+"Open the Default Application, or click Create App and name it Gatecraft. "
+"Copy the Client ID, then click Show next to Secret and copy it."
+msgstr ""
+"「Default Application」を開くか、「Create App」でGatecraftという名前のアプリ"
+"を作成します。Client IDをコピーし、Secretの横の「Show」をクリックしてコピーし"
+"ます。"
+
+#: includes/i18n-strings.php:3741
+msgid ""
+"Paste both below and save. Gatecraft checks them with PayPal and makes its "
+"own webhook."
+msgstr ""
+"両方を下に貼り付けて保存します。GatecraftがPayPalで確認し、Webhookを自動で作"
+"成します。"
+
+#: includes/i18n-strings.php:3742
+msgid ""
+"Sign in to Cloudflare and open Turnstile. A free account is enough; your "
+"site does not need to use Cloudflare."
+msgstr ""
+"Cloudflareにログインし、Turnstileを開きます。無料アカウントで十分です。サイト"
+"がCloudflareを使っている必要はありません。"
+
+#: includes/i18n-strings.php:3743
+msgid "Open Cloudflare"
+msgstr "Cloudflareを開く"
+
+#: includes/i18n-strings.php:3744
+msgid "Click Add widget, add this site's domain and choose Managed."
+msgstr ""
+"「ウィジェットを追加」をクリックし、このサイトのドメインを追加して「マネージ"
+"ド」を選びます。"
+
+#: includes/i18n-strings.php:3745
+msgid ""
+"Copy the Site key and the Secret key, paste them below and save. Then switch "
+"the check on for each event that needs it."
+msgstr ""
+"サイトキーとシークレットキーをコピーし、下に貼り付けて保存します。その後、必"
+"要なイベントごとにチェックを有効にしてください。"
+
+#: includes/i18n-strings.php:3746
+msgid ""
+"This site is not on a public https address, so Stripe and PayPal cannot send "
+"it messages. You can still connect and take payments; the webhook is made "
+"when the site moves to its public address and you save again."
+msgstr ""
+"このサイトは公開されたhttpsアドレスではないため、StripeとPayPalから通知を受け"
+"取れません。連携と決済は可能です。サイトを公開アドレスに移して再度保存する"
+"と、Webhookが作成されます。"
+
+#: includes/i18n-strings.php:3747
+msgid "PayPal environment"
+msgstr "PayPalの環境"
+
+#: includes/i18n-strings.php:3748
+msgid "Sandbox, for testing"
+msgstr "サンドボックス（テスト用）"
+
+#: includes/i18n-strings.php:3749
+msgid "Secret"
+msgstr "シークレット"
+
+#: includes/i18n-strings.php:3750
+msgid "Save new keys"
+msgstr "新しいキーを保存"
+
+#: includes/i18n-strings.php:3751
+msgid "Check and connect"
+msgstr "確認して連携"
+
+#: includes/i18n-strings.php:3752
+msgid "Disconnect"
+msgstr "接続を解除"
+
+#: includes/i18n-strings.php:3753
+msgid ""
+"Removes the saved keys at once and deletes Gatecraft's webhook in Stripe."
+msgstr ""
+"保存したキーをすぐに削除し、StripeにあるGatecraftのWebhookも削除します。"
+
+#: includes/i18n-strings.php:3754
+msgid "Removes the saved keys at once."
+msgstr "保存したキーをすぐに削除します。"
+
+#: includes/i18n-strings.php:3755
+msgid "Buyers can no longer pay this way until it is set up again."
+msgstr "再設定するまで、購入者はこの方法で支払えなくなります。"
+
+#: includes/i18n-strings.php:3756
+msgid "Setting it up again within a week waits a day, like any change."
+msgstr "1週間以内に再設定した場合は、通常の変更と同じく1日後に反映されます。"
+
+#: includes/i18n-strings.php:3757
+msgid "Change waiting"
+msgstr "変更待ち"
+
+#: includes/i18n-strings.php:3758
+msgid "Keys in wp-config.php"
+msgstr "wp-config.php のキーを使用"
+
+#: includes/i18n-strings.php:3759
+msgid "Set up here"
+msgstr "この画面で設定済み"
+
+#: includes/i18n-strings.php:3760
+msgid "Set up"
+msgstr "設定する"
+
+#: includes/i18n-strings.php:3761
+msgid "For developers: keys in wp-config.php"
+msgstr "開発者向け：wp-config.php のキー"
+
+#: includes/i18n-strings.php:3762
+msgid "To switch setting up in the admin off for every service, add this line:"
+msgstr ""
+"管理画面での設定をすべてのサービスで無効にするには、次の行を追加します："
+
+#: includes/i18n-strings.php:3763
+msgid "Addresses to register by hand when the keys are in wp-config.php:"
+msgstr "キーを wp-config.php に書く場合に手動で登録するアドレス："
+
+#: includes/i18n-strings.php:3764
+msgid "UPI, cards, netbanking and wallets in India"
+msgstr "インドのUPI、カード、ネットバンキング、ウォレット"
+
+#: includes/i18n-strings.php:3765
+msgid "Razorpay"
+msgstr "Razorpay"
+
+#: includes/i18n-strings.php:3766
+msgid "Cloudflare Turnstile"
+msgstr "Cloudflare Turnstile"
+
+#: includes/i18n-strings.php:3767
+msgid "Stripe refused the check. Try again, or use the standard secret key."
+msgstr ""
+"Stripeが確認を拒否しました。もう一度お試しいただくか、標準のシークレットキー"
+"を使ってください。"
+
+#: includes/i18n-strings.php:3768
+msgid "Stripe did not create the webhook. Try again in a minute."
+msgstr ""
+"StripeでWebhookが作成されませんでした。少し待ってからもう一度お試しください。"
+
+#: includes/i18n-strings.php:3769
+msgid ""
+"Your PayPal app already had a webhook for this address. Check in PayPal that "
+"it sends these events:"
+msgstr ""
+"PayPalアプリにこのアドレスのWebhookがすでにありました。次のイベントが送信され"
+"るかPayPalで確認してください："
+
+#: includes/i18n-strings.php:3770
+msgid ""
+"That does not look like a Razorpay Key ID. It starts with rzp_test_ or "
+"rzp_live_."
+msgstr ""
+"RazorpayのKey IDではないようです。rzp_test_ または rzp_live_ で始まります。"
+
+#: includes/i18n-strings.php:3771
+msgid ""
+"That does not look like a Razorpay Key Secret. Copy it again from API Keys."
+msgstr ""
+"RazorpayのKey Secretではないようです。「API Keys」からもう一度コピーしてくだ"
+"さい。"
+
+#: includes/i18n-strings.php:3772
+msgid "Razorpay could not be reached from this server. Try again in a minute."
+msgstr ""
+"このサーバーからRazorpayに接続できませんでした。少し待ってからもう一度お試し"
+"ください。"
+
+#: includes/i18n-strings.php:3773
+msgid ""
+"Razorpay did not accept this Key ID and Key Secret. Copy both again from API "
+"Keys, in the same mode."
+msgstr ""
+"RazorpayがこのKey IDとKey Secretを受け付けませんでした。同じモードの「API "
+"Keys」から両方をもう一度コピーしてください。"
+
+#: includes/i18n-strings.php:3774
+msgid "Razorpay refused the check. Try again in a minute."
+msgstr "Razorpayが確認を拒否しました。少し待ってからもう一度お試しください。"
+
+#: includes/i18n-strings.php:3775
+msgid ""
+"In Razorpay, open Accounts and Settings, Webhooks, and click Add New "
+"Webhook. Use this address:"
+msgstr ""
+"Razorpayで「Accounts and Settings」→「Webhooks」を開き、「Add New Webhook」を"
+"クリックします。次のアドレスを使ってください："
+
+#: includes/i18n-strings.php:3776
+msgid "Paste this as the Secret. It is shown only now:"
+msgstr "これを「Secret」に貼り付けてください。表示されるのは今だけです："
+
+#: includes/i18n-strings.php:3777
+msgid "Tick these events, then save the webhook in Razorpay:"
+msgstr "次のイベントにチェックを入れ、RazorpayでWebhookを保存してください："
+
+#: includes/i18n-strings.php:3778
+msgid ""
+"This site is not on a public https address yet, so Razorpay cannot reach the "
+"webhook until it is."
+msgstr ""
+"このサイトはまだ公開されたhttpsアドレスではないため、公開されるまでRazorpayは"
+"Webhookに届きません。"
+
+#: includes/i18n-strings.php:3779
+msgid "Unknown service."
+msgstr "不明なサービスです。"
+
+#: includes/i18n-strings.php:3780
+msgid "Key ID"
+msgstr "Key ID"
+
+#: includes/i18n-strings.php:3781
+msgid "Razorpay could not be reached just now."
+msgstr "現在Razorpayに接続できません。"
+
+#: includes/i18n-strings.php:3782
+msgid ""
+"Razorpay no longer accepts this Key ID and Key Secret. Set up Razorpay again."
+msgstr ""
+"RazorpayがこのKey IDとKey Secretを受け付けなくなりました。Razorpayを再設定し"
+"てください。"
+
+#: includes/i18n-strings.php:3783
+msgid ""
+"There is no webhook secret, so payments are not confirmed by themselves."
+msgstr "Webhookのシークレットがないため、支払いは自動で確定されません。"
+
+#: includes/i18n-strings.php:3784
+msgid ""
+"Add this webhook in Razorpay now. It starts working when the new keys take "
+"effect. Then delete the old webhook in Razorpay."
+msgstr ""
+"今すぐこのWebhookをRazorpayに追加してください。新しいキーが反映された時点で動"
+"き始めます。その後、Razorpayで古いWebhookを削除してください。"
+
+#: includes/i18n-strings.php:3785
+msgid ""
+"Buyers in India pay with UPI, cards, netbanking or wallets on Razorpay's "
+"page."
+msgstr ""
+"インドの購入者は、Razorpayのページで UPI、カード、ネットバンキング、ウォレッ"
+"トで支払います。"
+
+#: includes/i18n-strings.php:3786
+msgid ""
+"The keys for this service are in wp-config.php on the server. Change them "
+"there, or remove them from wp-config.php to set them up here."
+msgstr ""
+"このサービスのキーはサーバーの wp-config.php にあります。そちらで変更するか、"
+"wp-config.php から削除してこの画面で設定してください。"
+
+#: includes/i18n-strings.php:3787
+msgid ""
+"Setting up services in the admin is switched off in wp-config.php "
+"(GATECRAFT_INTEGRATIONS_IN_CONFIG_ONLY). Add the keys to wp-config.php "
+"instead."
+msgstr ""
+"管理画面でのサービス設定は wp-config.php で無効になっています"
+"（GATECRAFT_INTEGRATIONS_IN_CONFIG_ONLY）。キーは wp-config.php に追加してく"
+"ださい。"
+
+#: includes/i18n-strings.php:3788
+msgid ""
+"Sign in to the Razorpay Dashboard. To try Gatecraft first, switch to Test "
+"Mode at the top. No real money moves there."
+msgstr ""
+"Razorpayダッシュボードにログインします。まず試すには、上部でテストモードに切"
+"り替えてください。実際のお金は動きません。"
+
+#: includes/i18n-strings.php:3789
+msgid "Open Razorpay"
+msgstr "Razorpayを開く"
+
+#: includes/i18n-strings.php:3790
+msgid ""
+"Open Accounts and Settings, API Keys, and generate a key. Copy the Key ID "
+"(it starts with rzp_test_ or rzp_live_) and the Key Secret."
+msgstr ""
+"「Accounts and Settings」→「API Keys」を開き、キーを生成します。Key ID"
+"（rzp_test_ または rzp_live_ で始まります）とKey Secretをコピーします。"
+
+#: includes/i18n-strings.php:3791
+msgid ""
+"Paste both below and save. Gatecraft checks them with Razorpay and makes a "
+"webhook secret for you."
+msgstr ""
+"両方を下に貼り付けて保存します。GatecraftがRazorpayで確認し、Webhookのシーク"
+"レットを作成します。"
+
+#: includes/i18n-strings.php:3792
+msgid ""
+"After saving, this page shows the webhook address, the secret and the events "
+"once. Add them in Razorpay, under Accounts and Settings, Webhooks."
+msgstr ""
+"保存後、このページにWebhookのアドレス、シークレット、イベントが一度だけ表示さ"
+"れます。Razorpayの「Accounts and Settings」→「Webhooks」で追加してください。"
+
+#: includes/i18n-strings.php:3793
+msgid "Key Secret"
+msgstr "Key Secret"
+
+#: includes/i18n-strings.php:3794
+msgid ""
+"Keys are checked with the service before they are saved, stored encrypted, "
+"and never shown again. You will be asked to confirm it's you."
+msgstr ""
+"キーは保存前にサービスで確認され、暗号化して保存され、再表示されません。本人"
+"確認を求められます。"
+
+#: includes/i18n-strings.php:3795
+msgid ""
+"Set up each service here: follow the steps, paste the keys, and Gatecraft "
+"checks them and makes the webhooks for you. Keys are stored encrypted and "
+"never shown again. Changing a key that is in use waits a day and every admin "
+"is told."
+msgstr ""
+"各サービスはここで設定します。手順に沿ってキーを貼り付けると、Gatecraftがキー"
+"を確認し、Webhookを自動で作成します。キーは暗号化して保存され、再表示されませ"
+"ん。使用中のキーの変更は1日後に反映され、すべての管理者に通知されます。"
+
+#: includes/i18n-strings.php:3796
+msgid ""
+"Setting up services in the admin is switched off in wp-config.php. Keys go "
+"in wp-config.php."
+msgstr ""
+"管理画面でのサービス設定は wp-config.php で無効になっています。キーは wp-"
+"config.php に書いてください。"
+
+#: includes/i18n-strings.php:3797
+msgid "Set up Stripe first, under Settings, Integrations."
+msgstr "先に「設定」→「連携」でStripeを設定してください。"
+
+#: includes/i18n-strings.php:3798
+msgid "Set up PayPal first, under Settings, Integrations."
+msgstr "先に「設定」→「連携」でPayPalを設定してください。"
+
+#: includes/i18n-strings.php:3799
+msgid ""
+"Payment keys kept in wp-config.php or stored encrypted, never shown again"
+msgstr "決済キーは wp-config.php に置くか暗号化して保存し、再表示しない"
+
+#: includes/i18n-strings.php:3800
+msgid "Set up Cloudflare Turnstile first, under Settings, Integrations."
+msgstr "先に「設定」→「連携」でCloudflare Turnstileを設定してください。"
+
+#: includes/i18n-strings.php:3801
+msgid ""
+"High-demand protection (a quick person check at checkout) needs Cloudflare "
+"Turnstile. Set it up under Settings, Integrations."
+msgstr ""
+"高需要時の保護（購入手続き時の簡単な人間確認）にはCloudflare Turnstileが必要"
+"です。「設定」→「連携」で設定してください。"
+
+#: includes/i18n-strings.php:3802
+msgid ""
+"Keys can also go in wp-config.php, above the line that says to stop editing. "
+"A service with keys there uses them, and cannot be changed in the admin."
+msgstr ""
+"キーは wp-config.php の「編集はここまで」の行より上に書くこともできます。wp-"
+"config.php にキーがあるサービスはそれを使い、管理画面からは変更できません。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3804
+#, php-format
+msgid "Set up %1$s"
+msgstr "%1$sを設定"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3806
+#, php-format
+msgid "%1$s is connected."
+msgstr "%1$sを連携しました。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3808
+#, php-format
+msgid "%1$s was disconnected."
+msgstr "%1$sの連携を解除しました。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3810
+#, php-format
+msgid "%1$s connected"
+msgstr "%1$sを連携しました"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3812
+#, php-format
+msgid "New %1$s keys are waiting"
+msgstr "新しい%1$sのキーが反映待ちです"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3814
+#, php-format
+msgid "%1$s keys changed"
+msgstr "%1$sのキーが変更されました"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3816
+#, php-format
+msgid "%1$s key change cancelled"
+msgstr "%1$sのキー変更が取り消されました"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3818
+#, php-format
+msgid "%1$s disconnected"
+msgstr "%1$sの連携が解除されました"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3820
+#, php-format
+msgid ""
+"Saved. The new keys take effect on %1$s. Every admin has been told, and any "
+"admin can cancel the change until then."
+msgstr ""
+"保存しました。新しいキーは %1$s に反映されます。すべての管理者に通知され、そ"
+"れまではどの管理者でも変更を取り消せます。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3822
+#, php-format
+msgid ""
+"%1$s is on in Gatecraft but not in your Stripe account. Switch it on in "
+"Stripe, under Settings, Payment methods, or buyers will not see it."
+msgstr ""
+"%1$sはGatecraftで有効ですが、Stripeアカウントでは無効です。Stripeの「設定」→"
+"「決済手段」で有効にしないと、購入者に表示されません。"
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3824
+#, php-format
+msgid "New keys were saved on %1$s by %2$s."
+msgstr "%1$s に %2$s が新しいキーを保存しました。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3826
+#, php-format
+msgid "New keys were saved on %1$s."
+msgstr "%1$s に新しいキーが保存されました。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3828
+#, php-format
+msgid "They take effect on %1$s."
+msgstr "%1$s に反映されます。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3830
+#, php-format
+msgid "%1$s was set up in the admin, under Settings, Integrations."
+msgstr "%1$sが管理画面の「設定」→「連携」で設定されました。"
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3832
+#, php-format
+msgid ""
+"New %1$s keys were saved. They take effect on %2$s. Until then the current "
+"keys stay in use. If nobody on your team made this change, open the link and "
+"cancel it now, then change your admin passwords."
+msgstr ""
+"新しい%1$sのキーが保存されました。%2$s に反映されます。それまでは現在のキーが"
+"使われます。チームの誰もこの変更をしていない場合は、リンクを開いてすぐに取り"
+"消し、管理者のパスワードを変更してください。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3834
+#, php-format
+msgid "The %1$s keys saved a day ago are now in use."
+msgstr "1日前に保存された%1$sのキーが使われるようになりました。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3836
+#, php-format
+msgid ""
+"The waiting change to the %1$s keys was cancelled. The current keys stay in "
+"use."
+msgstr ""
+"%1$sのキーの反映待ちの変更が取り消されました。現在のキーが引き続き使われま"
+"す。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3838
+#, php-format
+msgid "The %1$s keys saved in the admin were removed."
+msgstr "管理画面に保存された%1$sのキーが削除されました。"
+
+#: includes/i18n-strings.php:3839
+msgid "Set up Razorpay first, under Settings, Integrations."
+msgstr "先に「設定」→「連携」でRazorpayを設定してください。"
+
+#: includes/i18n-strings.php:3840
+msgid ""
+"If the new keys are for another account, those payments are not confirmed "
+"here by themselves. Check them in the old account."
+msgstr ""
+"新しいキーが別のアカウントのものである場合、これらの支払いはここで自動的には"
+"確認されません。以前のアカウントで確認してください。"
+
+#: includes/i18n-strings.php:3841
+msgid ""
+"If the new keys are for another account, refunds of payments made before the "
+"change must be made in the old account's dashboard."
+msgstr ""
+"新しいキーが別のアカウントのものである場合、変更前の支払いの返金は以前のアカ"
+"ウントのダッシュボードで行う必要があります。"
+
+#: includes/i18n-strings.php:3842
+msgid ""
+"Keys cannot be saved safely on this site yet, because its secret keys in wp-"
+"config.php are missing or still the sample ones. Add GATECRAFT_APP_KEY or "
+"set proper salts in wp-config.php, then come back here."
+msgstr ""
+"wp-config.php の秘密鍵が未設定か、サンプルのままのため、このサイトではまだ"
+"キーを安全に保存できません。wp-config.php に GATECRAFT_APP_KEY を追加するか、"
+"正しいソルトを設定してから、もう一度このページを開いてください。"
+
+#: includes/i18n-strings.php:3843
+msgid ""
+"Keys cannot be saved safely on this site yet, because its secret keys in wp-"
+"config.php are missing or still the sample ones. Add GATECRAFT_APP_KEY or "
+"set proper salts in wp-config.php, then try again."
+msgstr ""
+"wp-config.php の秘密鍵が未設定か、サンプルのままのため、このサイトではまだ"
+"キーを安全に保存できません。wp-config.php に GATECRAFT_APP_KEY を追加するか、"
+"正しいソルトを設定してから、もう一度お試しください。"
+
+#: includes/i18n-strings.php:3844
+msgid ""
+"This stops someone who gets into an admin account from quietly adding their "
+"own account."
+msgstr ""
+"管理者アカウントに侵入した人が、気づかれずに自分のアカウントを追加することを"
+"防ぎます。"
+
+#: includes/i18n-strings.php:3845
+msgid "The saved keys cannot be read; set the service up again."
+msgstr "保存されたキーを読み取れません。もう一度サービスを設定してください。"
+
+#: includes/i18n-strings.php:3846
+msgid "Thank you. Now choose the key file again and save."
+msgstr "ありがとうございます。もう一度キーファイルを選んで保存してください。"
+
+#: includes/i18n-strings.php:3847
+msgid "Your payment is confirmed. Your tickets are on their way by email."
+msgstr "お支払いが確認されました。チケットをメールでお送りします。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3849
+#, php-format
+msgid ""
+"Bookings waiting for a payment that is still on its way (konbini, a bank "
+"debit or a payment link): %1$s."
+msgstr ""
+"まだ支払いが完了していない予約（コンビニ、口座引き落とし、支払いリンク）: "
+"%1$s 件。"
+
+#. translators: %1$s: a value shown in this sentence
+#: includes/i18n-strings.php:3851
+#, php-format
+msgid ""
+"This site already takes payments another way, or a service was disconnected "
+"in the last week. So %1$s takes effect a day after you save, and every admin "
+"is told."
+msgstr ""
+"このサイトはすでに別の方法で支払いを受け付けているか、この1週間以内にサービス"
+"の接続が解除されています。そのため、%1$s は保存の1日後に有効になり、すべての"
+"管理者に通知されます。"
+
+#. translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence
+#: includes/i18n-strings.php:3853
+#, php-format
+msgid ""
+"Saved. %1$s takes effect on %2$s. This site already takes payments another "
+"way, or a payment service was disconnected in the last week, so a new one "
+"waits a day. Every admin has been told, and any admin can cancel it until "
+"then."
+msgstr ""
+"保存しました。%1$s は %2$s に有効になります。このサイトはすでに別の方法で支払"
+"いを受け付けているか、この1週間以内に支払いサービスの接続が解除されているた"
+"め、新しいサービスは1日待ってから有効になります。すべての管理者に通知され、そ"
+"れまではどの管理者でも取り消せます。"
+
+#: includes/i18n-strings.php:3854
+msgid ""
+"Cards, Apple Pay, Google Pay, and local methods in Japan, Europe and the US"
+msgstr ""
+"カード、Apple Pay、Google Pay、日本・ヨーロッパ・アメリカの各種決済方法"
 
 #~ msgid ""
 #~ "Program files are compared with the file list that came with them. For a "

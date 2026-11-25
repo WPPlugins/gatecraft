@@ -12,8 +12,9 @@ if (!defined('ABSPATH')) exit;
  * confirms the booking only after checking that the captured payment belongs to this booking (the PayPal order this
  * booking started, its custom_id) and is for the booking's exact total and currency. A signed webhook covers a buyer who
  * closes the browser before coming back: PayPal's own verification call checks every webhook before it is used.
- * Keys come from wp-config.php only: GATECRAFT_PAYPAL_CLIENT_ID, GATECRAFT_PAYPAL_SECRET, GATECRAFT_PAYPAL_WEBHOOK_ID,
- * and GATECRAFT_PAYPAL_SANDBOX (true for PayPal's test system).
+ * Keys come from Settings, Integrations (connect.php, which also makes the webhook) or from wp-config.php:
+ * GATECRAFT_PAYPAL_CLIENT_ID, GATECRAFT_PAYPAL_SECRET, GATECRAFT_PAYPAL_WEBHOOK_ID, and GATECRAFT_PAYPAL_SANDBOX (true for
+ * PayPal's test system).
  */
 
 /** Currencies Gatecraft sells in that PayPal accepts (from PayPal's list, as in the Business Edition), with the decimals PayPal expects. */
@@ -23,18 +24,6 @@ const PAYPAL_HOSTS = ['www.paypal.com', 'www.sandbox.paypal.com'];
 
 add_filter('gatecraft_setting_defaults', fn(array $d) => $d + ['pay_paypal' => '0']);
 add_filter('gatecraft_setting_rules', fn(array $r, string $tab) => $tab === 'checkout' ? $r + ['pay_paypal' => ['bool']] : $r, 10, 2);
-add_filter('gatecraft_integration_blocks', function (array $blocks) {
-    $id = (string)cfg('paypal_client_id');
-    $blocks[] = ['PayPal payments', paypal_ready() && cfg('paypal_webhook_id') !== '', [
-        'Mode' => $id === '' ? 'Not set' : (cfg('paypal_sandbox') ? 'Sandbox (test)' : 'Live'),
-        'Client ID' => $id === '' ? 'Not set' : substr($id, 0, 6) . '…' . substr($id, -4),
-        'Secret' => cfg('paypal_secret') !== '' ? 'Set on server' : 'Not set',
-        'Webhook ID' => cfg('paypal_webhook_id') !== '' ? 'Set on server' : 'Not set',
-        'Webhook address to register' => url('/webhooks/paypal'),
-        'Webhook events' => 'CHECKOUT.ORDER.APPROVED, PAYMENT.CAPTURE.COMPLETED, PAYMENT.CAPTURE.DENIED, PAYMENT.CAPTURE.REFUNDED',
-    ]];
-    return $blocks;
-});
 
 /** Send the buyer to PayPal's page (PayPal's hosts are allowed for this one redirect only). */
 function paypal_redirect(string $url): never

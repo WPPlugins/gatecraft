@@ -189,8 +189,9 @@ $hours = fn(array $list, string $unit) => array_combine(array_map('strval', $lis
     <?php echo wp_kses( csrf_field(), allowed_html() ); ?><input type="hidden" name="tab" value="checkout">
     <section class="card stack">
       <div><h2>Payment methods</h2><p class="sub">Buyers choose one of the methods you allow for each event. You can limit them per event on the event's Details tab.</p></div>
-      <?php echo wp_kses( $toggle('pay_card', 'Card payment with Stripe', cfg('stripe_secret') ? 'Cards, Apple Pay and Google Pay on Stripe\'s secure page. Confirmed automatically.' : 'Needs Stripe keys in wp-config.php before it can be used.'), allowed_html() ); ?>
-      <?php echo wp_kses( $toggle('pay_paypal', 'PayPal', paypal_ready() ? 'Buyers pay on PayPal\'s page, with their PayPal account or a card, and the booking is confirmed once PayPal takes the payment. Refunds go back through PayPal from the booking page.' : 'Needs PayPal keys in wp-config.php before it can be used (see Integrations).'), allowed_html() ); ?>
+      <?php echo wp_kses( $toggle('pay_card', 'Card payment with Stripe', cfg('stripe_secret') ? 'Cards, Apple Pay and Google Pay on Stripe\'s secure page. Confirmed automatically.' : 'Set up Stripe first, under Settings, Integrations.'), allowed_html() ); ?>
+      <?php echo wp_kses( $toggle('pay_paypal', 'PayPal', paypal_ready() ? 'Buyers pay on PayPal\'s page, with their PayPal account or a card, and the booking is confirmed once PayPal takes the payment. Refunds go back through PayPal from the booking page.' : 'Set up PayPal first, under Settings, Integrations.'), allowed_html() ); ?>
+      <?php echo wp_kses( $toggle('pay_razorpay', 'Razorpay (India)', razorpay_ready() ? 'Buyers pay on Razorpay\'s page with UPI, cards, netbanking or wallets. Offered for events priced in Indian rupees. Refunds go back through Razorpay from the booking page.' : 'Set up Razorpay first, under Settings, Integrations.'), allowed_html() ); ?>
       <?php // Methods tied to a currency are described for every currency the site or its events sell in.
         $gc_curs = array_map('strtolower', array_merge([site_currency()], array_map('strval', q('SELECT DISTINCT currency FROM {events} WHERE currency IS NOT NULL')->fetchAll(Result::COLUMN))));
         $jpy = in_array('jpy', $gc_curs, true); ?>
@@ -200,6 +201,11 @@ $hours = fn(array $list, string $unit) => array_combine(array_map('strval', $lis
         <?php $gc_eu = (bool)array_intersect($gc_curs, ['eur', 'pln', 'chf']); ?>
         <?php echo wp_kses( $toggle('pay_local_eu', 'Local payment methods in Europe through Stripe', $gc_eu ? 'iDEAL, Bancontact and EPS (euro), Przelewy24 (euro and złoty), BLIK (złoty) and TWINT (Swiss franc), shown on Stripe\'s payment page when they suit the currency, and confirmed automatically like a card. Switch each one on in your Stripe Dashboard first (Settings, Payment methods).' : 'Available when the currency is the euro, the Polish złoty or the Swiss franc.'), allowed_html() ); ?>
         <?php echo wp_kses( $toggle('pay_sepa', 'SEPA Direct Debit through Stripe', in_array('eur', $gc_curs, true) ? 'The buyer pays from their bank account. The bank takes up to 14 days to confirm, so it is offered only for events at least 14 days away. Seats stay reserved until then, and tickets are emailed once the bank confirms. Switch SEPA Direct Debit on in your Stripe Dashboard first.' : 'Available when the currency is the euro.'), allowed_html() ); ?>
+        <?php $gc_usd = in_array('usd', $gc_curs, true); $gc_usd_no = 'Available when the currency is the US dollar.'; ?>
+        <?php echo wp_kses( $toggle('pay_cashapp', 'Cash App Pay through Stripe', $gc_usd ? 'Buyers pay from their Cash App on Stripe\'s payment page, and the booking is confirmed automatically like a card. From $0.50. Switch Cash App Pay on in your Stripe Dashboard first (Settings, Payment methods).' : $gc_usd_no), allowed_html() ); ?>
+        <?php echo wp_kses( $toggle('pay_amazon', 'Amazon Pay through Stripe', $gc_usd ? 'Buyers pay with the card saved in their Amazon account, on Stripe\'s payment page, and the booking is confirmed automatically like a card. From $0.50. Switch Amazon Pay on in your Stripe Dashboard first.' : $gc_usd_no), allowed_html() ); ?>
+        <?php echo wp_kses( $toggle('pay_later_us', 'Pay later through Stripe: Affirm, Klarna and Afterpay', $gc_usd ? 'Buyers spread the cost over several payments while you are paid in full at once, and the booking is confirmed automatically like a card. Each is offered only for totals it accepts: Affirm $35 to $30,000, Klarna $1 to $10,000, Afterpay $1 to $4,000. Switch each one on in your Stripe Dashboard first.' : $gc_usd_no), allowed_html() ); ?>
+        <?php echo wp_kses( $toggle('pay_ach', 'ACH bank debit through Stripe', $gc_usd ? 'The buyer links their US bank account and pays from it. The bank takes up to 4 business days to confirm, so it is offered only for events at least 7 days away. Seats stay reserved until then, and tickets are emailed once the bank confirms. Switch ACH Direct Debit on in your Stripe Dashboard first.' : $gc_usd_no), allowed_html() ); ?>
         <div class="form-grid"><?php echo wp_kses( field('select', 'konbini_days', 'Days to pay at the store', $gc_s('konbini_days'), ['options' => ['1' => '1 day', '2' => '2 days', '3' => '3 days', '5' => '5 days', '7' => '7 days', '14' => '14 days'], 'help' => 'Never later than the day before the event. Close to the event, konbini is not offered.']), allowed_html() ); ?></div>
       </div>
       <div class="stack-sm">
@@ -303,35 +309,60 @@ $hours = fn(array $list, string $unit) => array_combine(array_map('strval', $lis
     <section class="card">
       <h2>Always-on protection</h2><p class="sub">Built in. Listed so you can confirm it.</p>
       <div class="checks">
-        <?php foreach (['Lockout on the WordPress login after repeated failures', 'Strict content security policy on the door scanner', 'CSRF tokens and origin checks on every form', 'Passwords stored with WordPress password hashing', 'Two-step secrets encrypted at rest', ...(feature('google_login') ? ['Google sign-in with PKCE, state, nonce and signature checks'] : []), 'Rate limits on sign-in, checkout, codes and scanning', 'Uploaded images re-encoded, uploads never executed', 'Exports safe from spreadsheet formula injection', 'Every admin action written to the audit log', 'Session cookies locked to this site (HttpOnly, SameSite)', 'Payment keys kept in wp-config.php, out of the database', 'Ticket pages never cached by the browser'] as $c): ?><div><?php echo esc_html( $c ); ?></div><?php endforeach; ?>
+        <?php foreach (['Lockout on the WordPress login after repeated failures', 'Strict content security policy on the door scanner', 'CSRF tokens and origin checks on every form', 'Passwords stored with WordPress password hashing', 'Two-step secrets encrypted at rest', ...(feature('google_login') ? ['Google sign-in with PKCE, state, nonce and signature checks'] : []), 'Rate limits on sign-in, checkout, codes and scanning', 'Uploaded images re-encoded, uploads never executed', 'Exports safe from spreadsheet formula injection', 'Every admin action written to the audit log', 'Session cookies locked to this site (HttpOnly, SameSite)', 'Payment keys kept in wp-config.php or stored encrypted, never shown again', 'Ticket pages never cached by the browser'] as $c): ?><div><?php echo esc_html( $c ); ?></div><?php endforeach; ?>
       </div>
     </section>
     <?php echo wp_kses( $actions, allowed_html() ); ?>
   </form>
 
 <?php elseif ($tab === 'integrations'): ?>
-  <section class="card stack-sm"><p class="small">Secret keys go in <code>wp-config.php</code>, not the database, and are never shown here. Someone who gets into a WordPress admin account still cannot read or change them in the browser. Add them above the line <code>/* That's all, stop editing! */</code>:</p>
-    <pre class="secret">define('GATECRAFT_STRIPE_SECRET', 'sk_live_…');
-define('GATECRAFT_STRIPE_WEBHOOK_SECRET', 'whsec_…');
-define('GATECRAFT_PAYPAL_CLIENT_ID', '…');
-define('GATECRAFT_PAYPAL_SECRET', '…');
-define('GATECRAFT_PAYPAL_WEBHOOK_ID', '…');
-define('GATECRAFT_GOOGLE_SHEETS_KEY', '/path/outside/web/root/sheets-key.json');</pre></section>
+  <?php $connMeta = connect_meta(); $connLocked = connect_locked(); ?>
+  <section class="card stack-sm"><p class="small">Set up each service here: follow the steps, paste the keys, and Gatecraft checks them and makes the webhooks for you. Keys are stored encrypted and never shown again. Changing a key that is in use waits a day and every admin is told.</p>
+    <?php if ($connLocked): ?><p class="small strong">Setting up services in the admin is switched off in wp-config.php. Keys go in wp-config.php.</p><?php endif; ?></section>
+  <div class="conn-grid">
+  <?php foreach (connect_services() as $svcId => $d): $src = connect_source($svcId); $ready = ($d['ready'])(); ?>
+    <a class="card conn-card" href="/admin/connect/<?php echo esc_attr( $svcId ); ?>">
+      <div class="row-between"><h2><?php echo esc_html( $d['name'] ); ?></h2><?php echo wp_kses( isset($connMeta['pending'][$svcId]) && !$connLocked ? badge('draft', 'Change waiting') : ($ready ? badge('ok', 'Connected') : badge('none', 'Not set up')), allowed_html() ); ?></div>
+      <p class="small muted"><?php echo esc_html( (string)$d['about'] ); ?></p>
+      <p class="small conn-src"><?php echo esc_html( $src === 'file' ? 'Keys in wp-config.php' : ($src === 'admin' ? 'Set up here' : '') ); ?></p>
+      <span class="btn btn-sm"><?php echo esc_html( $ready ? 'Manage' : 'Set up' ); ?></span>
+    </a>
+  <?php endforeach; ?>
+  </div>
   <?php
-    $mask = fn(string $v) => $v === '' ? 'Not set' : (strlen($v) > 12 ? substr($v, 0, 7) . '…' . substr($v, -4) : 'Set');
     $blocks = [
-      ['Stripe payments', cfg('stripe_secret') !== '' && cfg('stripe_webhook_secret') !== '', ['Mode' => str_starts_with((string)cfg('stripe_secret'), 'sk_live') ? 'Live' : (cfg('stripe_secret') ? 'Test' : 'Not set'), 'Secret key' => $mask((string)cfg('stripe_secret')),
-        'Webhook secret' => cfg('stripe_webhook_secret') ? 'Set on server' : 'Not set', 'Webhook address to register' => url('/webhooks/stripe'), 'Webhook events' => 'checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed', 'Last card payment' => $lastWebhook ? fmt_dt($lastWebhook) : 'None yet']],
       ['Email sending', true, ['Delivery' => 'WordPress mail (wp_mail). Install an SMTP plugin for reliable delivery.', 'From address' => setting('mail_from_address') ?: 'WordPress default',
         'Queue' => (int)($queue['queued'] ?? 0) . ' waiting, ' . (int)($queue['failed'] ?? 0) . ' failed, ' . (int)($queue['sent'] ?? 0) . ' sent']],
     ];
-    $blocks = (array)apply_filters('gatecraft_integration_blocks', $blocks); // add-ons add their services ?>
+    $blocks = (array)apply_filters('gatecraft_integration_blocks', $blocks); // add-ons add services that have no setup page ?>
   <?php foreach ($blocks as [$name, $ok, $rows]): ?>
     <section class="card stack">
       <div class="row-between"><h2><?php echo esc_html( $name ); ?></h2><?php echo wp_kses( $ok ? badge('ok', 'Connected') : badge('draft', 'Needs setup'), allowed_html() ); ?></div>
       <div class="form-grid"><?php foreach ($rows as $k => $v): ?><div class="stack-sm"><span class="small strong"><?php echo esc_html( $k ); ?></span><div class="secret"><?php echo esc_html( $v ); ?></div></div><?php endforeach; ?></div>
     </section>
   <?php endforeach; ?>
+  <details class="card"><summary>For developers: keys in wp-config.php</summary>
+    <p class="small">Keys can also go in wp-config.php, above the line that says to stop editing. A service with keys there uses them, and cannot be changed in the admin.</p>
+    <pre class="secret" translate="no">define('GATECRAFT_STRIPE_SECRET', 'sk_live_…');
+define('GATECRAFT_STRIPE_WEBHOOK_SECRET', 'whsec_…');
+define('GATECRAFT_PAYPAL_CLIENT_ID', '…');
+define('GATECRAFT_PAYPAL_SECRET', '…');
+define('GATECRAFT_PAYPAL_WEBHOOK_ID', '…');
+define('GATECRAFT_PAYPAL_SANDBOX', false);
+define('GATECRAFT_RAZORPAY_KEY_ID', 'rzp_live_…');
+define('GATECRAFT_RAZORPAY_KEY_SECRET', '…');
+define('GATECRAFT_RAZORPAY_WEBHOOK_SECRET', '…');
+define('GATECRAFT_TURNSTILE_SITE_KEY', '0x…');
+define('GATECRAFT_TURNSTILE_SECRET', '0x…');<?php if (isset(connect_services()['google'])): ?>
+
+define('GATECRAFT_GOOGLE_CLIENT_ID', '…');
+define('GATECRAFT_GOOGLE_CLIENT_SECRET', '…');
+define('GATECRAFT_GOOGLE_SHEETS_KEY', '/path/outside/web/root/sheets-key.json');<?php endif; ?></pre>
+    <p class="small">To switch setting up in the admin off for every service, add this line:</p>
+    <pre class="secret" translate="no">define('GATECRAFT_INTEGRATIONS_IN_CONFIG_ONLY', true);</pre>
+    <p class="small">Addresses to register by hand when the keys are in wp-config.php:</p>
+    <ul class="small" translate="no"><li><code><?php echo esc_html( url('/webhooks/stripe') ); ?></code></li><li><code><?php echo esc_html( url('/webhooks/paypal') ); ?></code></li><li><code><?php echo esc_html( url('/webhooks/razorpay') ); ?></code></li><?php if (isset(connect_services()['google'])): ?><li><code><?php echo esc_html( url('/auth/google/callback') ); ?></code></li><?php endif; ?></ul>
+  </details>
   <?php slot('settings_integrations', ['toggle' => $toggle]); ?>
   <div class="row"><a class="btn" href="/admin/emails"><?php echo wp_kses( icon('mail'), allowed_html() ); ?> Open email log</a><a class="btn" href="/admin/settings?tab=emails"><?php echo wp_kses( icon('mail'), allowed_html() ); ?> Send a test email</a></div>
 

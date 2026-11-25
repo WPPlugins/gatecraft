@@ -4,7 +4,7 @@ Tags: tickets, event tickets, events, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2026.4.0.0
+Stable tag: 2026.5.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,8 @@ Gatecraft turns a WordPress site into a box office for the events you run. Ticke
 * Events and venues, with ticket categories that each have a price and a capacity (for example Gold 5,000, Silver 2,500, Standard 1,500).
 * Overselling is prevented with database row locks, also when many people buy at once.
 * Card payments with Stripe Checkout, and offline payments you define yourself (bank transfer, PayPay, cash and so on) with your own instructions. Choose which methods each event allows. Offline bookings wait as "Payment to confirm" until you confirm the payment, then the buyer receives their tickets.
-* Local payment methods through Stripe next to cards: iDEAL, Bancontact, EPS, Przelewy24, BLIK, TWINT and SEPA Direct Debit in Europe, konbini and PayPay in Japan. Refunds from the booking page, a tax rate and name, and the currency you sell in.
+* Local payment methods through Stripe next to cards: iDEAL, Bancontact, EPS, Przelewy24, BLIK, TWINT and SEPA Direct Debit in Europe, konbini and PayPay in Japan, and Cash App Pay, Amazon Pay, Affirm, Klarna, Afterpay and ACH bank debit in the US.
+* PayPal, and Razorpay for events in India (UPI, cards including RuPay, netbanking and wallets). Refunds from the booking page, a tax rate and name, and the currency you sell in.
 * A time zone per event, for events in another country or online. Dates, times and prices follow each visitor's language.
 * Add to calendar and Google Calendar buttons on the event page, the booking page and the ticket email, and a calendar feed of your public events that calendar apps can subscribe to.
 * Optional agreement to your terms at checkout, policy pages, and a business details page for the Japanese Specified Commercial Transactions notice.
@@ -60,17 +61,12 @@ An optional paid add-on for organisers who need more. It adds Sign in with Googl
 1. Install from Plugins > Add New, or upload the zip, and activate.
 2. Go to Gatecraft > Settings: set your brand, the ticket page address, currency and payment methods. Set the currency before the first booking; it locks once bookings exist.
 3. Permalinks must not be set to "Plain" (Settings > Permalinks).
-4. Optional services need keys in wp-config.php. They are never stored in the database:
+4. Optional services: set up Stripe, PayPal, Razorpay and Cloudflare Turnstile under Gatecraft > Settings > Integrations. Follow the steps and paste your keys; Gatecraft checks them with the service, stores them encrypted and makes the Stripe and PayPal webhooks itself. Changing keys that are in use takes effect after a day, and every admin is told. You can put the keys in wp-config.php instead, which always wins:
 
     define('GATECRAFT_STRIPE_SECRET', 'sk_live_...');
     define('GATECRAFT_STRIPE_WEBHOOK_SECRET', 'whsec_...');
 
-   High-demand protection (a person check at checkout for chosen events) needs Cloudflare Turnstile keys:
-
-    define('GATECRAFT_TURNSTILE_SITE_KEY', '...');
-    define('GATECRAFT_TURNSTILE_SECRET', '...');
-
-5. Stripe: register the webhook address shown in Gatecraft > Settings > Integrations, events "checkout.session.completed", "checkout.session.async_payment_succeeded" and "checkout.session.async_payment_failed" (the last two are needed for konbini and SEPA Direct Debit).
+   define('GATECRAFT_INTEGRATIONS_IN_CONFIG_ONLY', true); switches setting up in the admin off. The Integrations page lists every constant.
 
 Background work (emails and expiring unpaid holds) runs every minute through WP-Cron. On a live site, run it from a real cron job:
 
@@ -119,8 +115,9 @@ Ticket pages are wrapped in your theme's header and footer. Each release is test
 6. Ticket categories, each with its own price and capacity.
 7. Bookings waiting for an offline payment, ready to confirm.
 8. The month calendar of your events, with category filters. It can be the events list on your ticket pages, or a Gatecraft events block anywhere on your site.
-9. Payment methods: Stripe, PayPal, and local methods in Japan and Europe, each switched on when you want it.
+9. Payment methods: Stripe, PayPal, Razorpay, and local methods in Japan, Europe and the US, each switched on when you want it.
 10. The Security check: every program file is compared with the release once an hour, with plain advice for your site.
+11. Integrations: set up Stripe, PayPal, Razorpay and Cloudflare Turnstile from the admin. Gatecraft checks the keys and stores them encrypted.
 
 == External services ==
 
@@ -128,15 +125,21 @@ Gatecraft works without any external service. These connections are used only if
 
 = Stripe (card payments) =
 
-Used when you add Stripe keys and turn on card payments. When a buyer chooses to pay by card, the plugin sends the booking reference, ticket names, quantities, prices, currency and the buyer's email address to Stripe to create a Checkout session, and receives payment confirmations from Stripe's webhook. Refunds you start from the booking page are also sent to Stripe.
+Used when you set up Stripe and turn on card payments. When you set it up, the key is checked with Stripe, Gatecraft creates its webhook in your Stripe account and reads which payment methods are switched on there. When a buyer chooses to pay by card, the plugin sends the booking reference, ticket names, quantities, prices, currency and the buyer's email address to Stripe to create a Checkout session, and receives payment confirmations from Stripe's webhook. Refunds you start from the booking page are also sent to Stripe.
 Stripe Services Agreement: https://stripe.com/legal/ssa
 Stripe Privacy Policy: https://stripe.com/privacy
 
 = PayPal (payments) =
 
-Used when you add PayPal keys in wp-config.php and turn on PayPal. When a buyer chooses PayPal, the plugin sends PayPal the booking's total, currency, booking number, event title and the addresses to return to, and the buyer pays on PayPal's page. Gatecraft then asks PayPal to take the payment and checks it, receives payment updates from PayPal's webhook (each one checked with PayPal), and sends refunds you start from the booking page. The buyer's details on PayPal are handled by PayPal.
+Used when you set up PayPal and turn on PayPal. When you set it up, the keys are checked with PayPal and Gatecraft creates its webhook in your PayPal app. When a buyer chooses PayPal, the plugin sends PayPal the booking's total, currency, booking number, event title and the addresses to return to, and the buyer pays on PayPal's page. Gatecraft then asks PayPal to take the payment and checks it, receives payment updates from PayPal's webhook (each one checked with PayPal), and sends refunds you start from the booking page. The buyer's details on PayPal are handled by PayPal.
 PayPal User Agreement: https://www.paypal.com/legalhub/useragreement-full
 PayPal Privacy Statement: https://www.paypal.com/myaccount/privacy/privacyhub
+
+= Razorpay (payments in India) =
+
+Used when you set up Razorpay and turn it on, for events priced in Indian rupees. When you set it up, the keys are checked with Razorpay. When a buyer chooses Razorpay, the plugin sends Razorpay the booking's total, the currency, the booking number, the event title, the buyer's name and email address and the address to return to, and the buyer pays on Razorpay's page. Gatecraft then reads the payment link from Razorpay to check the payment, receives payment updates from Razorpay's webhook, and sends refunds you start from the booking page.
+Razorpay Terms of Use: https://razorpay.com/terms/
+Razorpay Privacy Policy: https://razorpay.com/privacy/
 
 = Google Calendar (calendar links) =
 
@@ -152,7 +155,7 @@ Have I Been Pwned Privacy Policy: https://haveibeenpwned.com/Privacy
 
 = Cloudflare Turnstile (high-demand protection) =
 
-Used only when you add Turnstile keys in wp-config.php and switch on "High-demand protection" for an event. On that event's page the Turnstile script is loaded from challenges.cloudflare.com and checks that the buyer is a person. When the buyer books, Gatecraft sends the Turnstile answer and the buyer's IP address to Cloudflare to verify it. No other data is sent.
+Used only when you set up Turnstile and switch on "High-demand protection" for an event. On that event's page the Turnstile script is loaded from challenges.cloudflare.com and checks that the buyer is a person. When the buyer books, Gatecraft sends the Turnstile answer and the buyer's IP address to Cloudflare to verify it. No other data is sent.
 Cloudflare Website and Online Services Terms: https://www.cloudflare.com/website-terms/
 Cloudflare Turnstile Privacy Addendum: https://www.cloudflare.com/turnstile-privacy-policy/
 Cloudflare Privacy Policy: https://www.cloudflare.com/privacypolicy/
@@ -184,6 +187,13 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log. For staff accounts, a cookie (gatecraft_dev) and a list of up to 20 browsers the account has used are kept, to send the new-browser notice.
 
 == Changelog ==
+
+= 2026.5.0.0 =
+* New: set up Stripe, PayPal, Razorpay and Cloudflare Turnstile under Gatecraft > Settings > Integrations. Paste your keys and Gatecraft checks them with the service; no file to edit. Gatecraft makes the Stripe and PayPal webhooks itself and shows which payment methods are switched on in your Stripe account.
+* New: keys set up in the admin are stored encrypted. Changing keys that are in use takes effect after a day, every admin is told, and any admin can cancel the change. Keys in wp-config.php keep working and always win.
+* New: US payment methods through Stripe: Cash App Pay, Amazon Pay, Affirm, Klarna, Afterpay and ACH bank debit.
+* New: Razorpay for events in India: UPI, cards including RuPay, netbanking and wallets, with refunds from the booking page.
+* Security and reliability improvements.
 
 = 2026.4.0.0 =
 * New: guest-list tickets show "Guest pass" and what the guest is invited as, on the ticket and at the door scanner.

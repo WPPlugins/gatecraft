@@ -8,8 +8,10 @@ $banner = match ($o['status']) {
         ? ['sb-amber', 'Check your email to get your tickets', 'We sent a link to ' . $o['buyer_email'] . '. Open it by {pay_deadline} to confirm your booking. Until then the places are held for you.']
         : (($o['pay_option'] ?? '') === 'Konbini' && $o['payment_method'] === 'stripe'
         ? ['sb-amber', 'Pay at the convenience store', 'Pay {amount} at the store by {pay_deadline}, using the payment slip from the payment page. Your QR tickets arrive by email as soon as the store confirms the payment.']
-        : (($o['pay_option'] ?? '') === 'SEPA Direct Debit' && $o['payment_method'] === 'stripe'
-        ? ['sb-amber', 'Your bank payment is on its way', 'Your bank is confirming the SEPA Direct Debit of {amount}. This usually takes a few working days. Your QR tickets arrive by email as soon as it is confirmed, and your places are held until then.']
+        : (stripe_debit_pending($o)
+        ? ['sb-amber', 'Your bank payment is on its way', $o['pay_option'] === 'ACH bank debit'
+            ? 'Your bank is confirming the ACH bank debit of {amount}. This usually takes a few business days. Your QR tickets arrive by email as soon as it is confirmed, and your places are held until then.'
+            : 'Your bank is confirming the SEPA Direct Debit of {amount}. This usually takes a few working days. Your QR tickets arrive by email as soon as it is confirmed, and your places are held until then.']
         : ['sb-amber', $o['decided_at'] ? 'Approved. Complete payment to confirm.' : 'Complete your payment', setting('msg_pending_payment')])),
     'refunded' => ['sb-red', 'This booking was refunded', setting('msg_closed')],
     'rejected' => ['sb-red', 'Request declined', setting('msg_closed')],
@@ -21,7 +23,7 @@ $count = count($tickets);
 <section class="wrap page stack-lg">
   <?php include_template('partials/flashes'); ?>
   <?php include_template('public/partials/announcements', ['announcements' => $announcements]); ?>
-  <?php if ($justPaid && $o['status'] === 'pending_payment' && !in_array($o['pay_option'] ?? '', ['Konbini', 'SEPA Direct Debit'], true)): ?><div class="alert alert-info">Thanks. We are confirming your payment with the bank. This page updates in a few seconds.</div><span data-refresh="5" hidden></span><?php endif; ?>
+  <?php if ($justPaid && $o['status'] === 'pending_payment' && !in_array($o['pay_option'] ?? '', ['Konbini', ...array_column(STRIPE_DEBITS, 1)], true)): ?><div class="alert alert-info">Thanks. We are confirming your payment with the bank. This page updates in a few seconds.</div><span data-refresh="5" hidden></span><?php endif; ?>
 
   <section class="status-banner <?php echo esc_attr( $banner[0] ); ?>">
     <h1><?php echo esc_html( $banner[1] ); ?></h1>
@@ -33,7 +35,7 @@ $count = count($tickets);
       <form class="row mt-8" method="post" action="<?php echo esc_attr( order_path($o['public_token'], '/pay') ); ?>"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-primary btn-lg" type="submit">Show the payment slip</button></form>
     <?php elseif ($o['status'] === 'pending_payment' && $o['payment_method'] === 'paypal'): ?>
       <form class="row mt-8" method="post" action="<?php echo esc_attr( order_path($o['public_token'], '/pay') ); ?>"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-primary btn-lg" type="submit">Pay <?php echo esc_html( money((int)$o['total']) ); ?> with PayPal</button></form>
-    <?php elseif ($o['status'] === 'pending_payment' && $o['payment_method'] === 'stripe' && ($o['pay_option'] ?? '') !== 'SEPA Direct Debit'): ?>
+    <?php elseif ($o['status'] === 'pending_payment' && (($o['payment_method'] === 'stripe' && !stripe_debit_pending($o)) || $o['payment_method'] === 'razorpay')): ?>
       <form class="row mt-8" method="post" action="<?php echo esc_attr( order_path($o['public_token'], '/pay') ); ?>"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-primary btn-lg" type="submit">Pay <?php echo esc_html( money((int)$o['total']) ); ?></button></form>
     <?php elseif ($o['status'] === 'pending_payment'): ?>
       <?php

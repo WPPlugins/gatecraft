@@ -99,6 +99,11 @@ function stripe_checkout_url(array $order): string
         }
         foreach ($methods['types'] as $i => $type) $f["payment_method_types[$i]"] = $type;
         if (in_array('konbini', $methods['types'], true)) $f['payment_method_options[konbini][expires_after_days]'] = (string)$methods['konbini_days'];
+        if (in_array('us_bank_account', $methods['types'], true)) {
+            // The buyer links their bank at once (Financial Connections), so the debit starts now; no microdeposits that take days.
+            $f['payment_method_options[us_bank_account][verification_method]'] = 'instant';
+            $f['payment_method_options[us_bank_account][financial_connections][permissions][0]'] = 'payment_method';
+        }
         try {
             $s = stripe_api('POST', 'checkout/sessions', $f, 'order-' . $o['id'] . '-' . $exp . '-' . implode('.', $methods['types']));
         } catch (RuntimeException $ex) {
@@ -140,8 +145,51 @@ const STRIPE_LOCAL_METHODS = [
     'twint' => [['chf'], 100, 'TWINT'],
 ];
 
-/** SEPA Direct Debit takes up to 14 days to clear, so it is only offered for events at least this many days away. */
-const STRIPE_SEPA_MIN_DAYS = 14;
+/**
+ * Payment methods Stripe Checkout offers in the United States, for bookings in US dollars:
+ * [smallest total, largest total (null: none), name buyers see, setting]. Each is paid on Stripe's page and confirmed at once,
+ * like a card, and refunded through Stripe. Limits are Stripe's (checked Nov 2026):
+ * - Cash App Pay: from $0.50, no business maximum (Cash App sets a limit per buyer). docs.stripe.com/payments/cash-app-pay
+ * - Amazon Pay: from $0.50 (a US Stripe account takes US dollars only). docs.stripe.com/payments/amazon-pay
+ * - Affirm: $35 to $30,000. docs.stripe.com/payments/affirm
+ * - Klarna: $1 to $10,000 (pay in 4 and pay in 30 days; financing to $30,000 needs a credit check). docs.stripe.com/payments/klarna
+ * - Afterpay: $1 to $4,000 (pay in 4 to $2,000, monthly from $400). docs.stripe.com/payments/afterpay-clearpay
+ * None needs a shipping address in Checkout. ACH bank debit is in STRIPE_DEBITS, because it takes days to clear.
+ */
+const STRIPE_US_METHODS = [
+    'cashapp' => [50, null, 'Cash App Pay', 'pay_cashapp'],
+    'amazon_pay' => [50, null, 'Amazon Pay', 'pay_amazon'],
+    'affirm' => [3500, 3000000, 'Affirm', 'pay_later_us'],
+    'klarna' => [100, 1000000, 'Klarna', 'pay_later_us'],
+    'afterpay_clearpay' => [100, 400000, 'Afterpay', 'pay_later_us'],
+];
+
+/**
+ * Bank debits that take days to clear: [currency, name buyers and staff see (stored in pay_option), smallest total,
+ * days the event must be away at least, setting]. The seats stay held while the debit clears (stripe_debit_started()).
+ * SEPA Direct Debit takes up to 14 days. ACH Direct Debit takes up to 4 business days (docs.stripe.com/payments/ach-direct-debit);
+ * 7 days leaves room for weekends and holidays.
+ */
+const STRIPE_DEBITS = [
+    'sepa_debit' => ['eur', 'SEPA Direct Debit', 50, 14, 'pay_sepa'],
+    'us_bank_account' => ['usd', 'ACH bank debit', 50, 7, 'pay_ach'],
+];
+
+/** True when the booking is a bank debit (SEPA or ACH) already on its way: it must not be paid a second time. */
+function stripe_debit_pending(array $o): bool
+{
+    return ($o['payment_method'] ?? '') === 'stripe' && in_array($o['pay_option'] ?? '', array_column(STRIPE_DEBITS, 1), true);
+}
+
+/** Stripe payment method types Gatecraft offers: type => [name, setting that switches it on here]. The Stripe setup page compares them with the Stripe account. */
+function stripe_known_methods(): array
+{
+    $m = ['card' => ['Cards', 'pay_card'], 'konbini' => ['Konbini', 'pay_konbini'], 'paypay' => ['PayPay', 'pay_paypay_stripe']];
+    foreach (STRIPE_DEBITS as $type => [, $name, , , $setting]) $m[$type] = [$name, $setting];
+    foreach (STRIPE_LOCAL_METHODS as $type => [, , $name]) $m[$type] = [$name, 'pay_local_eu'];
+    foreach (STRIPE_US_METHODS as $type => [, , $name, $setting]) $m[$type] = [$name, $setting];
+    return $m;
+}
 
 /** Payment method types for a Stripe Checkout session, and the konbini window. Cards are always offered. */
 function stripe_session_methods(array $o, array $order): array
@@ -153,12 +201,16 @@ function stripe_session_methods(array $o, array $order): array
     if (setting_on('pay_local_eu')) {
         foreach (STRIPE_LOCAL_METHODS as $type => [$currencies, $min]) if (in_array($cur, $currencies, true) && $total >= $min) $types[] = $type;
     }
-    if ($cur === 'eur' && setting_on('pay_sepa') && $total >= 50 && empty($o['decided_at'])) {
+    if ($cur === 'usd') {
+        foreach (STRIPE_US_METHODS as $type => [$min, $max, , $key]) if (setting_on($key) && $total >= $min && ($max === null || $total <= $max)) $types[] = $type;
+    }
+    foreach (STRIPE_DEBITS as $type => [$dcur, $name, $min, $days, $key]) {
+        if ($cur !== $dcur || !setting_on($key) || $total < $min || !empty($o['decided_at'])) continue;
         $starts = (string)($order['starts_at'] ?? qv('SELECT starts_at FROM {events} WHERE id = ?', [$o['event_id']]));
         // One debit clearing at a time per buyer and per address: a debit holds seats for days, so it cannot be used to block an event.
-        $open = (int)qv("SELECT COUNT(*) FROM {orders} WHERE status = 'pending_payment' AND pay_option = 'SEPA Direct Debit' AND id <> ? AND (buyer_email = ? OR (ip_hash IS NOT NULL AND ip_hash = ?))",
-            [(int)($o['id'] ?? 0), (string)($o['buyer_email'] ?? ''), (string)($o['ip_hash'] ?? '')]);
-        if (lstrtotime($starts) - time() >= STRIPE_SEPA_MIN_DAYS * DAY_IN_SECONDS && $open === 0) $types[] = 'sepa_debit';
+        $open = (int)qv("SELECT COUNT(*) FROM {orders} WHERE status = 'pending_payment' AND pay_option = ? AND id <> ? AND (buyer_email = ? OR (ip_hash IS NOT NULL AND ip_hash = ?))",
+            [$name, (int)($o['id'] ?? 0), (string)($o['buyer_email'] ?? ''), (string)($o['ip_hash'] ?? '')]);
+        if (lstrtotime($starts) - time() >= $days * DAY_IN_SECONDS && $open === 0) $types[] = $type;
     }
     if ($jpy && setting_on('pay_paypay_stripe') && $total >= 50 && $total <= 1000000) $types[] = 'paypay';
     if ($jpy && setting_on('pay_konbini') && $total >= 120 && $total <= 300000 && empty($o['decided_at'])) {
@@ -178,30 +230,35 @@ function stripe_choice_label(?string $currency = null): string
         if (setting_on('pay_konbini')) $parts[] = 'convenience store';
     }
     if (setting_on('pay_local_eu')) foreach (STRIPE_LOCAL_METHODS as [$currencies, $min, $name]) if (in_array($cur, $currencies, true)) $parts[] = $name;
-    if ($cur === 'eur' && setting_on('pay_sepa')) $parts[] = 'SEPA Direct Debit';
+    if ($cur === 'usd') foreach (STRIPE_US_METHODS as [$min, $max, $name, $key]) if (setting_on($key)) $parts[] = $name;
+    foreach (STRIPE_DEBITS as [$dcur, $name, , , $key]) if ($cur === $dcur && setting_on($key)) $parts[] = $name;
     $last = array_pop($parts);
     return implode(', ', $parts) . ' or ' . $last;
 }
 
-/** A checkout that completed unpaid: SEPA Direct Debit still clearing, else konbini (its payment slip). */
+/** A checkout that completed unpaid: a bank debit (SEPA or ACH) still clearing, else konbini (its payment slip). */
 function stripe_delayed_started(array $o, array $session): void
 {
     // Which method it was decides how long the seats are held, so it must be known: when Stripe cannot be asked now,
     // the webhook answers 500 and Stripe sends it again later (stripe_handle_webhook()).
-    $pi = !empty($session['payment_intent']) ? stripe_api('GET', 'payment_intents/' . rawurlencode((string)$session['payment_intent'])) : [];
+    // The method the buyer actually used (not the list offered): only a real ACH or SEPA debit holds seats for days.
+    $pi = !empty($session['payment_intent']) ? stripe_api('GET', 'payment_intents/' . rawurlencode((string)$session['payment_intent']) . '?expand[]=payment_method') : [];
     $types = (array)($pi['payment_method_types'] ?? []);
-    if (($pi['status'] ?? '') === 'processing' && in_array('sepa_debit', $types, true)) { stripe_sepa_started($o); return; }
-    if (strtolower((string)$o['currency']) === 'jpy' && (!$types || in_array('konbini', $types, true))) { stripe_konbini_started($o, $session, $pi); return; }
+    $used = (string)(is_array($pi['payment_method'] ?? null) ? ($pi['payment_method']['type'] ?? '') : '');
+    $cur = strtolower((string)$o['currency']);
+    if (($pi['status'] ?? '') === 'processing' && isset(STRIPE_DEBITS[$used]) && STRIPE_DEBITS[$used][0] === $cur) { stripe_debit_started($o, $used); return; }
+    if ($cur === 'jpy' && ($used === 'konbini' || ($used === '' && (!$types || in_array('konbini', $types, true))))) { stripe_konbini_started($o, $session, $pi); return; }
     log_debug('stripe checkout completed unpaid with an unexpected method for booking ' . (int)$o['id']);
 }
 
-/** SEPA Direct Debit is on its way: keep the seats until the debit clears (async_payment_succeeded or _failed), at most until the event. */
-function stripe_sepa_started(array $o): void
+/** A bank debit is on its way: keep the seats until it clears (async_payment_succeeded or _failed), at most until the event. */
+function stripe_debit_started(array $o, string $type): void
 {
+    [, $name, , $days] = STRIPE_DEBITS[$type];
     // At most until an hour before the event, and never longer than the debit can take (so seats cannot be blocked for weeks).
-    $until = min(lstrtotime((string)$o['starts_at']) - 3600, time() + (STRIPE_SEPA_MIN_DAYS + 1) * DAY_IN_SECONDS);
-    q("UPDATE {orders} SET pay_option = 'SEPA Direct Debit', expires_at = GREATEST(expires_at, ?) WHERE id = ? AND status = 'pending_payment'", [ldate('Y-m-d H:i:s', $until), $o['id']]);
-    audit('order.sepa_started', 'order', (int)$o['id'], ['until' => ldate('Y-m-d H:i:s', $until)]);
+    $until = min(lstrtotime((string)$o['starts_at']) - 3600, time() + ($days + 1) * DAY_IN_SECONDS);
+    q("UPDATE {orders} SET pay_option = ?, expires_at = GREATEST(expires_at, ?) WHERE id = ? AND status = 'pending_payment'", [$name, ldate('Y-m-d H:i:s', $until), $o['id']]);
+    audit($type === 'sepa_debit' ? 'order.sepa_started' : 'order.debit_started', 'order', (int)$o['id'], ['method' => $name, 'until' => ldate('Y-m-d H:i:s', $until)]);
 }
 
 /** The buyer chose konbini on Stripe's page: keep the seats until the payment slip expires. */
@@ -255,7 +312,7 @@ function stripe_handle_webhook(string $payload, string $sigHeader): int
     $type = $event['type'] ?? '';
     $obj = $event['data']['object'] ?? [];
     if (in_array($type, ['checkout.session.completed', 'checkout.session.async_payment_failed'], true) && ($obj['payment_status'] ?? '') === 'unpaid') {
-        // Paid later: konbini (the buyer has a payment slip) or SEPA Direct Debit (the debit is on its way); or it failed.
+        // Paid later: konbini (the buyer has a payment slip) or a bank debit, SEPA or ACH (on its way); or it failed.
         $o = get_order((int)($obj['client_reference_id'] ?? 0));
         if (!$o || $o['status'] !== 'pending_payment' || (string)$o['stripe_session_id'] !== (string)($obj['id'] ?? '')) return 200;
         if ($type === 'checkout.session.completed') {
