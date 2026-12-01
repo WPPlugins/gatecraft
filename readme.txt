@@ -1,22 +1,26 @@
-=== Gatecraft ===
+=== Gatecraft: Event Tickets & QR Check-in ===
 Contributors: gatecraftjp
-Tags: tickets, event tickets, events, qr code, check-in
+Tags: event tickets, ticket sales, event registration, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 2026.5.0.0
+Stable tag: 2026.5.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Sell tickets for your own events: priced categories, card and offline payments, QR tickets by email, and a phone camera door scanner.
+Sell event tickets from your own WordPress site: Stripe, PayPal and offline payments, QR tickets by email, a phone door scanner, no fee per ticket.
 
 == Description ==
+
+Gatecraft turns your WordPress site into a box office for the events you run. Buyers pay you directly through your own Stripe, PayPal or offline methods, get QR tickets by email, and your door staff check them in with a phone browser. Gatecraft takes no fee per ticket, and bookings stay in your own WordPress database.
+
+It suits any event that needs tickets: concerts, conferences, community gatherings, workshops, networking nights and more.
 
 https://www.youtube.com/watch?v=Ne8L5KGtsyU
 
 The tour shows every edition. Some features need Gatecraft Pro.
 
-Gatecraft turns a WordPress site into a box office for the events you run. Ticket pages live at one address on your site (default: /events/) and use your theme's header and footer. Everything else is managed under the "Gatecraft" menu in wp-admin.
+Ticket pages live at one address on your site (default: /events/) and use your theme's header and footer. Everything else is managed under the "Gatecraft" menu in wp-admin.
 
 * Events and venues, with ticket categories that each have a price and a capacity (for example Gold 5,000, Silver 2,500, Standard 1,500).
 * Overselling is prevented with database row locks, also when many people buy at once.
@@ -54,7 +58,7 @@ Gatecraft turns a WordPress site into a box office for the events you run. Ticke
 
 = Gatecraft Pro =
 
-An optional paid add-on for organisers who need more. It adds Sign in with Google, Audience tools (filters, saved lists, tags, export), emails to your audience, the visual page designer, invoices (including Japanese qualified invoices), high-demand protection against ticket bots, imports from other ticketing platforms, approval before payment, automatic and group discounts, checkout questions, event reminders, waiting lists, repeating events, wallet passes, Google Sheets sync, Excel exports and extra reports. Everything listed above stays free and works without it.
+An optional paid add-on for organisers who need more: Sign in with Google, Audience tools and emails to your audience, imports from other ticketing platforms, the visual page designer and a QR code designer, a currency per event, tracking links, approval before payment, automatic and group discounts, checkout questions, waiting lists, invoices (including Japanese qualified invoices), ticket transfer, guest passes, Apple Wallet and Google Wallet passes, event reminders, Excel exports, an event wrap-up report and Google Sheets sync. Everything listed above stays free and works without it.
 
 == Installation ==
 
@@ -77,6 +81,14 @@ Requires the PHP extensions sodium, gd, mbstring and openssl. The plugin shows a
 
 == Frequently Asked Questions ==
 
+= Is there a fee per ticket? =
+
+No. Gatecraft takes nothing from your ticket sales. Card and PayPal payments go straight to your own Stripe, PayPal or Razorpay account, which charge their usual processing fees. Offline payments and free events cost nothing.
+
+= Can I move from another events or ticketing plugin? =
+
+Yes. Gatecraft imports events, venues and ticket types from The Events Calendar and Events Manager, as drafts to check and publish. Gatecraft Pro also imports attendee and order lists exported from other ticketing platforms, matched column by column.
+
 = Can buyers pay in cash or with PayPay? =
 
 Yes. Add the method under Gatecraft > Settings > Checkout and payments with your instructions. The buyer sees them after booking and by email. You confirm the payment on the booking page, which sends the QR tickets.
@@ -97,7 +109,7 @@ Yes. Gatecraft uses standard WordPress translations. Japanese ships with the plu
 
 = Does it work with my theme? =
 
-Ticket pages are wrapped in your theme's header and footer. Each release is tested with the most used themes: Twenty Twenty-Five, Twenty Twenty-Four, Hello Elementor, Astra, Kadence, GeneratePress, OceanWP, Blocksy and Neve, on desktop and phone. Styles are scoped so they do not change the rest of your site.
+Ticket pages are wrapped in your theme's header and footer. Each release is tested with the most used themes: Twenty Twenty-Five, Twenty Twenty-Four, Hello Elementor, Astra, Kadence, GeneratePress, OceanWP, Blocksy, Neve and Extendable, on desktop and phone. Styles are scoped so they do not change the rest of your site.
 
 = What are the WP-CLI commands? =
 
@@ -187,6 +199,9 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log. For staff accounts, a cookie (gatecraft_dev) and a list of up to 20 browsers the account has used are kept, to send the new-browser notice.
 
 == Changelog ==
+
+= 2026.5.0.1 =
+* Security and reliability improvements.
 
 = 2026.5.0.0 =
 * New: set up Stripe, PayPal, Razorpay and Cloudflare Turnstile under Gatecraft > Settings > Integrations. Paste your keys and Gatecraft checks them with the service; no file to edit. Gatecraft makes the Stripe and PayPal webhooks itself and shows which payment methods are switched on in your Stripe account.

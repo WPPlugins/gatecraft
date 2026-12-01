@@ -457,7 +457,9 @@ function post_field(string $k, string $type = 'line')
             $v = json_decode((string)wp_unslash($_POST[$k]), true); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- decoded here, every text leaf is sanitized on the next line
             return is_array($v) ? map_deep($v, fn($x) => is_string($x) ? clean_text($x) : (is_scalar($x) || $x === null ? $x : null)) : null;
         case 'query':
-            parse_str((string)wp_unslash($_POST[$k]), $q); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- split here, every value is sanitized on the next line
+            $raw = (string)wp_unslash($_POST[$k]); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked and split here, every value is sanitized below
+            if (str_contains($raw, "\0") || str_contains(urldecode($raw), "\0")) return ''; // parse_str() fails hard on a NUL byte (raw or %00) in newer PHP; a real query string never has one
+            parse_str($raw, $q); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- split here, every value is sanitized on the next line
             return http_build_query(map_deep($q, 'sanitize_text_field'));
     }
     return null;

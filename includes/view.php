@@ -79,7 +79,7 @@ function gatecraft_map_html(string $html): string
         $action = preg_match('/\baction="([^"]*)"/i', $attrs, $a) ? html_entity_decode($a[1], ENT_QUOTES, 'UTF-8') : map_url(gatecraft_current_path());
         if ($action === '' || $action[0] === '?') $action = map_url(gatecraft_current_path());
         $qs = (string)wp_parse_url($action, PHP_URL_QUERY);
-        if ($qs === '') return $m[0];
+        if ($qs === '' || str_contains($qs, "\0")) return $m[0]; // parse_str() fails hard on a NUL byte
         parse_str($qs, $params);
         $base = strtok($action, '?');
         $attrs = preg_replace('/\s*\baction="[^"]*"/i', '', $attrs);

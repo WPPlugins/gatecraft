@@ -62,7 +62,7 @@ function rich_embed_iframe(string $url): ?string
     if (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'], true)) {
         $id = null;
         if ($host === 'youtu.be') $id = ltrim($path, '/');
-        elseif ($path === '/watch') { parse_str((string)($u['query'] ?? ''), $q); $id = (string)($q['v'] ?? ''); }
+        elseif ($path === '/watch' && !str_contains((string)($u['query'] ?? ''), "\0")) { parse_str((string)($u['query'] ?? ''), $q); $id = (string)($q['v'] ?? ''); }
         elseif (preg_match('#^/(?:embed|shorts|live|v)/([^/?]+)#', $path, $m)) $id = $m[1];
         if ($id !== null && preg_match('/^[A-Za-z0-9_-]{11}$/', $id)) { $src = 'https://www.youtube-nocookie.com/embed/' . $id; $title = 'YouTube video'; }
     } elseif (in_array($host, ['vimeo.com', 'www.vimeo.com', 'player.vimeo.com'], true) && preg_match('#^/(?:video/)?(\d{4,12})(?:/([a-f0-9]{6,16}))?/?$#', $path, $m)) {
