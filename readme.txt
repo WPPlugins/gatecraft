@@ -2,9 +2,9 @@
 Contributors: gatecraftjp
 Tags: event tickets, ticket sales, event registration, qr code, check-in
 Requires at least: 6.7
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2026.5.0.1
+Stable tag: 2026.5.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ https://www.youtube.com/watch?v=Ne8L5KGtsyU
 
 The tour shows every edition. Some features need Gatecraft Pro.
 
-Ticket pages live at one address on your site (default: /events/) and use your theme's header and footer. Everything else is managed under the "Gatecraft" menu in wp-admin.
+Ticket pages live at one address on your site (default: /events/) and use your theme's header and footer. Everything else is managed under the "Gatecraft" menu in wp-admin, where Gatecraft has its own sidebar with your pages grouped by the job at hand.
 
 * Events and venues, with ticket categories that each have a price and a capacity (for example Gold 5,000, Silver 2,500, Standard 1,500).
 * Overselling is prevented with database row locks, also when many people buy at once.
@@ -199,6 +199,13 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log. For staff accounts, a cookie (gatecraft_dev) and a list of up to 20 browsers the account has used are kept, to send the new-browser notice.
 
 == Changelog ==
+
+= 2026.5.2.0 =
+* New: a Gatecraft sidebar on every Gatecraft screen, so the pages you need are easier to find. Pages are grouped by the job at hand (events, sales, the door, admin), with icons and counts of what is waiting. The WordPress menu shows as its icon strip on these screens.
+* New: each event is organised in sections (Event page, Tickets, Promote, Guests, Messages), each with its own views, instead of one long row of tabs. Occasional jobs such as Duplicate, Repeat dates and Backup are in the ... menu next to the title.
+
+= 2026.5.1.0 =
+* New: works with Gatecraft Membership. Other plugins can now hear when a ticket is checked in at the door, and add a short note under a ticket type on the event page (for example "Member price").
 
 = 2026.5.0.1 =
 * Security and reliability improvements.

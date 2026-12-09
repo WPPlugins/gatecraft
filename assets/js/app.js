@@ -711,3 +711,24 @@
     seatSync();
   }
 })();
+
+/* Gatecraft sidebar on narrow screens (the Menu button), and the event ⋯ menu closing on an outside click or Escape. */
+(function () {
+  'use strict';
+  function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
+  ready(function () {
+    var btn = document.querySelector('.gatecraft [data-gc-menu]');
+    var side = document.getElementById('gc-side');
+    function set(open) { if (!btn || !side) return; side.classList.toggle('open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    if (btn && side) btn.addEventListener('click', function (e) { e.stopPropagation(); document.querySelectorAll('.gatecraft details.ev-more[open]').forEach(function (d) { d.removeAttribute('open'); }); set(!side.classList.contains('open')); });
+    document.addEventListener('click', function (e) {
+      if (side && side.classList.contains('open') && !side.contains(e.target)) set(false);
+      document.querySelectorAll('.gatecraft details.ev-more[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (side && side.classList.contains('open')) { set(false); btn.focus(); }
+      document.querySelectorAll('.gatecraft details.ev-more[open]').forEach(function (d) { d.removeAttribute('open'); var s = d.querySelector('summary'); if (s) s.focus(); });
+    });
+  });
+})();

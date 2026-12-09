@@ -806,6 +806,7 @@ function a_ticket_undo(int $id): void
 {
     $t = q1('SELECT tk.*, o.id AS oid FROM {tickets} tk JOIN {orders} o ON o.id = tk.order_id WHERE tk.id = ?', [$id]) ?? abort(404);
     q('UPDATE {tickets} SET checked_in_at = NULL, checked_in_by = NULL WHERE id = ?', [$id]);
+    do_action('gatecraft_ticket_checkin_undone', $id, (int)$t['oid']);
     audit('ticket.undo_checkin', 'order', (int)$t['oid'], ['ticket' => $id]);
     flash('success', 'Check-in undone for that ticket.');
     back_to(safe_next(post_path('_return'), '/admin/orders/' . $t['oid']));
@@ -856,6 +857,7 @@ function a_checkin_scan(int $eventId): void
         elseif ($t['status'] !== 'valid' || $t['order_status'] !== 'paid') { $result = 'void'; $title = 'Ticket not valid'; $detail = 'This ticket was cancelled or refunded. ' . ($t['holder_name'] ?: $t['buyer_name']); }
         else {
             $upd = q('UPDATE {tickets} SET checked_in_at = ?, checked_in_by = ? WHERE id = ? AND checked_in_at IS NULL', [now(), $u['id'], $t['id']]);
+            if ($upd->rowCount() === 1) do_action('gatecraft_ticket_checked_in', (int)$t['id'], (int)$t['order_id'], $eventId);
             if ($upd->rowCount() === 1) { $guest = $t['payment_method'] === 'comp'; $result = 'ok'; $title = $guest ? 'Valid guest pass. Let them in.' : 'Valid. Let them in.'; $detail = ($t['holder_name'] ?: $t['buyer_name']) . ($t['holder_token'] ? ' (transferred)' : '') . ' · ' . ($guest ? ($t['pass_label'] ?: 'Guest') . ' · ' : '') . $t['category_name'] . ' · ' . format_code($code); }
             else {
                 $prev = q1('SELECT tk.checked_in_at, u.display_name AS name, u.user_email AS email FROM {tickets} tk LEFT JOIN {wpusers} u ON u.ID = tk.checked_in_by WHERE tk.id = ?', [$t['id']]);

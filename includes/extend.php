@@ -47,6 +47,8 @@ if (!defined('ABSPATH')) exit;
  *   gatecraft_discount_saved    discount id
  *   gatecraft_event_tab_{tab}   event id: render a custom event tab
  *   gatecraft_order_paid        order id: a booking was confirmed (paid, free or added by staff)
+ *   gatecraft_ticket_checked_in ticket id, order id, event id: a ticket was let in at the door (scanner or staff booking)
+ *   gatecraft_ticket_checkin_undone  ticket id, order id: staff undid a check-in
  */
 
 /** Features the free plugin has itself (they were in Gatecraft Pro before WF.2026.3.0.0). */

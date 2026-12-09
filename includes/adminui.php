@@ -43,6 +43,65 @@ function admin_nav_counts(): array
     return $c = (array)apply_filters('gatecraft_nav_counts', $c);
 }
 
+/**
+ * The Gatecraft sidebar, grouped by the job at hand as in the Business Edition: run events, sell, work the door, then the
+ * rarely used admin pages (folded). [group => [area key, page slugs]]. A page an add-on adds goes to the end of the menu.
+ */
+const ADMIN_NAV_GROUPS = [
+    'Overview' => ['overview', ['gatecraft']],
+    'Events' => ['events', ['gatecraft-events', 'gatecraft-calendar', 'gatecraft-venues', 'gatecraft-discounts']],
+    'Sales' => ['sales', ['gatecraft-orders', 'gatecraft-approvals', 'gatecraft-audience', 'gatecraft-reports']],
+    'Door' => ['door', ['gatecraft-checkin']],
+    'Admin' => ['admin', ['gatecraft-settings', 'gatecraft-users', 'gatecraft-emails', 'gatecraft-audit', 'gatecraft-security', 'gatecraft-license']],
+    'Gatecraft' => ['gatecraft', ['gatecraft-about', 'gatecraft-release-notes']],
+];
+
+const ADMIN_NAV_ICONS = ['gatecraft' => 'home', 'gatecraft-events' => 'list', 'gatecraft-calendar' => 'calendar', 'gatecraft-venues' => 'building',
+    'gatecraft-discounts' => 'tag', 'gatecraft-orders' => 'cart', 'gatecraft-approvals' => 'inbox', 'gatecraft-audience' => 'megaphone',
+    'gatecraft-reports' => 'chart', 'gatecraft-checkin' => 'scan', 'gatecraft-settings' => 'settings', 'gatecraft-users' => 'users',
+    'gatecraft-emails' => 'mail', 'gatecraft-audit' => 'shield', 'gatecraft-security' => 'shield', 'gatecraft-license' => 'star',
+    'gatecraft-about' => 'info', 'gatecraft-release-notes' => 'star'];
+
+/** Every admin page slug in menu order: the groups first, then pages an add-on added. */
+function admin_nav_order(): array
+{
+    $known = array_merge(...array_map(fn($g) => $g[1], array_values(ADMIN_NAV_GROUPS)));
+    $pages = admin_pages();
+    return array_merge(array_values(array_filter($known, fn($s) => isset($pages[$s]))), array_values(array_diff(array_keys($pages), $known)));
+}
+
+/**
+ * The sidebar for the signed-in user: [group label => ['sec' => area, 'fold' => bool, 'open' => bool, 'items' => [slug => [label, route, icon, count]]]].
+ * Only pages the user may open; a group with none is left out. Pages an add-on added go in a last group without a heading.
+ */
+function admin_nav(): array
+{
+    $pages = admin_pages();
+    $active = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: marks the current menu entry
+    $counts = admin_nav_counts();
+    [$menuCount, $menuCountPage] = (array)apply_filters('gatecraft_menu_count', [0, '']) + [0, ''];
+    $item = function (string $s) use ($pages, $counts, $menuCount, $menuCountPage): ?array {
+        if (!isset($pages[$s]) || !current_user_can($pages[$s][1])) return null;
+        // The dashboard sends staff without reports (door staff) on to Check-in, so it is not offered to them.
+        if ($s === 'gatecraft' && (!current_user_can('gatecraft_manage') || !can('reports'))) return null;
+        $n = (int)($counts[$s] ?? 0) ?: ($s === $menuCountPage && current_user_can('gatecraft_manage') ? (int)$menuCount : 0);
+        return [$pages[$s][0], '/admin' . $pages[$s][2], ADMIN_NAV_ICONS[$s] ?? 'list', $n];
+    };
+    $out = [];
+    $placed = [];
+    foreach (ADMIN_NAV_GROUPS as $g => [$sec, $slugs]) {
+        $items = [];
+        foreach ($slugs as $s) { $placed[] = $s; if ($i = $item($s)) $items[$s] = $i; }
+        if (!$items) continue;
+        $fold = $g === 'Admin';
+        $out[$g] = ['sec' => $sec, 'fold' => $fold, 'open' => !$fold || isset($items[$active]), 'items' => $items];
+    }
+    $more = [];
+    foreach (array_diff(array_keys($pages), $placed) as $s) if ($i = $item($s)) $more[$s] = $i;
+    if ($more) $out[''] = ['sec' => 'overview', 'fold' => false, 'open' => true, 'items' => $more];
+    return $out;
+}
+
 function admin_cap_ok(string $cap): bool
 {
     return current_user_can($cap);
@@ -96,7 +155,7 @@ const ADMIN_SECTIONS = [
     'events' => ['Events', 'calendar', ['/admin/events', '/admin/venues', '/admin/discounts', '/admin/categories', '/admin/tiers', '/admin/questions', '/admin/series']],
     'sales' => ['Sales', 'cart', ['/admin/orders', '/admin/tickets', '/admin/approvals', '/admin/audience', '/admin/reports', '/admin/export', '/admin/waitlist']],
     'door' => ['Door', 'scan', ['/admin/checkin']],
-    'admin' => ['Admin', 'settings', ['/admin/settings', '/admin/connect', '/admin/users', '/admin/emails', '/admin/audit', '/admin/backup', '/admin/privacy', '/admin/updates', '/admin/license', '/admin/event-design', '/admin/pro-settings', '/admin/import']],
+    'admin' => ['Admin', 'settings', ['/admin/settings', '/admin/connect', '/admin/users', '/admin/emails', '/admin/audit', '/admin/backup', '/admin/privacy', '/admin/updates', '/admin/license', '/admin/security', '/admin/event-design', '/admin/pro-settings', '/admin/import']],
     'gatecraft' => ['Gatecraft', 'info', ['/admin/about', '/admin/release-notes']],
 ];
 

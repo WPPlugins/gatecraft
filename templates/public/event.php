@@ -115,6 +115,7 @@ $soon = $ev['status'] === 'cancelled' || $ts < time() || ($design['show_countdow
               <span class="small">
                 <?php if ($c['state'] === 'on_sale'): ?>
                   <?php if ($c['requires_approval']): ?><span class="badge badge-blue">Approval required</span><?php endif; ?>
+                  <?php slot('category_note', ['c' => $c, 'ev' => $ev]); ?>
                   <?php if ($c['available'] < $threshold): ?><span class="badge badge-amber"><?php echo esc_html( fill_vars(setting('label_low_stock'), ['left' => $c['available']]) ); ?></span><?php endif; ?>
                 <?php elseif ($c['state'] === 'sold_out'): ?><span class="badge badge-red"><?php echo esc_html( setting('label_sold_out') ); ?></span>
                 <?php elseif ($c['state'] === 'upcoming'): ?><span class="badge badge-blue"><?php echo esc_html( fill_vars(setting('label_upcoming'), ['date' => fmt_dt($c['next_tier']['sale_start'] ?? null)]) ); ?></span>

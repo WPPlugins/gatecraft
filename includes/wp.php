@@ -335,10 +335,16 @@ add_action('admin_menu', function () {
     $pending = current_user_can('gatecraft_manage') ? (int)$pending : 0;
     $bubble = $pending ? ' <span class="awaiting-mod">' . $pending . '</span>' : '';
     add_menu_page('Gatecraft', 'Gatecraft' . $bubble, 'gatecraft_checkin', 'gatecraft', __NAMESPACE__ . '\\gatecraft_admin_page', GATECRAFT_MENU_ICON, 26);
-    foreach (admin_pages() as $slug => [$label, $cap]) {
+    // Same order as the Gatecraft sidebar, so the two menus match.
+    foreach (admin_nav_order() as $slug) {
+        [$label, $cap] = admin_pages()[$slug];
         add_submenu_page('gatecraft', $label . ' | Gatecraft', $label . ($slug === $bubblePage ? $bubble : ''), $cap, $slug, __NAMESPACE__ . '\\gatecraft_admin_page');
     }
 });
+
+// On Gatecraft screens the Gatecraft sidebar does the navigating, so WordPress's menu shows as its narrow icon strip.
+// Only on these screens and only for this page view: the user's own menu setting is not changed.
+add_filter('admin_body_class', fn(string $c) => gatecraft_is_our_admin_page() ? $c . ' folded gatecraft-shell-page' : $c);
 
 /** Hosts the plugin hands visitors to: Stripe Checkout and Stripe's konbini payment slips. Add-ons add their own. */
 function gatecraft_redirect_hosts(array $hosts): array
