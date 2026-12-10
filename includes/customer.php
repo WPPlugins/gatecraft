@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) exit;
 /*
  * Buyer accounts. A buyer is not a WordPress user: they prove their email address with a 6-digit code (or Google, in
  * Gatecraft Pro) and are remembered in the Gatecraft session. A buyer session never signs in to WordPress, so it can
- * never open the admin. Staff keep their WordPress accounts, passwords and authenticator codes (auth.php).
+ * never open the admin. Staff keep their WordPress accounts and passwords (auth.php).
  *
  * The email and name are stored encrypted. Lookups use a keyed hash of the email.
  */

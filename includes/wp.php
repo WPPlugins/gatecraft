@@ -440,9 +440,10 @@ add_filter('plugin_action_links_' . plugin_basename(GATECRAFT_FILE), function ($
 /* Sign-in hardening for the whole WordPress login                     */
 /* ------------------------------------------------------------------ */
 
+/** Two-step sign-in left Gatecraft in 2026.7.1.0. Kept because Gatecraft Pro up to 2026.5.2.0 still asks. */
 function gatecraft_user_needs_2fa(WP_User $u): bool
 {
-    return staff_2fa_required() && ($u->has_cap('gatecraft_checkin') || $u->has_cap('manage_options'));
+    return false;
 }
 
 function rate_limit_hits(string $bucket, string $id, int $window): int
@@ -473,11 +474,7 @@ add_filter('authenticate', function ($user, $username) {
             return new WP_Error('gatecraft_locked', sprintf('Too many failed sign-in attempts. Try again in %d minutes.', (int)ceil($win / 60)));
         }
     }
-    if ($user instanceof WP_User) {
-        if (account_row($user->ID)['status'] === 'disabled') return new WP_Error('gatecraft_disabled', 'This account is disabled.');
-        // XML-RPC has no second step, so staff who need 2FA cannot use it.
-        if (defined('XMLRPC_REQUEST') && XMLRPC_REQUEST && gatecraft_user_needs_2fa($user)) return new WP_Error('gatecraft_2fa', 'Two-step verification is required for this account.');
-    }
+    if ($user instanceof WP_User && account_row($user->ID)['status'] === 'disabled') return new WP_Error('gatecraft_disabled', 'This account is disabled.');
     return $user;
 }, 99, 2);
 
@@ -487,93 +484,6 @@ add_action('wp_login_failed', function ($username, $error = null) {
     $win = setting_int('login_lock_minutes', 1, 1440) * 60;
     foreach (gatecraft_login_keys((string)$username) as [$b, $id]) rate_limit($b, $id, PHP_INT_MAX, $win);
 }, 10, 2);
-
-// Application passwords skip any second step, so they are off for accounts that need 2FA.
-add_filter('wp_is_application_passwords_available_for_user', fn($ok, $user) => $ok && !gatecraft_user_needs_2fa($user), 10, 2);
-
-// Remember the session token WordPress just created, so the 2FA step can cancel it.
-// $expire is 0 for a session cookie and a date when the person ticked "Remember Me".
-add_action('set_auth_cookie', function ($cookie, $expire, $expiration, $userId, $scheme, $token) {
-    $GLOBALS['gatecraft_new_token'] = [$userId, $token, (int)$expire > 0];
-}, 10, 6);
-
-// A nonce on the WordPress login form, so the 2FA step below can trust the page the person wanted to go to.
-add_action('login_form', function () {
-    wp_nonce_field('gatecraft_login', 'gatecraft_login_nonce', false);
-});
-
-// Second step for staff after a correct password: cancel the new session and ask for the authenticator code.
-add_action('wp_login', function ($login, $user) {
-    if (!empty($GLOBALS['gatecraft_login_method']) || !$user instanceof WP_User || !gatecraft_user_needs_2fa($user)) return;
-    [$uid, $token, $remember] = ($GLOBALS['gatecraft_new_token'] ?? []) + [0, '', false];
-    if ((int)$uid === (int)$user->ID && $token) WP_Session_Tokens::get_instance((int)$user->ID)->destroy((string)$token);
-    // Where to go after the code: the login form's redirect_to, accepted only with our form nonce; otherwise the dashboard.
-    $next = admin_url();
-    $verified = false;
-    if (isset($_POST['gatecraft_login_nonce'])) {
-        $verified = (bool)wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['gatecraft_login_nonce'])), 'gatecraft_login');
-    }
-    if ($verified && isset($_POST['redirect_to'])) {
-        $next = wp_validate_redirect(esc_url_raw(wp_unslash($_POST['redirect_to'])), admin_url());
-    }
-    gatecraft_begin_2fa($user, $next, (bool)$remember);
-}, 1, 2);
-
-/** Send a user who passed the first factor (password or Google) to the authenticator step. */
-function gatecraft_begin_2fa(WP_User $user, string $next, bool $remember, string $via = 'password'): never
-{
-    wp_clear_auth_cookie();
-    wp_set_current_user(0);
-    gatecraft_session_start();
-    gatecraft_session_regenerate();
-    $state = ['uid' => $user->ID, 'at' => time(), 'next' => $next, 'remember' => $remember, 'via' => $via];
-    account_touch($user->ID);
-    $acc = account_row($user->ID);
-    sess_del('pending_2fa', 'enroll_2fa');
-    if ((int)$acc['totp_enabled'] === 1 && trust_valid((int)$user->ID)) {
-        // This browser was remembered after an authenticator code: the password (or Google) was enough this time.
-        login_user((int)$user->ID, $via . '+totp-remembered', $remember);
-        wp_safe_redirect($next);
-        exit;
-    }
-    if ((int)$acc['totp_enabled'] === 1) sess_set('pending_2fa', $state);
-    else sess_set('enroll_2fa', $state + ['secret' => totp_new_secret()]);
-    gatecraft_session_save();
-    wp_safe_redirect(url('/login/2fa'));
-    exit;
-}
-
-/*
- * 2FA is enforced on the session itself, not only at login. A session created by login_user() (after the
- * authenticator code) carries an gatecraft_2fa mark. Any session of a user who needs 2FA without that mark is
- * refused and destroyed: sessions from before 2FA was switched on, users promoted to staff on the core
- * Users screen, and logins made by other plugins that skip the wp_login action.
- */
-add_filter('attach_session_information', function ($info, $userId) {
-    if (!empty($GLOBALS['gatecraft_2fa_passed']) && (int)$GLOBALS['gatecraft_2fa_passed'] === (int)$userId) $info['gatecraft_2fa'] = time();
-    return $info;
-}, 10, 2);
-
-add_filter('determine_current_user', function ($uid) {
-    // Working out the user's capabilities can make another plugin ask for the current user, which runs this filter
-    // again. That inner question gets "nobody" instead of an endless loop; the outer answer is the one WordPress keeps.
-    static $busy = false;
-    if ($busy) return 0;
-    if (!$uid || !staff_2fa_required()) return $uid;
-    $u = get_userdata((int)$uid);
-    $busy = true;
-    try { $needs = $u && gatecraft_user_needs_2fa($u); } finally { $busy = false; }
-    if (!$needs) return $uid;
-    $tokens = WP_Session_Tokens::get_instance((int)$uid);
-    foreach (['logged_in', ''] as $scheme) {
-        $c = wp_parse_auth_cookie('', $scheme);
-        if (!$c || empty($c['token']) || $c['username'] !== $u->user_login) continue;
-        $sess = $tokens->get($c['token']);
-        if ($sess && !empty($sess['gatecraft_2fa'])) return $uid;
-        if ($sess) $tokens->destroy($c['token']);
-    }
-    return 0;
-}, 30);
 
 // Staff sessions are capped at the length set in Settings, even with "Remember me".
 add_filter('auth_cookie_expiration', function ($expiration, $userId) {
@@ -593,7 +503,7 @@ function gatecraft_notify_security_change(int $userId, string $what): void
     audit('security.notice', 'user', $userId, ['what' => $what]);
 }
 
-// Logging out of WordPress also ends the ticketing session (form drafts, 2FA state).
+// Logging out of WordPress also ends the ticketing session (form drafts).
 add_action('wp_logout', function () { gatecraft_session_start(); gatecraft_session_destroy(); });
 
 add_action('deleted_user', function ($id) {
@@ -649,14 +559,6 @@ if (defined('WP_CLI') && WP_CLI) {
     WP_CLI::add_command('gatecraft worker', function () {
         $r = gatecraft_run_worker();
         WP_CLI::success(wp_json_encode($r));
-    });
-    WP_CLI::add_command('gatecraft reset-2fa', function ($args) {
-        $u = get_user_by(is_email($args[0] ?? '') ? 'email' : 'login', $args[0] ?? '');
-        if (!$u) WP_CLI::error('User not found.');
-        q('UPDATE {accounts} SET totp_secret_enc = NULL, totp_enabled = 0, totp_last_step = NULL WHERE user_id = ?', [$u->ID]);
-        revoke_sessions($u->ID);
-        gatecraft_notify_security_change($u->ID, 'The authenticator app on your account was reset from the server. You will set up a new one at your next sign-in');
-        WP_CLI::success('Authenticator reset for ' . $u->user_email . '. They will set it up again at next sign-in.');
     });
     WP_CLI::add_command('gatecraft unlock', function ($args) {
         $u = get_user_by(is_email($args[0] ?? '') ? 'email' : 'login', $args[0] ?? '');
@@ -786,7 +688,7 @@ add_action('admin_init', function () {
 }, 5);
 
 /*
- * Without a dedicated key, authenticator secrets and stored passwords are encrypted with a key made from the site salts in
+ * Without a dedicated key, stored passwords and other secrets are encrypted with a key made from the site salts in
  * wp-config.php. Changing those salts (a common clean-up step after a break-in) would make them unreadable, so admins are
  * asked to add a key of its own. Secrets saved before it was added keep working.
  */

@@ -124,17 +124,11 @@ function security_scan(bool $fetch = true): array
     }
     $advice = [];
     if (!is_ssl() && !str_starts_with(home_url('/'), 'https://')) $advice[] = 'The site address does not start with https://. Use https so sign-ins and payments cannot be read on the way.';
-    if (!staff_2fa_required()) $advice[] = 'Two-step sign-in is not required for staff. Turn it on under Settings > Sign-in and security.';
     if (!setting_on('password_breach_check')) $advice[] = 'New passwords are not checked against known data breaches. Turn this on under Settings > Sign-in and security.';
     if (!setting_on('security_check_wporg')) $advice[] = 'Program files are compared with the file list that came with them. For a stronger check, switch on "Compare program files with WordPress.org" under Settings > Sign-in and security.';
     if (!defined('DISALLOW_FILE_EDIT') || !DISALLOW_FILE_EDIT) $advice[] = 'WordPress lets administrators edit plugin and theme code from the admin. Add define(\'DISALLOW_FILE_EDIT\', true); to wp-config.php so a stolen admin account cannot change program files.';
     if (defined('WP_DEBUG_DISPLAY') && WP_DEBUG_DISPLAY && defined('WP_DEBUG') && WP_DEBUG) $advice[] = 'WordPress shows error details on pages. Set WP_DEBUG_DISPLAY to false in wp-config.php.';
     if (version_compare(PHP_VERSION, '8.2.0', '<')) $advice[] = 'PHP ' . PHP_VERSION . ' no longer gets security fixes. Choose PHP 8.4 or newer in your hosting control panel.';
-    $staff = array_map('intval', get_users(['capability__in' => ['gatecraft_manage', 'gatecraft_admin'], 'fields' => 'ID', 'number' => 500]));
-    if ($staff) {
-        $with = (int)qv('SELECT COUNT(*) FROM {accounts} WHERE totp_enabled = 1 AND user_id IN (' . placeholders($staff) . ')', $staff);
-        if (count($staff) > $with) $advice[] = plural(count($staff) - $with, 'admin or manager account') . ' without an authenticator app. They will be asked to set one up when two-step sign-in is required.';
-    }
     return ['at' => time(), 'version' => security_scan_version(), 'ok' => !$problems, 'problems' => array_slice($problems, 0, 200), 'count' => count($problems), 'notes' => $notes, 'advice' => $advice];
 }
 
@@ -184,7 +178,7 @@ function a_security_check(): void
     }
     $since = ldate('Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS);
     render('admin/security', ['title' => 'Security check', 'nav' => 'gatecraft-security', 'r' => (array)$r,
-        'failed' => (int)qv("SELECT COUNT(*) FROM {audit_log} WHERE action IN ('login.2fa_failed','reauth.failed') AND created_at > ?", [$since]),
+        'failed' => (int)qv("SELECT COUNT(*) FROM {audit_log} WHERE action = 'reauth.failed' AND created_at > ?", [$since]),
         'alerts' => q("SELECT details, created_at FROM {audit_log} WHERE action = 'security.alert' ORDER BY id DESC LIMIT 10")->fetchAll()]);
 }
 

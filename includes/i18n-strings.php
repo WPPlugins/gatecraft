@@ -37,7 +37,6 @@ function i18n_strings(): void
     /* translators: %1$s: a value shown in this sentence */
     __('%1$s bookings were skipped because a booking reference or ticket code already exists here.', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
-    __('%1$s browsers skip the authenticator code.', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
     __('%1$s by email', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
@@ -271,10 +270,8 @@ function i18n_strings(): void
     __(', older than the', 'gatecraft');
     __(', the', 'gatecraft');
     __('. That also works when a zip is larger than the upload limit.', 'gatecraft');
-    __('. Two-step verification:', 'gatecraft');
     __('0 for free', 'gatecraft');
     __('0 tickets', 'gatecraft');
-    __('1 browser skips the authenticator code.', 'gatecraft');
     __('1 day', 'gatecraft');
     __('1 email', 'gatecraft');
     __('1 hour', 'gatecraft');
@@ -297,7 +294,6 @@ function i18n_strings(): void
     __('2 hours', 'gatecraft');
     __('2 orders', 'gatecraft');
     __('2 paid bookings', 'gatecraft');
-    __('2-step', 'gatecraft');
     __('21:9 cinema', 'gatecraft');
     __('24 hours', 'gatecraft');
     __('24-hour (19:00)', 'gatecraft');
@@ -411,8 +407,6 @@ function i18n_strings(): void
     __('Admins only. Every change is recorded in the audit log.', 'gatecraft');
     __('Admit one', 'gatecraft');
     __('Admits', 'gatecraft');
-    __('After a correct WordPress password, staff confirm with a 6-digit code. Turn off only if another 2FA plugin already protects these accounts. Application passwords and XML-RPC sign-in are blocked for these accounts.', 'gatecraft');
-    __('After a correct password, staff confirm with a 6-digit code from an authenticator app. Strongly recommended.', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
     __('After your first update, the version it replaced is kept here so you can go back to it. The last %1$s are kept.', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
@@ -435,7 +429,6 @@ function i18n_strings(): void
     __('All managers and admins, plus the addresses below', 'gatecraft');
     __('All personal data this site holds for', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
-    __('All personal data this site holds for %1$s. Passwords and authenticator secrets are stored only in a form that cannot be read back, so they are not included.', 'gatecraft');
     __('Allow camera access in the browser settings, or type the code.', 'gatecraft');
     __('Allow guest checkout', 'gatecraft');
     __('Allow over capacity', 'gatecraft');
@@ -452,14 +445,10 @@ function i18n_strings(): void
     __('Amber', 'gatecraft');
     __('Amount', 'gatecraft');
     __('Amount to pay', 'gatecraft');
-    __('An administrator reset the authenticator app on your account. You will set up a new one at your next sign-in', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
     __('An administrator sent you a link to choose a new password for %1$s.', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
-    __('An administrator sent you a link to choose a new password for %1$s. The link works once and expires on %2$s. Your authenticator app stays as it is. If you did not expect this email, tell your administrator.', 'gatecraft');
     __('An administrator sent you a link to choose a new password for {brand_name}.', 'gatecraft');
-    __('An administrator sent you a link to choose a new password for {brand_name}. The link works once and expires on {expires}. Your authenticator app stays as it is. If you did not expect this email, tell your administrator.', 'gatecraft');
-    __('An authenticator app was just set up for your account', 'gatecraft');
     __('Announcement deleted.', 'gatecraft');
     __('Announcement hidden.', 'gatecraft');
     __('Announcement is live.', 'gatecraft');
@@ -500,8 +489,6 @@ function i18n_strings(): void
     __('Are you sure?', 'gatecraft');
     __('As set in config.php', 'gatecraft');
     __('Ask an administrator to set a password for you', 'gatecraft');
-    __('Ask another admin to reset your own authenticator, or use: wp gatecraft reset-2fa.', 'gatecraft');
-    __('Ask another administrator to reset your own authenticator, or run: php bin/gatecraft reset-2fa you@example.com', 'gatecraft');
     __('Ask the organiser to erase your personal data?', 'gatecraft');
     __('Ask to erase my data', 'gatecraft');
     __('Ask your administrator to send a new one from Users and roles.', 'gatecraft');
@@ -523,12 +510,7 @@ function i18n_strings(): void
     __('Audience', 'gatecraft');
     __('Audit log', 'gatecraft');
     __('Authentication code', 'gatecraft');
-    __('Authenticator code', 'gatecraft');
-    __('Authenticator removed from an account', 'gatecraft');
-    __('Authenticator reset for', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
-    __('Authenticator reset for %1$s. They will set it up again at next sign-in.', 'gatecraft');
-    __('Authenticator reset. They will set it up again at their next password sign-in.', 'gatecraft');
     __('Automatic', 'gatecraft');
     __('Automatic discounts (without a code)', 'gatecraft');
     __('Automatic emails', 'gatecraft');
@@ -704,7 +686,6 @@ function i18n_strings(): void
     __('Change it to correct a typo. The booking is updated.', 'gatecraft');
     __('Change it under Regional. Locked once the first booking exists.', 'gatecraft');
     __('Change password', 'gatecraft');
-    __('Change your password on your WordPress profile. If you lose your authenticator, ask a ticketing admin to reset it. If you sign in with Google, protect that Google account with 2-step verification.', 'gatecraft');
     __('Check', 'gatecraft');
     __('Check in', 'gatecraft');
     __('Check the connection and scan again.', 'gatecraft');
@@ -943,7 +924,6 @@ function i18n_strings(): void
     __('Done.', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
     __('Done. %1$s cleared.', 'gatecraft');
-    __('Done. Every browser will ask for your authenticator code at the next sign-in.', 'gatecraft');
     __('Door', 'gatecraft');
     __('Door check-in opens', 'gatecraft');
     __('Door scanner', 'gatecraft');
@@ -1039,7 +1019,6 @@ function i18n_strings(): void
     __('Enter a valid mail server name, or leave it empty.', 'gatecraft');
     __('Enter a valid phone number, or leave it empty.', 'gatecraft');
     __('Enter a valid socket path, or leave it empty.', 'gatecraft');
-    __('Enter the 6-digit code from your authenticator app.', 'gatecraft');
     __('Enter the Gmail address to send from.', 'gatecraft');
     __('Enter the address emails are sent from.', 'gatecraft');
     __('Enter the app password for', 'gatecraft');
@@ -1055,10 +1034,8 @@ function i18n_strings(): void
     __('Enter the mail server name, like smtp.example.com.', 'gatecraft');
     __('Enter the start date and time of the copy.', 'gatecraft');
     __('Enter the total seats, or add sections.', 'gatecraft');
-    __('Enter your authenticator code to go on.', 'gatecraft');
     __('Enter your email address.', 'gatecraft');
     __('Enter your name.', 'gatecraft');
-    __('Enter your password and authenticator code to go on.', 'gatecraft');
     __('Enter your password to go on.', 'gatecraft');
     __('Erase', 'gatecraft');
     __('Erase my data', 'gatecraft');
@@ -1143,9 +1120,6 @@ function i18n_strings(): void
     __('Font and style', 'gatecraft');
     __('Footer and contact', 'gatecraft');
     __('Footer text', 'gatecraft');
-    __('For 14 days', 'gatecraft');
-    __('For 30 days', 'gatecraft');
-    __('For 7 days', 'gatecraft');
     __('For attendees', 'gatecraft');
     __('For example 10 for Japanese consumption tax, or 20 for UK VAT.', 'gatecraft');
     __('For example Floor', 'gatecraft');
@@ -1163,7 +1137,6 @@ function i18n_strings(): void
     __('For your security, sign out and sign in again, then install within 10 minutes.', 'gatecraft');
     __('For your security, sign out and sign in again, then set your password within 10 minutes.', 'gatecraft');
     __('For your team only', 'gatecraft');
-    __('Forget remembered browsers', 'gatecraft');
     __('Forget them if you used a shared computer or lost a device. This browser is included.', 'gatecraft');
     __('Forget unfinished checkouts after', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
@@ -1358,7 +1331,6 @@ function i18n_strings(): void
     __('If you can read this, booking emails will reach people too. Check that it did not land in spam.', 'gatecraft');
     __('If you did not expect this email, tell your administrator.', 'gatecraft');
     __('If you did not expect this email, you can ignore it.', 'gatecraft');
-    __('If you sign in with Google, protect that Google account with 2-step verification. To reset your authenticator, ask an admin.', 'gatecraft');
     __('Image dimensions are too large.', 'gatecraft');
     __('Image is too large. The limit is 6 MB.', 'gatecraft');
     __('Image processing', 'gatecraft');
@@ -1631,7 +1603,6 @@ function i18n_strings(): void
     __('Network problem', 'gatecraft');
     __('Never', 'gatecraft');
     __('Never later than the day before the event. Close to the event, konbini is not offered.', 'gatecraft');
-    __('Never: ask every time', 'gatecraft');
     __('New', 'gatecraft');
     __('New accounts are customers and see only their own tickets.', 'gatecraft');
     __('New announcement', 'gatecraft');
@@ -1661,7 +1632,6 @@ function i18n_strings(): void
     __('Next %1$s', 'gatecraft');
     __('Next event', 'gatecraft');
     __('Next event spotlight', 'gatecraft');
-    __('Next, you will set up an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Keep your phone at hand.', 'gatecraft');
     __('No', 'gatecraft');
     __('No address yet', 'gatecraft');
     __('No announcements yet. The first one you publish appears above the event details.', 'gatecraft');
@@ -1853,8 +1823,6 @@ function i18n_strings(): void
     /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
     __('Password link sent to %1$s. It works for %2$s days.', 'gatecraft');
     __('Password saved.', 'gatecraft');
-    __('Password saved. Enter your authenticator code to sign in.', 'gatecraft');
-    __('Password saved. Now set up two-step verification.', 'gatecraft');
     __('Password sign-in is switched off on this site. Use Sign in with Google instead.', 'gatecraft');
     __('Password updated.', 'gatecraft');
     __('Passwords stored with Argon2id hashing', 'gatecraft');
@@ -2044,10 +2012,7 @@ function i18n_strings(): void
     __('Release notes for this version', 'gatecraft');
     __('Release zip (gatecraft-business-x.y.z.zip)', 'gatecraft');
     __('Remaining', 'gatecraft');
-    __('Remember a browser after the code', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
-    __('Remember this browser for %1$s days', 'gatecraft');
-    __('Remembered browsers', 'gatecraft');
     __('Reminder', 'gatecraft');
     __('Remove', 'gatecraft');
     __('Remove key', 'gatecraft');
@@ -2092,8 +2057,6 @@ function i18n_strings(): void
     __('Request to erase personal data in app', 'gatecraft');
     __('Requests to erase data, made by buyers from their account or from the Your data page. Answer within one month.', 'gatecraft');
     __('Require agreement to terms', 'gatecraft');
-    __('Require an authenticator code for staff and administrators', 'gatecraft');
-    __('Require an authenticator code for staff password sign-in', 'gatecraft');
     __('Required', 'gatecraft');
     __('Required to book', 'gatecraft');
     __('Required: nobody can book without agreeing. Before selling in the EU or UK, ask your adviser: there, agreement to marketing must be optional. Important notices about an event someone booked can be sent either way.', 'gatecraft');
@@ -2108,8 +2071,6 @@ function i18n_strings(): void
     __('Reserve tickets', 'gatecraft');
     __('Reserved, not yet paid', 'gatecraft');
     __('Reset', 'gatecraft');
-    __('Reset 2-step', 'gatecraft');
-    __('Reset this person\'s authenticator app?', 'gatecraft');
     __('Reset to default', 'gatecraft');
     __('Restore', 'gatecraft');
     __('Restore a backup', 'gatecraft');
@@ -2281,7 +2242,6 @@ function i18n_strings(): void
     __('Set on server', 'gatecraft');
     __('Set this account to Active first.', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
-    __('Set up an authenticator app for %1$s. Scan this code with Google Authenticator, Microsoft Authenticator, 1Password or similar, then enter the 6-digit code it shows.', 'gatecraft');
     __('Set up at next sign-in', 'gatecraft');
     __('Set up my account', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
@@ -2293,7 +2253,6 @@ function i18n_strings(): void
     __('Settings changed: %1$s', 'gatecraft');
     __('Settings sections', 'gatecraft');
     __('Settings, Checkout', 'gatecraft');
-    __('Setup QR code for your authenticator app', 'gatecraft');
     __('Setup code', 'gatecraft');
     __('Shadow', 'gatecraft');
     __('Sheet', 'gatecraft');
@@ -2394,13 +2353,10 @@ function i18n_strings(): void
     __('Staff', 'gatecraft');
     __('Staff account switched back on', 'gatecraft');
     __('Staff accounts are removed by an administrator, under Staff and roles.', 'gatecraft');
-    __('Staff accounts confirm the sign-in with a code from an authenticator app.', 'gatecraft');
     __('Staff alerts', 'gatecraft');
     __('Staff and roles', 'gatecraft');
     __('Staff can sign in with email and password', 'gatecraft');
-    __('Staff can tick "Remember this browser" when they enter their code, and are not asked again on that browser until then. Their password is still needed. Changing the password or resetting the authenticator forgets every remembered browser.', 'gatecraft');
     __('Staff must sign in again after', 'gatecraft');
-    __('Staff password sign-in always asks for a code from your authenticator app.', 'gatecraft');
     __('Staff sign in', 'gatecraft');
     __('Staff sign in with email and password', 'gatecraft');
     __('Staff: alert email', 'gatecraft');
@@ -2513,8 +2469,6 @@ function i18n_strings(): void
     __('The Gatecraft gate, filling in from the ground up as tickets sell. Shown when tickets are on sale.', 'gatecraft');
     __('The Gatecraft gate, one dot per place, filling in as tickets sell. Shown when tickets are on sale.', 'gatecraft');
     __('The PHP zip extension is missing. Ask your host to enable it.', 'gatecraft');
-    __('The authenticator app on your account was reset from the server. You will set up a new one at your next sign-in', 'gatecraft');
-    __('The authenticator code did not match.', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
     __('The backup comes from %1$s and this site is %2$s. License keys belong to one domain, so add the key issued for this domain afterwards. Stripe webhooks also need this site\'s address.', 'gatecraft');
     __('The backup could not be finished. Check the free disk space.', 'gatecraft');
@@ -2586,8 +2540,6 @@ function i18n_strings(): void
     __('The license is for %1$s, not %2$s.', 'gatecraft');
     __('The limit for every event here. Leave 0 to use the sum of the sections.', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
-    __('The link works once and expires on %1$s. Your authenticator app stays as it is.', 'gatecraft');
-    __('The link works once and expires on {expires}. Your authenticator app stays as it is.', 'gatecraft');
     __('The mail server details changed, so the saved password was cleared. Enter it again.', 'gatecraft');
     __('The mail server refused the user name or password.', 'gatecraft');
     __('The mail server, Stripe and Google sign-in keys are not copied from this page. To move them too, restore on the server with', 'gatecraft');
@@ -2736,7 +2688,6 @@ function i18n_strings(): void
     __('This release needs PHP', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
     __('This release needs PHP %1$s or newer. The server runs %2$s.', 'gatecraft');
-    __('This removes the authenticator app from an account.', 'gatecraft');
     __('This removes the sponsor and its pictures.', 'gatecraft');
     __('This reservation expired', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
@@ -2848,10 +2799,6 @@ function i18n_strings(): void
     __('Turn on 2-Step Verification for the Google account, under Security in your Google Account.', 'gatecraft');
     __('Turn on JavaScript to add sections, or save and add one at a time.', 'gatecraft');
     __('Turn on and sign in', 'gatecraft');
-    __('Two-step secrets encrypted at rest', 'gatecraft');
-    __('Two-step verification', 'gatecraft');
-    __('Two-step verification is required for this account.', 'gatecraft');
-    __('Two-step verification:', 'gatecraft');
     __('Type', 'gatecraft');
     __('Type ERASE to confirm', 'gatecraft');
     __('Type ERASE to confirm.', 'gatecraft');
@@ -3117,7 +3064,6 @@ function i18n_strings(): void
     /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence, %3$s: a value shown in this sentence */
     __('You have been given %1$s access. %2$s at %3$s.', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
-    __('You have been given %1$s access. %2$s. You will set up an authenticator app at your first password sign-in.', 'gatecraft');
     __('You have been given {role} access to {brand_name}.', 'gatecraft');
     __('You have been given {role} access to {brand_name}. Use the button below to choose your password. The link works once and expires on {expires}. If you did not expect this email, you can ignore it.', 'gatecraft');
     __('You have resent many emails in the last hour. Please wait a little.', 'gatecraft');
@@ -3205,7 +3151,6 @@ function i18n_strings(): void
     __('bookings anonymised (references, amounts and tickets kept for your records),', 'gatecraft');
     __('bookings were skipped because a booking reference or ticket code already exists here.', 'gatecraft');
     __('bookings. They were not imported, as you chose.', 'gatecraft');
-    __('browsers skip the authenticator code.', 'gatecraft');
     __('by the backup: events, bookings, tickets, customers, staff accounts and settings. Everyone is signed out, and you sign in again with an admin account from the backup. A copy of this site\'s current database is kept first.', 'gatecraft');
     __('can sign in again.', 'gatecraft');
     __('checkout question', 'gatecraft');
@@ -3255,7 +3200,6 @@ function i18n_strings(): void
     /* translators: %1$s: a value shown in this sentence */
     __('of %1$s available seats', 'gatecraft');
     __('of the app', 'gatecraft');
-    __('on (authenticator app)', 'gatecraft');
     __('on the server, not the database, and are never shown here. Someone who gets into an admin account still cannot read or change them in the browser. Add them to the array in config.php:', 'gatecraft');
     __('or drop it here', 'gatecraft');
     __('or newer. The server runs', 'gatecraft');
@@ -3371,7 +3315,6 @@ function i18n_strings(): void
     __('Add more dates', 'gatecraft');
     __('Add the date to each title', 'gatecraft');
     __('Add these dates (optional)', 'gatecraft');
-    __('Admins get an email at once for changes such as new administrators or managers, payment details, sign-in settings, removed authenticators, many failed staff sign-ins and files that do not match.', 'gatecraft');
     __('After a number of dates', 'gatecraft');
     __('All other dates', 'gatecraft');
     __('Apply changes from this date to others', 'gatecraft');
@@ -3380,7 +3323,6 @@ function i18n_strings(): void
     __('Buyers pass a quick person check (Cloudflare Turnstile) before booking, so bots cannot take the tickets. Most people never see a puzzle.', 'gatecraft');
     __('Capacities of the event and its ticket categories', 'gatecraft');
     __('Change one date first (for example the description or a price), then copy the change to the rest of the series. Tickets already sold keep the price they were sold at.', 'gatecraft');
-    __('Change the passwords of every admin, reset their authenticator apps, and check Staff and roles, the WordPress Users screen and the audit log for anything you do not recognise.', 'gatecraft');
     __('Changed since the release', 'gatecraft');
     __('Check now', 'gatecraft');
     __('Check the list, then create them. Nothing is created until you press the button.', 'gatecraft');
@@ -3476,7 +3418,6 @@ function i18n_strings(): void
     __('Titles', 'gatecraft');
     __('Tue', 'gatecraft');
     __('Tuesday', 'gatecraft');
-    __('Two-step sign-in is not required for staff. Turn it on under Settings > Sign-in and security.', 'gatecraft');
     __('Upload the latest Gatecraft and Gatecraft Pro zips again under Plugins > Add New Plugin > Upload Plugin, and choose to replace the current version. That replaces every program file. Your events and bookings stay.', 'gatecraft');
     __('We could not run the check that you are a person. Please try again in a moment.', 'gatecraft');
     __('Wed', 'gatecraft');
@@ -3487,7 +3428,6 @@ function i18n_strings(): void
     __('Where to get the keys', 'gatecraft');
     __('Which one in the month', 'gatecraft');
     __('WordPress shows error details on pages. Set WP_DEBUG_DISPLAY to false in wp-config.php.', 'gatecraft');
-    __('failed authenticator codes and confirmations', 'gatecraft');
     __('Compare program files with WordPress.org', 'gatecraft');
     __('The hourly Security check compares Gatecraft\'s files with the checksums WordPress.org publishes for this version (downloads.wordpress.org), instead of only the file list that came with them. Only the version number is sent.', 'gatecraft');
     /* translators: %1$s: a value shown in this sentence */
@@ -3891,8 +3831,17 @@ function i18n_strings(): void
     __('Ask for a new code', 'gatecraft');
     __('We email you a code. No password needed.', 'gatecraft');
     __('Email me a code', 'gatecraft');
-    __('Staff sign in with a password and a code from an authenticator app.', 'gatecraft');
     __('Staff sign-in', 'gatecraft');
     __('Sign out everywhere', 'gatecraft');
     __('Forget unfinished checkouts and sign buyers out after', 'gatecraft');
+    __('Staff sign in with their WordPress password.', 'gatecraft');
+    __('Stored secrets encrypted at rest', 'gatecraft');
+    __('failed confirmations', 'gatecraft');
+    __('Change the passwords of every admin, and check Staff and roles, the WordPress Users screen and the audit log for anything you do not recognise.', 'gatecraft');
+    __('Admins get an email at once for changes such as new administrators or managers, payment details, sign-in settings, many failed staff sign-ins and files that do not match.', 'gatecraft');
+    __('Change your password on your WordPress profile. If you sign in with Google, protect that Google account with 2-step verification.', 'gatecraft');
+    /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
+    __('You have been given %1$s access. %2$s.', 'gatecraft');
+    __('Staff roles and an audit log', 'gatecraft');
+    __('Login lockout and an audit log', 'gatecraft');
 }

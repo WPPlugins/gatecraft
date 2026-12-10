@@ -108,7 +108,6 @@ const SETTING_DEFAULTS = [
     // WordPress specific
     'base_slug' => 'events',
     'show_ticket_bar' => '1',
-    'staff_2fa' => '1',
     'password_breach_check' => '0', // contacts an outside service, so off until an admin switches it on
     'security_check_wporg' => '0', // the same: the Security check asks WordPress.org only when switched on
     'free_email_confirm' => '1',
@@ -314,9 +313,10 @@ function card_enabled(): bool
 }
 
 
+/** Two-step sign-in left Gatecraft in 2026.7.1.0. Kept for add-ons that still ask. */
 function staff_2fa_required(): bool
 {
-    return setting_on('staff_2fa');
+    return false;
 }
 
 /**

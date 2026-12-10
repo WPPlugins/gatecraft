@@ -270,7 +270,7 @@ function spam_check(): void
     if ($used->rowCount() === 0) $fail('form already sent');
 }
 
-/** 32-byte key for encrypting 2FA secrets: GATECRAFT_APP_KEY if set, otherwise derived from the site's secret salts. */
+/** 32-byte key for encrypting stored secrets (the label in the key keeps its first name): GATECRAFT_APP_KEY if set, otherwise derived from the site's secret salts. */
 function app_key(): string
 {
     $k = app_key_own();

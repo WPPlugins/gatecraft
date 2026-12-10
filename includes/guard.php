@@ -9,8 +9,7 @@ if (!defined('ABSPATH')) exit;
 
 /*
  * Self-defence for the ticketing admin (the WordPress version of the Business Edition's guard):
- *  - Confirm it's you: the most damaging ticketing actions ask for the password (and the authenticator code when the
- *    person has one) again, so a stolen signed-in browser cannot hand out access, change payment details or copy
+ *  - Confirm it's you: the most damaging ticketing actions ask for the password again, so a stolen signed-in browser cannot hand out access, change payment details or copy
  *    everyone's details.
  *  - Security alerts to every Gatecraft admin, sent at once, for changes an attacker would make.
  *  - A new-browser notice to staff when their account signs in somewhere new.
@@ -27,7 +26,6 @@ const PWNED_RANGE_URL = 'https://api.pwnedpasswords.com/range/';
 /** Why the person is asked again, shown on the confirm page. */
 const GUARD_REASONS = [
     'access' => 'This changes who can sign in to the ticketing admin or what they can do.',
-    'twofa' => 'This removes the authenticator app from an account.',
     'security' => 'This changes how people sign in to this site.',
     'payments' => 'This changes where buyers send their money.',
     'export' => 'This downloads the details of many people at once.',
@@ -89,21 +87,19 @@ function guard_signed_in_with_google(): bool
     return str_starts_with((string)sess_get('login_via', ''), 'google');
 }
 
-/** Problem with the password and code just sent, or null when they prove it is this person. Counts toward a limit. */
+/** Problem with the password just sent, or null when they prove it is this person. Counts toward a limit. */
 function reauth_problem(): ?string
 {
     $u = wp_get_current_user();
     if (!$u->exists()) return 'Sign in again.';
     if (!rate_limit('reauth', (string)$u->ID, 8, 900)) return 'Too many tries. Please wait 15 minutes and try again.';
-    $code = (int)account_row($u->ID)['totp_enabled'] === 1;
     $google = guard_signed_in_with_google();
     if (!$google) {
         // A password is compared as typed: sanitizing would change it. The form was checked by csrf_verify() in dispatch().
         $pass = isset($_POST['_rp']) && is_string($_POST['_rp']) ? wp_unslash($_POST['_rp']) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- see above
         if ($pass === '' || !wp_check_password($pass, $u->user_pass, $u->ID)) { audit('reauth.failed', 'user', $u->ID); return 'Your password is incorrect.'; }
     }
-    if ($code && !totp_verify_user($u->ID, (string)preg_replace('/\D+/', '', post('_rc')))) { audit('reauth.failed', 'user', $u->ID); return 'The authenticator code did not match.'; }
-    if ($google && !$code && time() - (int)sess_get('login_at', 0) > 600) return 'For your security, sign out and sign in again, then do this within 10 minutes.';
+    if ($google && time() - (int)sess_get('login_at', 0) > 600) return 'For your security, sign out and sign in again, then do this within 10 minutes.';
     return null;
 }
 
@@ -113,12 +109,11 @@ function a_guard_confirm_page(): void
     $p = guard_pending($k);
     // This page is printed inside wp-admin (too late to redirect), so an unknown or old request gets a plain message.
     if (!$p) { render('admin/error', ['code' => 410, 'title' => 'This confirmation has expired', 'message' => 'Go back and do it again. You will be asked to confirm it is you.', 'back' => '/admin', 'backLabel' => 'Back to dashboard']); return; }
-    $code = (int)account_row(get_current_user_id())['totp_enabled'] === 1;
     $google = guard_signed_in_with_google();
     $back = (string)$p['back'];
     nocache_headers();
     render('admin/confirm', ['title' => 'Confirm it\'s you', 'nav' => '', 'k' => $k, 'why' => GUARD_REASONS[$p['why']] ?? GUARD_REASONS['access'],
-        'askPassword' => !$google, 'askCode' => $code, 'hasFiles' => !empty($p['files']),
+        'askPassword' => !$google, 'hasFiles' => !empty($p['files']),
         'back' => $back !== '' && wp_validate_redirect($back, '') !== '' ? $back : '/admin']);
 }
 
@@ -189,7 +184,7 @@ function security_alert(string $title, string $body, string $link = '/admin/audi
 /** Settings an attacker would change, with a plain line for each one that is about to change. */
 function settings_watch_changes(array $out): array
 {
-    $labels = ['staff_2fa' => 'Two-step sign-in for staff', 'admin_ip_allowlist' => 'Admin allowed addresses', 'password_breach_check' => 'Breached password check',
+    $labels = ['admin_ip_allowlist' => 'Admin allowed addresses', 'password_breach_check' => 'Breached password check',
         'login_max_attempts' => 'Sign-in attempts before a pause', 'login_lock_minutes' => 'Sign-in pause', 'staff_session_hours' => 'Staff session length',
         'session_idle_minutes' => 'Idle sign-out', 'free_email_confirm' => 'Email confirmation for free tickets', 'mail_from_address' => 'Email sender address', 'reply_to' => 'Reply-to address',
         // Which ways of paying take money: switching one on (after a new payment service is set up) alerts every admin.
@@ -309,7 +304,6 @@ function guard_browser_name(string $ua): string
     return "$b on $os";
 }
 
-// Runs after the 2FA step (priority 1), which stops a sign-in that still needs the code; this sees only finished sign-ins.
 add_action('wp_login', function ($login, $user) {
     if (!$user instanceof WP_User || !($user->has_cap('gatecraft_checkin') || $user->has_cap('manage_options'))) return;
     try { guard_device_seen($user); } catch (Throwable $t) { log_debug('new browser check: ' . $t->getMessage()); }

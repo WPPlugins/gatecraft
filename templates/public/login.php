@@ -28,7 +28,7 @@
       </form>
     <?php endif; ?>
     <div class="divider-top stack-sm">
-      <p class="tiny muted">Staff sign in with a password and a code from an authenticator app.</p>
+      <p class="tiny muted">Staff sign in with their WordPress password.</p>
       <a class="btn btn-block" href="<?php echo esc_url( $wpLogin ); ?>">Staff sign-in</a>
     </div>
   </div>

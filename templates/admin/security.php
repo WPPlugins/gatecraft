@@ -29,7 +29,7 @@ foreach ($gc_problems as [$gc_kind, $gc_path]) $gc_groups[$gc_kind][] = $gc_path
     <li>If you or your developer changed these files on purpose, put the original files back.</li>
     <li>If you did not, treat it as a break-in. Download the files listed above for your records, then delete the files that should not be here, using your hosting file manager.</li>
     <li>Upload the latest Gatecraft and Gatecraft Pro zips again under Plugins > Add New Plugin > Upload Plugin, and choose to replace the current version. That replaces every program file. Your events and bookings stay.</li>
-    <li>Change the passwords of every admin, reset their authenticator apps, and check Staff and roles, the WordPress Users screen and the audit log for anything you do not recognise.</li>
+    <li>Change the passwords of every admin, and check Staff and roles, the WordPress Users screen and the audit log for anything you do not recognise.</li>
     <li>Ask your hosting company to scan your account. If a file comes back, the way in may be another plugin, a theme or another site on the same hosting account.</li>
   </ol>
 </section>
@@ -45,11 +45,11 @@ foreach ($gc_problems as [$gc_kind, $gc_path]) $gc_groups[$gc_kind][] = $gc_path
 <section class="card stack">
   <h2>Last 7 days</h2>
   <div class="sc-facts">
-    <div><strong><?php echo (int)$failed; ?></strong><span>failed authenticator codes and confirmations</span></div>
+    <div><strong><?php echo (int)$failed; ?></strong><span>failed confirmations</span></div>
   </div>
   <?php if ($alerts): ?>
     <h3 class="sc-h">Recent security alerts</h3>
     <ul class="sc-alerts"><?php foreach ($alerts as $gc_al): $gc_d = json_decode((string)$gc_al['details'], true); ?><li><span translate="no"><?php echo esc_html( (string)($gc_d['title'] ?? '') ); ?></span> <span class="small muted"><?php echo esc_html( fmt_dt($gc_al['created_at']) ); ?></span></li><?php endforeach; ?></ul>
   <?php endif; ?>
-  <p class="small muted">Admins get an email at once for changes such as new administrators or managers, payment details, sign-in settings, removed authenticators, many failed staff sign-ins and files that do not match.</p>
+  <p class="small muted">Admins get an email at once for changes such as new administrators or managers, payment details, sign-in settings, many failed staff sign-ins and files that do not match.</p>
 </section>

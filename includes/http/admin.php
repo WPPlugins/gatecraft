@@ -76,7 +76,6 @@ function admin_routes(): array
         ['GET', '/admin/users', 'a_users', 'users'],
         ['POST', '/admin/users/invite', 'a_user_invite', 'users'],
         ['POST', '/admin/users/{id}/update', 'a_user_update', 'users'],
-        ['POST', '/admin/users/{id}/reset-2fa', 'a_user_reset_2fa', 'users'],
 
         ['GET', '/admin/settings', 'a_settings', 'settings'],
         ['POST', '/admin/settings', 'a_settings_save', 'settings'],
@@ -897,6 +896,9 @@ function a_checkin_scan(int $eventId): void
         }
     }
     q('INSERT INTO {checkin_scans} (event_id, ticket_id, user_id, result, created_at) VALUES (?,?,?,?,?)', [$eventId, $t['id'] ?? null, $u['id'], $result, now()]);
+    // Add-ons can add to the line door staff see for a ticket that is let in or was already used (Gatecraft Membership adds
+    // the member's level). The scanner prints it as plain text.
+    if ($t && !$moved && in_array($result, ['ok', 'duplicate'], true)) $detail = (string)apply_filters('gatecraft_checkin_detail', $detail, (int)$t['order_id'], $eventId);
     json_out(['result' => $result, 'title' => $title, 'detail' => $detail, 'checked_in' => (int)checkin_counts($eventId)['done']]);
 }
 
@@ -1005,7 +1007,7 @@ function a_user_invite(): void
         queue_template_email($email, '', 'staff_invite', ['role' => $role === 'manager' ? 'Manager' : 'Check-in staff', 'expires' => fmt_dt(ldate('Y-m-d H:i:s', time() + $life))], $link);
     } else {
         queue_template_email($email, '', 'staff_alert', ['alert_title' => 'You have ticketing access at ' . setting('brand_name'),
-            'alert_body' => 'You have been given ' . ($role === 'manager' ? 'manager' : 'check-in') . ' access. Sign in with your WordPress account' . (google_signin_on() ? ' or with Google using this email address' : '') . '. You will set up an authenticator app at your first password sign-in.'], admin_url('admin.php?page=gatecraft'));
+            'alert_body' => 'You have been given ' . ($role === 'manager' ? 'manager' : 'check-in') . ' access. Sign in with your WordPress account' . (google_signin_on() ? ' or with Google using this email address' : '') . '.'], admin_url('admin.php?page=gatecraft'));
     }
     audit('user.invite', 'user', $u->ID, ['email' => $email, 'role' => $role]);
     flash('success', "Invite sent to $email.");
@@ -1030,20 +1032,6 @@ function a_user_update(int $id): void
     if ($status === 'active' && $before[1] !== 'active' && $role !== 'customer') security_alert('Staff account switched back on', $u->user_email . ' can sign in to the ticketing admin again as ' . $role . '.', '/admin/users');
     audit('user.update', 'user', $id, ['role' => $role, 'status' => $status, 'was' => $before]);
     flash('success', 'Access updated. Their open sessions were signed out.');
-    back_to('/admin/users');
-}
-
-function a_user_reset_2fa(int $id): void
-{
-    if ($id === (int)current_user()['id']) fail('Ask another admin to reset your own authenticator, or use: wp gatecraft reset-2fa.');
-    if (user_can($id, 'manage_options') && !current_user_can('manage_options')) fail('Only a WordPress administrator can reset the authenticator of another WordPress administrator.');
-    sensitive_confirm('twofa');
-    q('UPDATE {accounts} SET totp_secret_enc = NULL, totp_enabled = 0, totp_last_step = NULL WHERE user_id = ?', [$id]);
-    revoke_sessions($id);
-    audit('user.reset_2fa', 'user', $id);
-    gatecraft_notify_security_change($id, 'An administrator reset the authenticator app on your account. You will set up a new one at your next sign-in');
-    security_alert('Authenticator removed from an account', 'The authenticator app was removed from ' . (string)(get_userdata($id)->user_email ?? 'user ' . $id) . '. They set up a new one at their next sign-in.', '/admin/users');
-    flash('success', 'Authenticator reset. They will set it up again at their next password sign-in.');
     back_to('/admin/users');
 }
 
@@ -1085,7 +1073,7 @@ function setting_rules(string $tab): array
             array_merge(...array_map(fn($k) => ["alert_{$k}_app" => ['bool'], "alert_{$k}_email" => ['bool']], array_keys(alert_types()))),
             ['capacity_threshold' => ['int', 1, 100], 'alert_recipients' => ['enum', ['staff', 'list']], 'alert_emails' => ['emails'],
              'expired_email' => ['bool'], 'daily_summary_enabled' => ['bool'], 'daily_summary_time' => ['time']]),
-        'security' => ['free_email_confirm' => ['bool'], 'unpaid_hold_percent' => ['int', 10, 100], 'staff_2fa' => ['bool'], 'password_breach_check' => ['bool'], 'security_check_wporg' => ['bool'], 'session_idle_minutes' => ['int', 5, 1440],
+        'security' => ['free_email_confirm' => ['bool'], 'unpaid_hold_percent' => ['int', 10, 100], 'password_breach_check' => ['bool'], 'security_check_wporg' => ['bool'], 'session_idle_minutes' => ['int', 5, 1440],
             'staff_session_hours' => ['int', 1, 24], 'login_max_attempts' => ['int', 3, 20], 'login_lock_minutes' => ['int', 1, 1440], 'code_tries' => ['int', 5, 200], 'admin_ip_allowlist' => ['ips']],
         'legal' => ['terms_text' => ['text', $t['doc']], 'refund_text' => ['text', $t['doc']], 'privacy_text' => ['text', $t['doc']], 'checkout_agreement' => ['text', 300], 'business_details' => ['text', 5000]],
         'regional' => ['date_format' => ['enum', ['en', 'ymd', 'us']], 'time_format' => ['enum', ['24', '12']], 'currency' => ['enum', ['JPY', 'USD', 'EUR', 'GBP', 'AUD', 'CAD', 'SGD', 'INR', 'PLN', 'CHF', 'SEK', 'DKK']], 'delete_data_on_uninstall' => ['bool']],

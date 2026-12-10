@@ -4,7 +4,7 @@ Tags: event tickets, ticket sales, event registration, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2026.6.0.1
+Stable tag: 2026.7.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,9 +59,9 @@ Ticket pages live at one address on your site (default: /events/) and use your t
 * Free bookings confirmed by email before tickets are issued, so bots cannot claim every free place.
 * High-demand protection: a quick person check at checkout (Cloudflare Turnstile) for events where bots would otherwise take the tickets.
 * A limit on how much of a paid event bookings that are not paid yet can hold at once, so nobody can hold your tickets without paying.
-* Staff roles for managers and door staff, two-step sign-in for staff with a trusted browser option, login lockout and an audit log. Uploaded images are re-encoded and strict security headers are sent.
-* Confirm it's you: before risky changes, such as giving someone staff access, changing payment details or sign-in settings, or downloading many people's details, staff enter their password (and authenticator code) again, at most once every 15 minutes.
-* Security alerts by email to every Gatecraft admin straight away: new WordPress administrators or ticketing managers, payment details or sign-in settings changed, authenticators removed and many failed staff sign-ins. Staff also get an email when their account signs in from a browser it has not used before.
+* Staff roles for managers and door staff, login lockout and an audit log. Uploaded images are re-encoded and strict security headers are sent.
+* Confirm it's you: before risky changes, such as giving someone staff access, changing payment details or sign-in settings, or downloading many people's details, staff enter their password again, at most once every 15 minutes.
+* Security alerts by email to every Gatecraft admin straight away: new WordPress administrators or ticketing managers, payment details or sign-in settings changed and many failed staff sign-ins. Staff also get an email when their account signs in from a browser it has not used before.
 * An optional check that refuses passwords found in known data breaches (off until you switch it on).
 * Security check: every Gatecraft program file is compared once an hour with the file list of the release (and, if you switch it on, with the checksums WordPress.org publishes). Changed, missing or unexpected files, including program files in the Gatecraft uploads folder, are reported to every admin at once.
 * Personal data export and erase through WordPress's privacy tools, and consent to hear from you collected at checkout, with an Audience list of who agreed, the wording and the date.
@@ -139,7 +139,6 @@ Ticket pages are wrapped in your theme's header and footer. Each release is test
 = What are the WP-CLI commands? =
 
     wp gatecraft worker                        Run the background work now.
-    wp gatecraft reset-2fa <login-or-email>    Clear a staff member's authenticator.
     wp gatecraft unlock <login-or-email>       Clear sign-in lockouts.
 
 == Screenshots ==
@@ -224,6 +223,10 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log. For buyers who sign in, an account holds their email address and name (both encrypted), the Google account ID if they used Google sign-in, and the time of the last sign-in. For staff accounts, a cookie (gatecraft_dev) and a list of up to 20 browsers the account has used are kept, to send the new-browser notice.
 
 == Changelog ==
+
+= 2026.7.1.0 =
+* Changed: Gatecraft no longer adds its own two-step sign-in for staff. Staff sign in with their WordPress account as on the rest of your site. If you want a second step, use a WordPress two-factor plugin: it now covers Gatecraft too.
+* Security and reliability improvements.
 
 = 2026.6.0.1 =
 * Security and reliability improvements.
@@ -411,7 +414,7 @@ The first public release. Versions are numbered YEAR.RELEASE.FEATURE.PATCH from 
 * A check-in scanner in the browser on any phone or tablet, and a door staff role.
 * An audience list with news and notices, and import of contacts and past bookings from Peatix, Eventbrite, Ticket Tailor, LivePocket, TIGET or any CSV file.
 * A dashboard, reports, CSV exports, notifications, a daily summary, email and audit logs, and a quick finder (Ctrl+K).
-* Staff roles, two-step sign-in, personal data export and erasure, and English and Japanese throughout.
+* Staff roles, personal data export and erasure, and English and Japanese throughout.
 * "Match my theme", the [gatecraft_event] shortcode (works on Elementor pages) and a description editor with the Media Library.
 * The Gatecraft brand in the admin and About Gatecraft. Your own logo and colours on the ticket pages, emails and tickets, and an optional "Powered by Gatecraft" line, off unless you turn it on.
 * Gatecraft Pro adds approval before payment, checkout questions, automatic and group discounts, a waiting list, repeating events, Apple and Google Wallet passes, reminders and messages to ticket holders, Excel exports, more reports and Google Sheets sync.

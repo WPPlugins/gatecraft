@@ -29,15 +29,12 @@ function public_routes(): array
         ['GET', '/t/{token}', 'h_holder_ticket', null],
         ['GET', '/t/{token}/calendar.ics', 'h_holder_ics', null],
         ['GET', '/login', 'h_login', null],
-        ['GET', '/login/2fa', 'h_twofa', null],
-        ['POST', '/login/2fa', 'h_twofa_post', null],
         ['POST', '/login/code', 'h_login_code', null],
         ['POST', '/login/verify', 'h_login_verify', null],
         ['POST', '/logout', 'h_logout', null],
         ['POST', '/logout/everywhere', 'h_logout_everywhere', null],
         ['GET', '/account', 'h_account', null],
         ['GET', '/account/security', 'h_security', null],
-        ['POST', '/account/security/forget-browsers', 'h_trust_forget', null],
         ['POST', '/webhooks/stripe', 'h_stripe_webhook', null],
         ['POST', '/webhooks/paypal', 'h_paypal_webhook', null],
         ['POST', '/webhooks/razorpay', 'h_razorpay_webhook', null],
@@ -478,53 +475,6 @@ function h_login_verify(): void
 {
     set_back('/login');
     redirect(customer_code_verify(post('code')));
-}
-
-function twofa_state(): array
-{
-    $s = (sess_get('pending_2fa') ?? sess_get('enroll_2fa'));
-    if (!$s || time() - $s['at'] > 600) {
-        sess_del('pending_2fa', 'enroll_2fa');
-        flash('error', 'Your sign-in timed out. Please sign in again.');
-        wp_safe_redirect(wp_login_url());
-        exit;
-    }
-    return [$s, sess_has('enroll_2fa')];
-}
-
-function h_twofa(): void
-{
-    [$s, $enroll] = twofa_state();
-    $email = strtolower((string)get_userdata((int)$s['uid'])->user_email);
-    render('public/twofa', ['title' => 'Two-step verification', 'enroll' => $enroll, 'secret' => $enroll ? $s['secret'] : null,
-        'qr' => $enroll ? qr_svg(totp_uri($s['secret'], $email)) : null, 'email' => $email]);
-}
-
-function h_twofa_post(): void
-{
-    [$s, $enroll] = twofa_state();
-    rate_limit_or_abort('2fa', 8, 900, (string)$s['uid']);
-    $code = post('code');
-    if ($enroll) {
-        $step = totp_match($s['secret'], $code, null);
-        if ($step === null) { flash('error', 'That code did not match. Check the time on your phone and try again.'); redirect('/login/2fa'); }
-        account_touch((int)$s['uid']);
-        q('UPDATE {accounts} SET totp_secret_enc = ?, totp_enabled = 1, totp_last_step = ? WHERE user_id = ?', [encrypt_secret($s['secret']), $step, $s['uid']]);
-        audit('2fa.enrolled', 'user', $s['uid']);
-        gatecraft_notify_security_change((int)$s['uid'], 'An authenticator app was just set up for your account');
-    } elseif (!totp_verify_user($s['uid'], $code)) {
-        audit('login.2fa_failed', 'user', $s['uid']);
-        flash('error', 'That code did not match. Try the newest code in your app.');
-        redirect('/login/2fa');
-    }
-    $user = get_userdata((int)$s['uid']);
-    if (!$user || account_row((int)$s['uid'])['status'] !== 'active') { sess_del('pending_2fa', 'enroll_2fa'); fail('This account is disabled.'); }
-    // Read the form before signing in: the nonce of this form belongs to the visitor who was not signed in yet.
-    $trustBrowser = post_bool('remember_browser');
-    login_user((int)$s['uid'], ($s['via'] ?? 'password') . '+totp', !empty($s['remember']));
-    if ($trustBrowser) trust_remember((int)$s['uid']);
-    wp_safe_redirect($s['next'] ?: admin_url());
-    exit;
 }
 
 function h_logout(): void

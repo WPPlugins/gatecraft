@@ -39,6 +39,7 @@ if (!defined('ABSPATH')) exit;
  *   gatecraft_guest_pass_art    string    SVG drawn behind a guest pass
  *   gatecraft_page_language     ?string   the language a public page is in, from a multilingual plugin (see current_language())
  *   gatecraft_language_menu     string    the language menu's HTML, second argument true for the account and admin menus
+ *   gatecraft_checkin_detail    string    the line door staff see after a scan that lets a ticket in or finds it used (plain text); order id, event id
  *
  * Actions
  *   gatecraft_slot_{name}       output inside a screen, see slot()
@@ -49,6 +50,7 @@ if (!defined('ABSPATH')) exit;
  *   gatecraft_order_paid        order id: a booking was confirmed (paid, free or added by staff)
  *   gatecraft_ticket_checked_in ticket id, order id, event id: a ticket was let in at the door (scanner or staff booking)
  *   gatecraft_ticket_checkin_undone  ticket id, order id: staff undid a check-in
+ *   gatecraft_checkout_verify   event row: before a booking is made; stop it with fail(), for example a person check or a members-only ticket
  */
 
 /** Features the free plugin has itself (they were in Gatecraft Pro before WF.2026.3.0.0). */

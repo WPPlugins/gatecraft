@@ -66,7 +66,7 @@ $journey = [
         $L('That is the whole job. Afterwards the numbers are waiting: revenue, tickets sold, a daily sales chart, and CSV exports of bookings and attendees.', 'それがすべての仕事です。終演後には数字が待っています。売上、販売枚数、日別の販売グラフ、予約と参加者の CSV 出力。'),
         [['Dashboard, sales reports and CSV exports', 'ダッシュボード、販売レポート、CSV 出力', false],
          ['Excel export and Google Sheets sync', 'Excel 出力と Google スプレッドシート連携', true],
-         ['Staff roles, two-step sign-in and an audit log', 'スタッフ権限、2段階認証、監査ログ', false]]],
+         ['Staff roles and an audit log', 'スタッフ権限、監査ログ', false]]],
 ];
 
 // [group, [[English, Japanese, in Free]...]]. Everything in Free is also in Pro.
@@ -115,7 +115,7 @@ $matrix = [
         ['Discount performance report', '割引の実績レポート', false],
         ['Google Sheets sync', 'Google スプレッドシート連携', false]]],
     [$L('Security and privacy', 'セキュリティとプライバシー'), [
-        ['Two-step sign-in, login lockout and an audit log', '2段階認証、ログインロックアウト、監査ログ', true],
+        ['Login lockout and an audit log', 'ログインロックアウト、監査ログ', true],
         ['Personal data export and erase through WordPress privacy tools', 'WordPress のプライバシーツールによる個人データの出力と削除', true]]],
     [$L('Updates and support', 'アップデートとサポート'), [
         ['Updates from WordPress.org', 'WordPress.org からのアップデート', true],

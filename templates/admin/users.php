@@ -9,7 +9,7 @@
 </form>
 <section class="card card-flush">
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Person</th><th>Access</th><th>2-step</th><th>Last ticketing sign-in</th><th></th></tr></thead>
+    <thead><tr><th>Person</th><th>Access</th><th>Last ticketing sign-in</th></tr></thead>
     <tbody>
     <?php foreach ($rows as $r): $gc_self = (int)$r['id'] === (int)$me['id']; ?>
       <tr>
@@ -30,9 +30,7 @@
           </form>
           <?php endif; ?>
         </td>
-        <td class="small"><?php if ($r['totp_enabled']): ?><span class="text-green strong">On</span><?php else: ?><?php echo esc_html( staff_2fa_required() ? 'At next password sign-in' : 'Off' ); ?><?php endif; ?></td>
         <td class="small nowrap"><?php echo $r['last_login_at'] ? esc_html(fmt_short($r['last_login_at'])) : 'Never'; ?></td>
-        <td class="num"><?php if ($r['totp_enabled'] && !$gc_self): ?><form method="post" action="/admin/users/<?php echo (int)$r['id']; ?>/reset-2fa" class="inline-form" data-confirm="Reset this person's authenticator app?"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-sm" type="submit">Reset 2-step</button></form><?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
     </tbody>
