@@ -295,6 +295,7 @@ $hours = fn(array $list, string $unit) => array_combine(array_map('strval', $lis
     <section class="card">
       <h2>Protection from bots</h2>
       <?php echo wp_kses( $toggle('free_email_confirm', 'Free bookings: confirm the email address first', 'Free tickets are issued after the buyer opens a link in an email. A bot cannot claim every free place with made-up addresses. Signed-in buyers booking with their own address skip this step.'), allowed_html() ); ?>
+      <div class="form-grid mt-16"><?php echo wp_kses( field('select', 'unpaid_hold_percent', 'Most of an event that unpaid bookings can hold', $gc_s('unpaid_hold_percent'), ['options' => ['25' => '25% of its places', '50' => '50% of its places', '75' => '75% of its places', '100' => 'No limit'], 'help' => 'Bookings waiting for payment hold places until they expire. This stops many connections from holding a paid event without paying. Free bookings and approval requests do not count. It applies while high-demand protection is off for the event.']), allowed_html() ); ?></div>
       <?php slot('settings_security_bots'); ?>
     </section>
     <section class="card form-grid">

@@ -3852,4 +3852,27 @@ function i18n_strings(): void
     /* translators: %1$s: a value shown in this sentence, %2$s: a value shown in this sentence */
     __('Saved. %1$s takes effect on %2$s. This site already takes payments another way, or a payment service was disconnected in the last week, so a new one waits a day. Every admin has been told, and any admin can cancel it until then.', 'gatecraft');
     __('Cards, Apple Pay, Google Pay, and local methods in Japan, Europe and the US', 'gatecraft');
+    __('Only unlisted events have a private address.', 'gatecraft');
+    __('The event has a new private address. The old address no longer works. Share the new one from the Page address field.', 'gatecraft');
+    __('Unlisted events with addresses that could be guessed now have private addresses. The old addresses no longer work.', 'gatecraft');
+    __('Every unlisted event already has a private address.', 'gatecraft');
+    __('The page address changed. The old address no longer works, so share the new one.', 'gatecraft');
+    __('Some unlisted events have an address that can be guessed from the title, because it was made before unlisted events got a private code. Anyone who guesses it can open the page and book. They are marked "Guessable address" in the list.', 'gatecraft');
+    __('Give these events new private addresses? Their old addresses stop working at once, also in emails and posts already shared, and pages that show them with a widget, block or shortcode need the event picked again. Tickets and bookings keep working.', 'gatecraft');
+    __('Give them private addresses', 'gatecraft');
+    __('Open each event marked below and give it a new private address, or ask an administrator.', 'gatecraft');
+    __('Guessable address', 'gatecraft');
+    __('Private address', 'gatecraft');
+    __('This address can be guessed from the title, because it was made before unlisted events got a private code. Anyone who guesses it can open the page and book. Give the event a new private address.', 'gatecraft');
+    __('Only people with the link can find this event. If the link was shared more widely than you wanted, give the event a new private address.', 'gatecraft');
+    __('Give this event a new private address? The old address stops working at once, also in emails and posts already shared, and pages that show this event with a widget, block or shortcode need the event picked again. Tickets and bookings keep working.', 'gatecraft');
+    __('Give this event a new private address', 'gatecraft');
+    __('Most of an event that unpaid bookings can hold', 'gatecraft');
+    __('25% of its places', 'gatecraft');
+    __('50% of its places', 'gatecraft');
+    __('75% of its places', 'gatecraft');
+    __('Bookings waiting for payment hold places until they expire. This stops many connections from holding a paid event without paying. Free bookings and approval requests do not count. It applies while high-demand protection is off for the event.', 'gatecraft');
+    __('Many tickets for this event are waiting for payment right now. Please try again in a few minutes.', 'gatecraft');
+    __('Bookings refused: too many unpaid places', 'gatecraft');
+    __('Many places for this event are held by bookings that are not paid yet, so new bookings were refused for now. If this is a real sales rush, switch on high-demand protection for the event. If not, someone may be holding tickets without paying.', 'gatecraft');
 }

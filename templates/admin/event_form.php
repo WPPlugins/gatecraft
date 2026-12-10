@@ -87,6 +87,21 @@ $cover = upload_url($ev['cover_image']);
   </div>
 </form>
 
+<?php if (!$isNew && $ev['visibility'] === 'unlisted'): ?>
+<section class="card stack">
+  <h2>Private address</h2>
+  <?php if (event_address_guessable($ev)): ?>
+  <div class="alert alert-warn">This address can be guessed from the title, because it was made before unlisted events got a private code. Anyone who guesses it can open the page and book. Give the event a new private address.</div>
+  <?php else: ?>
+  <p class="small muted">Only people with the link can find this event. If the link was shared more widely than you wanted, give the event a new private address.</p>
+  <?php endif; ?>
+  <form method="post" action="/admin/events/<?php echo (int)$ev['id']; ?>/renew-address" data-confirm="Give this event a new private address? The old address stops working at once, also in emails and posts already shared, and pages that show this event with a widget, block or shortcode need the event picked again. Tickets and bookings keep working.">
+    <?php echo wp_kses( csrf_field(), allowed_html() ); ?>
+    <button class="btn btn-sm" type="submit">Give this event a new private address</button>
+  </form>
+</section>
+<?php endif; ?>
+
 <?php if (!$isNew): ?>
 <section class="card stack">
   <h2>Danger zone</h2>

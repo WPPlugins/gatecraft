@@ -981,6 +981,29 @@ function event_private_slug(string $slug): string
     return rtrim(substr($slug, 0, 100), '-') . '-' . bin2hex(random_bytes(6));
 }
 
+/** True for an unlisted event whose address has no private part (made before private addresses existed): it can be guessed from the title. */
+function event_address_guessable(array $ev): bool
+{
+    return ($ev['visibility'] ?? 'public') === 'unlisted' && !preg_match('/-[a-f0-9]{12}$/', (string)$ev['slug']);
+}
+
+/**
+ * Gives an unlisted event a new private address and returns it. The old address stops working at once, also when it
+ * already had a private part (a link that was shared too widely). Tickets and bookings keep working: they use the event's id.
+ */
+function event_renew_private_slug(int $id): string
+{
+    return tx(function () use ($id) {
+        $ev = q1('SELECT id, slug, visibility FROM {events} WHERE id = ? FOR UPDATE', [$id]);
+        if (!$ev) abort(404);
+        if ($ev['visibility'] !== 'unlisted') fail('Only unlisted events have a private address.');
+        $base = rtrim(substr(event_slug_base((string)$ev['slug']), 0, 100), '-') ?: 'event';
+        do { $slug = $base . '-' . bin2hex(random_bytes(6)); } while (qv('SELECT 1 FROM {events} WHERE slug = ?', [$slug]));
+        q('UPDATE {events} SET slug = ?, updated_at = ? WHERE id = ?', [$slug, now(), $id]);
+        return $slug;
+    });
+}
+
 /** Crockford base32 (no I, L, O, U): readable, unambiguous codes. */
 function random_code(int $len): string
 {

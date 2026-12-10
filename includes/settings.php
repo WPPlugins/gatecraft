@@ -71,6 +71,7 @@ const SETTING_DEFAULTS = [
     'hold_minutes' => '20',
     'pay_konbini' => '0', 'pay_paypay_stripe' => '0', 'konbini_days' => '3', 'pay_local_eu' => '0', 'pay_sepa' => '0', 'pay_cashapp' => '0', 'pay_amazon' => '0', 'pay_ach' => '0', 'pay_later_us' => '0',
     'offline_hold_hours' => '48',
+    'unpaid_hold_percent' => '50',
     'offline_methods' => '',
     'approval_hold_days' => '7',
     'tax_note' => 'Prices include consumption tax.',

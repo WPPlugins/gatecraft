@@ -4,17 +4,17 @@ Tags: event tickets, ticket sales, event registration, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2026.5.2.0
+Stable tag: 2026.5.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Sell event tickets from your own WordPress site: Stripe, PayPal and offline payments, QR tickets by email, a phone door scanner, no fee per ticket.
+A free box office for WordPress: card, PayPal and local payments, QR tickets, a phone door scanner and built-in security. No fee per ticket.
 
 == Description ==
 
-Gatecraft turns your WordPress site into a box office for the events you run. Buyers pay you directly through your own Stripe, PayPal or offline methods, get QR tickets by email, and your door staff check them in with a phone browser. Gatecraft takes no fee per ticket, and bookings stay in your own WordPress database.
+Gatecraft turns your WordPress site into a complete box office for the events you run. Buyers pay you directly, get QR tickets by email, and your door staff check them in with a phone browser. Gatecraft takes no fee per ticket, bookings stay in your own WordPress database, and the security a ticket seller needs is built in and free.
 
-It suits any event that needs tickets: concerts, conferences, community gatherings, workshops, networking nights and more.
+It suits any event that needs tickets: concerts, conferences, community gatherings, workshops, festivals, networking nights and more, anywhere in the world.
 
 https://www.youtube.com/watch?v=Ne8L5KGtsyU
 
@@ -22,43 +22,67 @@ The tour shows every edition. Some features need Gatecraft Pro.
 
 Ticket pages live at one address on your site (default: /events/) and use your theme's header and footer. Everything else is managed under the "Gatecraft" menu in wp-admin, where Gatecraft has its own sidebar with your pages grouped by the job at hand.
 
-* Events and venues, with ticket categories that each have a price and a capacity (for example Gold 5,000, Silver 2,500, Standard 1,500).
+= Sell tickets =
+
+* Events and venues, with ticket categories that each have a price and a capacity (for example VIP 120, Standard 45, Student 25).
 * Overselling is prevented with database row locks, also when many people buy at once.
-* Card payments with Stripe Checkout, and offline payments you define yourself (bank transfer, PayPay, cash and so on) with your own instructions. Choose which methods each event allows. Offline bookings wait as "Payment to confirm" until you confirm the payment, then the buyer receives their tickets.
-* Local payment methods through Stripe next to cards: iDEAL, Bancontact, EPS, Przelewy24, BLIK, TWINT and SEPA Direct Debit in Europe, konbini and PayPay in Japan, and Cash App Pay, Amazon Pay, Affirm, Klarna, Afterpay and ACH bank debit in the US.
-* PayPal, and Razorpay for events in India (UPI, cards including RuPay, netbanking and wallets). Refunds from the booking page, a tax rate and name, and the currency you sell in.
-* A time zone per event, for events in another country or online. Dates, times and prices follow each visitor's language.
-* Add to calendar and Google Calendar buttons on the event page, the booking page and the ticket email, and a calendar feed of your public events that calendar apps can subscribe to.
-* Optional agreement to your terms at checkout, policy pages, and a business details page for the Japanese Specified Commercial Transactions notice.
+* Repeating events: create many dates at once (daily, weekly on chosen days, monthly on a date or a weekday such as the second Friday, or a list of dates), with dates to skip. Each date is its own event, and changes can be applied to the others. Event pages let visitors pick a date.
+* Public or unlisted events. An unlisted event has a private code in its address, kept out of search engines, and you can give it a new private address at any time.
 * Discount codes, limited by event, ticket category, dates, number of uses and minimum tickets.
+* A time zone per event, for events in another country or online. Dates, times and prices follow each visitor's language.
+* A month calendar of your events, as a layout of the events list, the shortcode, the Elementor widget and the Gatecraft events block for the block editor.
+* Blocks for the block editor: Gatecraft events, Gatecraft event (a whole event page with its ticket form) and Gatecraft ticket button. Pick the event from a list. Elementor widgets do the same.
+* Duplicate an event to a new date, or cancel an event in one step with an optional email to the buyers.
+* Import events, venues and tickets from The Events Calendar and Events Manager, as drafts to check and publish.
+
+= Get paid, directly =
+
+* Card payments with your own Stripe account, through Stripe Checkout.
+* PayPal with your own PayPal account.
+* Local payment methods through Stripe next to cards, switched on when you want them: iDEAL, Bancontact, EPS, Przelewy24, BLIK, TWINT and SEPA Direct Debit in Europe, and Cash App Pay, Amazon Pay, Affirm, Klarna, Afterpay and ACH bank debit in the US. More regions under Regional options below.
+* Offline payments you define yourself (bank transfer, cash, a local wallet and so on) with your own instructions. Offline bookings wait as "Payment to confirm" until you confirm the payment, then the buyer receives their tickets.
+* Choose which methods each event allows. Refunds from the booking page, a tax rate and name, and the currency you sell in.
+* No fee per ticket and no share of your sales. Your payment provider charges its own fees.
+
+= Tickets and the door =
+
 * Emails with QR code tickets and a calendar invite. Edit every email's wording. An email log shows what was sent, and failed emails are retried.
 * A printable ticket sheet with an organiser note and a larger QR code, which buyers can save as a PDF.
-* Your logo, brand colour and button style. Ticket pages use your theme's header and footer.
-* Links in the footer of your ticket pages: Instagram, Facebook, X, LinkedIn and your website with their own icons, and up to 8 other links with a general icon.
-* Free bookings confirmed by email before tickets are issued, so bots cannot claim every free place.
-* Duplicate an event to a new date, or cancel an event in one step with an optional email to the buyers.
-* Repeating events: create many dates at once (daily, weekly on chosen days, monthly on a date or a weekday such as the second Friday, or a list of dates), with dates to skip. Each date is its own event, and changes can be applied to the others. Event pages let visitors pick a date.
-* High-demand protection: a quick person check at checkout (Cloudflare Turnstile) for events where bots would otherwise take the tickets.
-* A month calendar of your events, as a layout of the events list, the shortcode, the Elementor widget and the Gatecraft events block for the block editor.
-* Blocks for the block editor: Gatecraft events, Gatecraft event (a whole event page with its ticket form) and Gatecraft ticket button. Pick the event from a list.
-* Share buttons on public event pages: LINE, WhatsApp, Facebook, X, email and copy link. Plain links: nothing loads from those sites until a visitor taps one.
-* An alert to your team, in the admin and by email, when an event nears selling out.
-* Import events, venues and tickets from The Events Calendar and Events Manager, as drafts to check and publish.
-* The living gate on event pages: a gate of dots that fills in as tickets sell. Status wording such as Sold out and Few left, and link previews with the event image.
-* Consent to hear from you collected at checkout, and an Audience list to view who agreed, with the wording and date.
-* Ticket pages, emails, tickets and the admin in English and Japanese, and in every language translated on translate.wordpress.org or added with a plugin such as Loco Translate. A language switcher for visitors, buyers and staff, a language per event, and emails in each buyer's language.
-* Door scanner that runs in a phone's browser, with duplicate and wrong-event detection.
+* Add to calendar and Google Calendar buttons on the event page, the booking page and the ticket email, and a calendar feed of your public events that calendar apps can subscribe to.
+* Door scanner that runs in a phone's browser, with duplicate and wrong-event detection. No app to install.
 * A dashboard with revenue, upcoming events and a daily sales chart, sales reports, and CSV exports of bookings and attendees.
+* An alert to your team, in the admin and by email, when an event nears selling out.
+
+= Security, included =
+
+* Free bookings confirmed by email before tickets are issued, so bots cannot claim every free place.
+* High-demand protection: a quick person check at checkout (Cloudflare Turnstile) for events where bots would otherwise take the tickets.
+* A limit on how much of a paid event bookings that are not paid yet can hold at once, so nobody can hold your tickets without paying.
 * Staff roles for managers and door staff, two-step sign-in for staff with a trusted browser option, login lockout and an audit log. Uploaded images are re-encoded and strict security headers are sent.
 * Confirm it's you: before risky changes, such as giving someone staff access, changing payment details or sign-in settings, or downloading many people's details, staff enter their password (and authenticator code) again, at most once every 15 minutes.
 * Security alerts by email to every Gatecraft admin straight away: new WordPress administrators or ticketing managers, payment details or sign-in settings changed, authenticators removed and many failed staff sign-ins. Staff also get an email when their account signs in from a browser it has not used before.
 * An optional check that refuses passwords found in known data breaches (off until you switch it on).
 * Security check: every Gatecraft program file is compared once an hour with the file list of the release (and, if you switch it on, with the checksums WordPress.org publishes). Changed, missing or unexpected files, including program files in the Gatecraft uploads folder, are reported to every admin at once.
-* Personal data export and erase through WordPress's privacy tools.
+* Personal data export and erase through WordPress's privacy tools, and consent to hear from you collected at checkout, with an Audience list of who agreed, the wording and the date.
+
+= Your brand, your language =
+
+* Your logo, brand colour and button style. Ticket pages use your theme's header and footer.
+* The living gate on event pages: a gate of dots that fills in as tickets sell. Status wording such as Sold out and Few left, and link previews with the event image.
+* Share buttons on public event pages: WhatsApp, Facebook, X, LINE, email and copy link. Plain links: nothing loads from those sites until a visitor taps one.
+* Links in the footer of your ticket pages: Instagram, Facebook, X, LinkedIn and your website with their own icons, and up to 8 other links with a general icon.
+* Optional agreement to your terms at checkout, and policy pages.
+* Ticket pages, emails, tickets and the admin in every language translated on translate.wordpress.org or added with a plugin such as Loco Translate (English and Japanese ship with the plugin). A language switcher for visitors, buyers and staff, a language per event, and emails in each buyer's language.
+
+= Regional options =
+
+* Japan: konbini and PayPay through Stripe, PayPay or bank transfer as offline methods, and a business details page for the Specified Commercial Transactions notice. Gatecraft Pro adds qualified invoices.
+* India: Razorpay for events in Indian rupees (UPI, cards including RuPay, netbanking and wallets), with refunds.
+* Europe and the US: the local Stripe methods listed above, and prices typed the way each country writes them.
 
 = Gatecraft Pro =
 
-An optional paid add-on for organisers who need more: Sign in with Google, Audience tools and emails to your audience, imports from other ticketing platforms, the visual page designer and a QR code designer, a currency per event, tracking links, approval before payment, automatic and group discounts, checkout questions, waiting lists, invoices (including Japanese qualified invoices), ticket transfer, guest passes, Apple Wallet and Google Wallet passes, event reminders, Excel exports, an event wrap-up report and Google Sheets sync. Everything listed above stays free and works without it.
+An optional paid add-on for organisers who need more: Sign in with Google, Audience tools and emails to your audience, imports from other ticketing platforms, the visual page designer and a QR code designer, a currency per event, tracking links, approval before payment, automatic and group discounts, checkout questions, waiting lists, invoices, ticket transfer, guest passes, Apple Wallet and Google Wallet passes, event reminders, Excel exports, an event wrap-up report and Google Sheets sync. Everything listed above stays free and works without it.
 
 == Installation ==
 
@@ -89,7 +113,7 @@ No. Gatecraft takes nothing from your ticket sales. Card and PayPal payments go 
 
 Yes. Gatecraft imports events, venues and ticket types from The Events Calendar and Events Manager, as drafts to check and publish. Gatecraft Pro also imports attendee and order lists exported from other ticketing platforms, matched column by column.
 
-= Can buyers pay in cash or with PayPay? =
+= Can buyers pay in cash or by bank transfer? =
 
 Yes. Add the method under Gatecraft > Settings > Checkout and payments with your instructions. The buyer sees them after booking and by email. You confirm the payment on the booking page, which sends the QR tickets.
 
@@ -127,7 +151,7 @@ Ticket pages are wrapped in your theme's header and footer. Each release is test
 6. Ticket categories, each with its own price and capacity.
 7. Bookings waiting for an offline payment, ready to confirm.
 8. The month calendar of your events, with category filters. It can be the events list on your ticket pages, or a Gatecraft events block anywhere on your site.
-9. Payment methods: Stripe, PayPal, Razorpay, and local methods in Japan, Europe and the US, each switched on when you want it.
+9. Payment methods: Stripe, PayPal, Razorpay, and local methods in Europe, the US and Japan, each switched on when you want it.
 10. The Security check: every program file is compared with the release once an hour, with plain advice for your site.
 11. Integrations: set up Stripe, PayPal, Razorpay and Cloudflare Turnstile from the admin. Gatecraft checks the keys and stores them encrypted.
 
@@ -199,6 +223,11 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log. For staff accounts, a cookie (gatecraft_dev) and a list of up to 20 browsers the account has used are kept, to send the new-browser notice.
 
 == Changelog ==
+
+= 2026.5.2.1 =
+* New: give an unlisted event a new private address from its page, for example when its link was shared more widely than you wanted. The old address stops working; tickets and bookings stay as they are.
+* New: under Settings, Security, choose how much of a paid event bookings that are not paid yet can hold at once.
+* Security and reliability improvements.
 
 = 2026.5.2.0 =
 * New: a Gatecraft sidebar on every Gatecraft screen, so the pages you need are easier to find. Pages are grouped by the job at hand (events, sales, the door, admin), with icons and counts of what is waiting. The WordPress menu shows as its icon strip on these screens.

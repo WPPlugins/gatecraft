@@ -99,7 +99,8 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
     // of this event's tracking links (Gatecraft Pro), or null.
     $channel = apply_filters('gatecraft_order_channel', null, $eventId);
     $channelId = is_int($channel) && $channel > 0 ? $channel : null;
-    $orderId = tx(function () use ($eventId, $qty, $buyer, $answers, $code, $user, $mode, $opt, $options, $ipHash, $channelId) {
+    $holdLimitHit = false;
+    $orderId = tx(function () use ($eventId, $qty, $buyer, $answers, $code, $user, $mode, $opt, $options, $ipHash, $channelId, &$holdLimitHit) {
         // Locking the event row serialises checkouts per event, so capacity checks cannot race.
         $event = q1('SELECT * FROM {events} WHERE id = ? FOR UPDATE', [$eventId]);
         if (!$event || $event['status'] !== 'published') fail('This event is not available.');
@@ -116,6 +117,10 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
         if ($openByIp >= 5) fail('There are already several unpaid bookings for this event from your connection. Complete one of them, or wait for them to expire.');
         $quote = quote_order($event, $qty, $code, $buyer['email'], true);
         if ($quote['code_error']) fail($quote['code_error']);
+        // Unpaid bookings together may hold only part of the event, so many connections cannot hold a paid event without
+        // paying. Free bookings (their email link) and approval requests are left out: a popular free event fills with
+        // people confirming a few minutes later, and staff see and answer requests. Under the event lock, so it cannot race.
+        if ($quote['total'] > 0 && !$quote['requires_approval'] && unpaid_hold_over_limit($event, (int)$quote['count'])) { $holdLimitHit = true; return 0; }
 
         // A paid order needs a payment method. A free one, or an approval request for free tickets, does not.
         if ($quote['total'] > 0 && !$opt) fail($options ? 'Choose how you want to pay.' : 'Payment is not available for this event yet. Please contact the organiser.');
@@ -161,6 +166,10 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
         foreach ($quote['lines'] as $l) q('INSERT INTO {order_items} (order_id, category_id, tier_id, qty, unit_price) VALUES (?,?,?,?,?)', [$id, $l['category_id'], $l['tier_id'], $l['qty'], $l['unit_price']]);
         return $id;
     });
+    if ($holdLimitHit) {
+        unpaid_hold_alert($eventId);
+        fail('Many tickets for this event are waiting for payment right now. Please try again in a few minutes.');
+    }
 
     $o = get_order($orderId);
     if ($o['status'] === 'awaiting_approval') {
@@ -178,6 +187,32 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
         check_capacity_alert((int)$o['event_id']);
     }
     return get_order($orderId);
+}
+
+/**
+ * True when $add more places would take unpaid paid bookings (waiting for a card, PayPal, Razorpay or offline payment) past the share of the
+ * event set under Settings, Security. Only while high-demand protection is off for the event: with it on, a real sales rush
+ * with many card checkouts at once is let through. Small events keep at least 10 places for unpaid bookings.
+ */
+function unpaid_hold_over_limit(array $event, int $add): bool
+{
+    $pct = setting_int('unpaid_hold_percent', 10, 100);
+    if ($pct >= 100 || bot_check_on($event)) return false;
+    $places = event_cap($event) ?? (int)qv('SELECT COALESCE(SUM(capacity),0) FROM {ticket_categories} WHERE event_id = ? AND is_active = 1', [$event['id']]);
+    if ($places <= 0) return false;
+    $unpaid = (int)qv("SELECT COALESCE(SUM(oi.qty),0) FROM {order_items} oi JOIN {orders} o ON o.id = oi.order_id
+                       WHERE o.event_id = ? AND o.status = 'pending_payment' AND o.payment_method <> 'free' AND o.expires_at > ?", [$event['id'], now()]);
+    return $unpaid + $add > max(10, (int)ceil($places * $pct / 100));
+}
+
+/** Tells staff, at most once an hour per event, that bookings were refused because too many places wait for payment. */
+function unpaid_hold_alert(int $eventId): void
+{
+    $key = 'gatecraft_hold_limit_' . $eventId;
+    if (get_transient($key)) return;
+    set_transient($key, 1, HOUR_IN_SECONDS);
+    // The link opens the event; the text has no event title in it, so it translates as one sentence.
+    notify_staff('capacity', 'Bookings refused: too many unpaid places', 'Many places for this event are held by bookings that are not paid yet, so new bookings were refused for now. If this is a real sales rush, switch on high-demand protection for the event. If not, someone may be holding tickets without paying.', '/admin/events/' . $eventId);
 }
 
 function free_booking_needs_confirm(array $o, ?array $user): bool

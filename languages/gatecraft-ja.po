@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Gatecraft\n"
 "Report-Msgid-Bugs-To: https://gatecraftjp.com/contact.html\n"
-"POT-Creation-Date: 2026-11-25T02:17:06+00:00\n"
+"POT-Creation-Date: 2026-12-09T03:26:21+00:00\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -16811,6 +16811,98 @@ msgid ""
 "Cards, Apple Pay, Google Pay, and local methods in Japan, Europe and the US"
 msgstr ""
 "カード、Apple Pay、Google Pay、日本・ヨーロッパ・アメリカの各種決済方法"
+
+#: includes/i18n-strings.php:3855
+msgid "Only unlisted events have a private address."
+msgstr "非公開アドレスがあるのは限定公開のイベントだけです。"
+
+#: includes/i18n-strings.php:3856
+msgid "The event has a new private address. The old address no longer works. Share the new one from the Page address field."
+msgstr "イベントに新しい非公開アドレスを設定しました。以前のアドレスは使えなくなりました。「ページアドレス」欄の新しいアドレスを共有してください。"
+
+#: includes/i18n-strings.php:3857
+msgid "Unlisted events with addresses that could be guessed now have private addresses. The old addresses no longer work."
+msgstr "推測されやすいアドレスだった限定公開イベントに、非公開アドレスを設定しました。以前のアドレスは使えなくなりました。"
+
+#: includes/i18n-strings.php:3858
+msgid "Every unlisted event already has a private address."
+msgstr "すべての限定公開イベントに、すでに非公開アドレスが設定されています。"
+
+#: includes/i18n-strings.php:3859
+msgid "The page address changed. The old address no longer works, so share the new one."
+msgstr "ページアドレスが変わりました。以前のアドレスは使えなくなったため、新しいアドレスを共有してください。"
+
+#: includes/i18n-strings.php:3860
+msgid "Some unlisted events have an address that can be guessed from the title, because it was made before unlisted events got a private code. Anyone who guesses it can open the page and book. They are marked \"Guessable address\" in the list."
+msgstr "一部の限定公開イベントは、非公開コードが導入される前に作られたため、タイトルから推測できるアドレスになっています。推測した人は誰でもページを開いて予約できます。一覧では「推測されやすいアドレス」と表示されています。"
+
+#: includes/i18n-strings.php:3861
+msgid "Give these events new private addresses? Their old addresses stop working at once, also in emails and posts already shared, and pages that show them with a widget, block or shortcode need the event picked again. Tickets and bookings keep working."
+msgstr "これらのイベントに新しい非公開アドレスを設定しますか？以前のアドレスは、送信済みのメールや共有済みの投稿にあるものも含めてすぐに使えなくなります。ウィジェット、ブロック、ショートコードでイベントを表示しているページでは、イベントを選び直す必要があります。チケットと予約はそのまま使えます。"
+
+#: includes/i18n-strings.php:3862
+msgid "Give them private addresses"
+msgstr "非公開アドレスを設定する"
+
+#: includes/i18n-strings.php:3863
+msgid "Open each event marked below and give it a new private address, or ask an administrator."
+msgstr "下の一覧で表示のあるイベントを開いて新しい非公開アドレスを設定するか、管理者にご依頼ください。"
+
+#: includes/i18n-strings.php:3864
+msgid "Guessable address"
+msgstr "推測されやすいアドレス"
+
+#: includes/i18n-strings.php:3865
+msgid "Private address"
+msgstr "非公開アドレス"
+
+#: includes/i18n-strings.php:3866
+msgid "This address can be guessed from the title, because it was made before unlisted events got a private code. Anyone who guesses it can open the page and book. Give the event a new private address."
+msgstr "このアドレスは非公開コードが導入される前に作られたため、タイトルから推測できます。推測した人は誰でもページを開いて予約できます。イベントに新しい非公開アドレスを設定してください。"
+
+#: includes/i18n-strings.php:3867
+msgid "Only people with the link can find this event. If the link was shared more widely than you wanted, give the event a new private address."
+msgstr "このイベントはリンクを知っている人だけが見つけられます。リンクが想定より広く共有された場合は、新しい非公開アドレスを設定してください。"
+
+#: includes/i18n-strings.php:3868
+msgid "Give this event a new private address? The old address stops working at once, also in emails and posts already shared, and pages that show this event with a widget, block or shortcode need the event picked again. Tickets and bookings keep working."
+msgstr "このイベントに新しい非公開アドレスを設定しますか？以前のアドレスは、送信済みのメールや共有済みの投稿にあるものも含めてすぐに使えなくなります。ウィジェット、ブロック、ショートコードでこのイベントを表示しているページでは、イベントを選び直す必要があります。チケットと予約はそのまま使えます。"
+
+#: includes/i18n-strings.php:3869
+msgid "Give this event a new private address"
+msgstr "新しい非公開アドレスを設定する"
+
+#: includes/i18n-strings.php:3870
+msgid "Most of an event that unpaid bookings can hold"
+msgstr "未払いの予約が確保できる席の上限"
+
+#: includes/i18n-strings.php:3871
+msgid "25% of its places"
+msgstr "席数の25%"
+
+#: includes/i18n-strings.php:3872
+msgid "50% of its places"
+msgstr "席数の50%"
+
+#: includes/i18n-strings.php:3873
+msgid "75% of its places"
+msgstr "席数の75%"
+
+#: includes/i18n-strings.php:3874
+msgid "Bookings waiting for payment hold places until they expire. This stops many connections from holding a paid event without paying. Free bookings and approval requests do not count. It applies while high-demand protection is off for the event."
+msgstr "支払い待ちの予約は、期限が切れるまで席を確保します。この上限により、多数の接続から支払いをせずに有料イベントの席を押さえることを防ぎます。無料の予約と承認待ちの申し込みは数えません。イベントの高需要保護がオフのときに適用されます。"
+
+#: includes/i18n-strings.php:3875
+msgid "Many tickets for this event are waiting for payment right now. Please try again in a few minutes."
+msgstr "現在、このイベントの多くのチケットが支払い待ちになっています。数分後にもう一度お試しください。"
+
+#: includes/i18n-strings.php:3876
+msgid "Bookings refused: too many unpaid places"
+msgstr "予約を受け付けませんでした：未払いの席が多すぎます"
+
+#: includes/i18n-strings.php:3877
+msgid "Many places for this event are held by bookings that are not paid yet, so new bookings were refused for now. If this is a real sales rush, switch on high-demand protection for the event. If not, someone may be holding tickets without paying."
+msgstr "このイベントの多くの席が未払いの予約で確保されているため、新しい予約を一時的に受け付けませんでした。本当に申し込みが集中している場合は、イベントの高需要保護をオンにしてください。そうでない場合は、誰かが支払いをせずにチケットを押さえている可能性があります。"
 
 #~ msgid ""
 #~ "Program files are compared with the file list that came with them. For a "

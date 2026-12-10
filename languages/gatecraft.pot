@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Gatecraft 2026.5.0.0\n"
+"Project-Id-Version: Gatecraft 2026.5.2.0\n"
 "Report-Msgid-Bugs-To: https://gatecraftjp.com/contact.html\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-25T02:17:06+00:00\n"
+"POT-Creation-Date: 2026-12-09T03:26:57+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: gatecraft\n"
@@ -14461,4 +14461,96 @@ msgstr ""
 
 #: includes/i18n-strings.php:3854
 msgid "Cards, Apple Pay, Google Pay, and local methods in Japan, Europe and the US"
+msgstr ""
+
+#: includes/i18n-strings.php:3855
+msgid "Only unlisted events have a private address."
+msgstr ""
+
+#: includes/i18n-strings.php:3856
+msgid "The event has a new private address. The old address no longer works. Share the new one from the Page address field."
+msgstr ""
+
+#: includes/i18n-strings.php:3857
+msgid "Unlisted events with addresses that could be guessed now have private addresses. The old addresses no longer work."
+msgstr ""
+
+#: includes/i18n-strings.php:3858
+msgid "Every unlisted event already has a private address."
+msgstr ""
+
+#: includes/i18n-strings.php:3859
+msgid "The page address changed. The old address no longer works, so share the new one."
+msgstr ""
+
+#: includes/i18n-strings.php:3860
+msgid "Some unlisted events have an address that can be guessed from the title, because it was made before unlisted events got a private code. Anyone who guesses it can open the page and book. They are marked \"Guessable address\" in the list."
+msgstr ""
+
+#: includes/i18n-strings.php:3861
+msgid "Give these events new private addresses? Their old addresses stop working at once, also in emails and posts already shared, and pages that show them with a widget, block or shortcode need the event picked again. Tickets and bookings keep working."
+msgstr ""
+
+#: includes/i18n-strings.php:3862
+msgid "Give them private addresses"
+msgstr ""
+
+#: includes/i18n-strings.php:3863
+msgid "Open each event marked below and give it a new private address, or ask an administrator."
+msgstr ""
+
+#: includes/i18n-strings.php:3864
+msgid "Guessable address"
+msgstr ""
+
+#: includes/i18n-strings.php:3865
+msgid "Private address"
+msgstr ""
+
+#: includes/i18n-strings.php:3866
+msgid "This address can be guessed from the title, because it was made before unlisted events got a private code. Anyone who guesses it can open the page and book. Give the event a new private address."
+msgstr ""
+
+#: includes/i18n-strings.php:3867
+msgid "Only people with the link can find this event. If the link was shared more widely than you wanted, give the event a new private address."
+msgstr ""
+
+#: includes/i18n-strings.php:3868
+msgid "Give this event a new private address? The old address stops working at once, also in emails and posts already shared, and pages that show this event with a widget, block or shortcode need the event picked again. Tickets and bookings keep working."
+msgstr ""
+
+#: includes/i18n-strings.php:3869
+msgid "Give this event a new private address"
+msgstr ""
+
+#: includes/i18n-strings.php:3870
+msgid "Most of an event that unpaid bookings can hold"
+msgstr ""
+
+#: includes/i18n-strings.php:3871
+msgid "25% of its places"
+msgstr ""
+
+#: includes/i18n-strings.php:3872
+msgid "50% of its places"
+msgstr ""
+
+#: includes/i18n-strings.php:3873
+msgid "75% of its places"
+msgstr ""
+
+#: includes/i18n-strings.php:3874
+msgid "Bookings waiting for payment hold places until they expire. This stops many connections from holding a paid event without paying. Free bookings and approval requests do not count. It applies while high-demand protection is off for the event."
+msgstr ""
+
+#: includes/i18n-strings.php:3875
+msgid "Many tickets for this event are waiting for payment right now. Please try again in a few minutes."
+msgstr ""
+
+#: includes/i18n-strings.php:3876
+msgid "Bookings refused: too many unpaid places"
+msgstr ""
+
+#: includes/i18n-strings.php:3877
+msgid "Many places for this event are held by bookings that are not paid yet, so new bookings were refused for now. If this is a real sales rush, switch on high-demand protection for the event. If not, someone may be holding tickets without paying."
 msgstr ""

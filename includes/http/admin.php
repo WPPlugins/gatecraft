@@ -36,6 +36,8 @@ function admin_routes(): array
         ['POST', '/admin/events/{id}/export', 'a_event_export', 'events'],
         ['POST', '/admin/events/{id}/duplicate', 'a_event_duplicate', 'events'],
         ['POST', '/admin/events/{id}/delete', 'a_event_delete', 'events'],
+        ['POST', '/admin/events/{id}/renew-address', 'a_event_renew_address', 'events'],
+        ['POST', '/admin/events/renew-addresses', 'a_events_renew_addresses', 'settings'],
         ['POST', '/admin/events/{id}/cancel', 'a_event_cancel', 'events'],
         ['POST', '/admin/events/{id}/note', 'a_event_note', 'events'],
         ['POST', '/admin/events/{id}/categories', 'a_category_save', 'events'],
@@ -206,8 +208,9 @@ function a_events(): void
         $r['cap'] = event_cap($r) ?? (int)qv('SELECT COALESCE(SUM(capacity),0) FROM {ticket_categories} WHERE event_id = ?', [$r['id']]);
     }
     unset($r);
+    $guessable = count(array_filter(q("SELECT slug, visibility FROM {events} WHERE visibility = 'unlisted'")->fetchAll(), 'Gatecraft\\event_address_guessable'));
     $counts = q1("SELECT SUM(status <> 'archived' AND starts_at > ?) AS upcoming, SUM(status <> 'archived' AND starts_at <= ?) AS past, SUM(status = 'draft') AS draft FROM {events}", [now(), now()]);
-    render('admin/events', ['title' => 'Events', 'rows' => $rows, 'status' => $status, 'when' => $when, 'nav' => 'events', 'counts' => array_map('intval', (array)$counts),
+    render('admin/events', ['title' => 'Events', 'rows' => $rows, 'status' => $status, 'when' => $when, 'nav' => 'events', 'counts' => array_map('intval', (array)$counts), 'guessable' => $guessable,
         'venue' => $venueId ? q1('SELECT id, name FROM {venues} WHERE id = ?', [$venueId]) : null]);
 }
 
@@ -315,6 +318,7 @@ function a_event_save(): void
     if ($payChanged) security_alert('Payment details changed for an event', 'The bank account or other payment details that buyers of "' . $title . '" see were changed. Check them before more people pay.', '/admin/events/' . $newId);
     audit($id ? 'event.update' : 'event.create', 'event', $newId, ['title' => $title, 'status' => $status]);
     flash('success', $id ? 'Event saved.' : 'Event created. Now add ticket categories.');
+    if ($old && $old['slug'] !== $slug) flash('info', 'The page address changed. The old address no longer works, so share the new one.');
     if ($old && (string)($old['timezone'] ?? '') !== (string)($tz ?? '')) flash('info', 'The time zone changed. Announcement times and ticket sale windows keep their moment in time, so check them on their tabs.');
     back_to($id ? "/admin/events/$newId" : "/admin/events/$newId/tickets");
 }
@@ -393,6 +397,31 @@ function a_event_delete(int $id): void
     foreach ($files as $f) { delete_upload($f['logo'] ?: null); delete_upload($f['image'] ?: null); }
     audit('event.delete', 'event', $id);
     flash('success', 'Event deleted.');
+    back_to('/admin/events');
+}
+
+function a_event_renew_address(int $id): void
+{
+    $ev = admin_event($id);
+    set_back("/admin/events/$id");
+    event_renew_private_slug($id);
+    audit('event.renew_address', 'event', $id, ['title' => $ev['title']]);
+    flash('success', 'The event has a new private address. The old address no longer works. Share the new one from the Page address field.');
+    back_to("/admin/events/$id");
+}
+
+/** Administrators: every unlisted event whose address can be guessed gets a private one. */
+function a_events_renew_addresses(): void
+{
+    set_back('/admin/events');
+    $n = 0;
+    foreach (q("SELECT id, slug, visibility FROM {events} WHERE visibility = 'unlisted'")->fetchAll() as $ev) {
+        if (!event_address_guessable($ev)) continue;
+        event_renew_private_slug((int)$ev['id']);
+        $n++;
+    }
+    audit('event.renew_addresses', null, null, ['events' => $n]);
+    flash('success', $n ? 'Unlisted events with addresses that could be guessed now have private addresses. The old addresses no longer work.' : 'Every unlisted event already has a private address.');
     back_to('/admin/events');
 }
 
@@ -1055,7 +1084,7 @@ function setting_rules(string $tab): array
             array_merge(...array_map(fn($k) => ["alert_{$k}_app" => ['bool'], "alert_{$k}_email" => ['bool']], array_keys(alert_types()))),
             ['capacity_threshold' => ['int', 1, 100], 'alert_recipients' => ['enum', ['staff', 'list']], 'alert_emails' => ['emails'],
              'expired_email' => ['bool'], 'daily_summary_enabled' => ['bool'], 'daily_summary_time' => ['time']]),
-        'security' => ['free_email_confirm' => ['bool'], 'staff_2fa' => ['bool'], 'password_breach_check' => ['bool'], 'security_check_wporg' => ['bool'], 'session_idle_minutes' => ['int', 5, 1440],
+        'security' => ['free_email_confirm' => ['bool'], 'unpaid_hold_percent' => ['int', 10, 100], 'staff_2fa' => ['bool'], 'password_breach_check' => ['bool'], 'security_check_wporg' => ['bool'], 'session_idle_minutes' => ['int', 5, 1440],
             'staff_session_hours' => ['int', 1, 24], 'login_max_attempts' => ['int', 3, 20], 'login_lock_minutes' => ['int', 1, 1440], 'code_tries' => ['int', 5, 200], 'admin_ip_allowlist' => ['ips']],
         'legal' => ['terms_text' => ['text', $t['doc']], 'refund_text' => ['text', $t['doc']], 'privacy_text' => ['text', $t['doc']], 'checkout_agreement' => ['text', 300], 'business_details' => ['text', 5000]],
         'regional' => ['date_format' => ['enum', ['en', 'ymd', 'us']], 'time_format' => ['enum', ['24', '12']], 'currency' => ['enum', ['JPY', 'USD', 'EUR', 'GBP', 'AUD', 'CAD', 'SGD', 'INR', 'PLN', 'CHF', 'SEK', 'DKK']], 'delete_data_on_uninstall' => ['bool']],
