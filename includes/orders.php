@@ -110,7 +110,7 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
         // from this visitor count (same connection, or same signed-in account): bookings someone else made with this
         // email cannot lock its owner out, and the message reveals nothing about bookings made elsewhere.
         $open = (int)qv("SELECT COUNT(*) FROM {orders} WHERE event_id = ? AND buyer_email = ? AND status IN ('awaiting_approval','pending_payment') AND expires_at > ?
-                         AND (ip_hash = ? OR (user_id IS NOT NULL AND user_id = ?))", [$eventId, $buyer['email'], now(), $ipHash, (int)($user['id'] ?? 0)]);
+                         AND (ip_hash = ? OR user_id = ? OR customer_id = ?)", [$eventId, $buyer['email'], now(), $ipHash, ($user['id'] ?? 0) ?: -1, ($user['customer_id'] ?? 0) ?: -1]);
         if ($open >= 2) fail('You already have open bookings for this event. Complete or cancel them first, or wait for them to expire.');
         // And per network address (hashed, never stored as an address), so changing the email does not let one person hold every seat.
         $openByIp = (int)qv("SELECT COUNT(*) FROM {orders} WHERE event_id = ? AND ip_hash = ? AND status IN ('awaiting_approval','pending_payment') AND expires_at > ?", [$eventId, $ipHash, now()]);
@@ -152,10 +152,10 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
         }
 
         $tax = $quote['tax'];
-        q('INSERT INTO {orders} (reference, public_token, event_id, user_id, buyer_name, buyer_email, buyer_phone, subtotal, discount_amount, total,
+        q('INSERT INTO {orders} (reference, public_token, event_id, user_id, customer_id, buyer_name, buyer_email, buyer_phone, subtotal, discount_amount, total,
            currency, discount_id, status, answers, expires_at, payment_method, pay_option, pay_instructions, ip_hash,
-           tax_mode, tax_rate, tax_label, tax_amount, buyer_company, buyer_tax_id, buyer_address, language, channel_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', [
-            new_reference(), bin2hex(random_bytes(32)), $eventId, $user['id'] ?? null, $buyer['name'], $buyer['email'], $buyer['phone'],
+           tax_mode, tax_rate, tax_label, tax_amount, buyer_company, buyer_tax_id, buyer_address, language, channel_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', [
+            new_reference(), bin2hex(random_bytes(32)), $eventId, ($user['id'] ?? 0) ?: null, ($user['customer_id'] ?? 0) ?: null, $buyer['name'], $buyer['email'], $buyer['phone'],
             $quote['subtotal'], $quote['discount_amount'], $quote['total'], $cur, $quote['discount']['id'] ?? null,
             $status, $answers ? wp_json_encode($answers, JSON_UNESCAPED_UNICODE) : null, $expires, $method,
             $method === 'offline' ? $opt['name'] : null, $method === 'offline' ? $opt['instructions'] : null, $ipHash,
@@ -341,9 +341,9 @@ function order_path(string $token, string $rest = ''): string
 function order_view_find(string $handle): ?array
 {
     foreach (order_view_entries() as $e) if (hash_equals(order_view_handle($e['t']), $handle)) return $e;
-    $uid = current_user()['id'] ?? null;
-    if ($uid) {
-        foreach (q('SELECT public_token FROM {orders} WHERE user_id = ?', [$uid])->fetchAll() as $r) {
+    $u = current_buyer();
+    if ($u) {
+        foreach (q('SELECT public_token FROM {orders} WHERE user_id = ? OR customer_id = ?', [$u['id'] ?: -1, $u['customer_id'] ?: -1])->fetchAll() as $r) {
             if (hash_equals(order_view_handle($r['public_token']), $handle)) return ['t' => $r['public_token'], 'c' => '', 'at' => time()];
         }
     }

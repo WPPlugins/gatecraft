@@ -4,6 +4,7 @@
   <div class="row-between">
     <div><h1>My tickets</h1><p class="muted"><?php echo esc_html( $u['email'] ); ?></p><?php $langMenu = language_menu(true); if ($langMenu !== ''): ?><div class="lang-pref small"><span class="muted">Language</span> <?php echo wp_kses( $langMenu, allowed_html() ); ?></div><?php endif; ?></div>
     <?php if (is_staff($u)): ?><a class="btn" href="/account/security"><?php echo wp_kses( icon('shield'), allowed_html() ); ?> Account security</a><?php endif; ?>
+    <?php if ($u['customer_id']): ?><form method="post" action="/logout/everywhere" class="inline-form"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn" type="submit">Sign out everywhere</button></form><?php endif; ?>
   </div>
   <?php foreach (['Upcoming' => $upcoming, 'Past' => $past] as $label => $list): ?>
     <section class="stack">

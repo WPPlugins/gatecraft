@@ -555,9 +555,15 @@ add_filter('attach_session_information', function ($info, $userId) {
 }, 10, 2);
 
 add_filter('determine_current_user', function ($uid) {
+    // Working out the user's capabilities can make another plugin ask for the current user, which runs this filter
+    // again. That inner question gets "nobody" instead of an endless loop; the outer answer is the one WordPress keeps.
+    static $busy = false;
+    if ($busy) return 0;
     if (!$uid || !staff_2fa_required()) return $uid;
     $u = get_userdata((int)$uid);
-    if (!$u || !gatecraft_user_needs_2fa($u)) return $uid;
+    $busy = true;
+    try { $needs = $u && gatecraft_user_needs_2fa($u); } finally { $busy = false; }
+    if (!$needs) return $uid;
     $tokens = WP_Session_Tokens::get_instance((int)$uid);
     foreach (['logged_in', ''] as $scheme) {
         $c = wp_parse_auth_cookie('', $scheme);
@@ -680,6 +686,10 @@ add_filter('wp_privacy_personal_data_exporters', function ($e) {
         if ($c) $data[] = ['group_id' => 'gatecraft-contact', 'group_label' => 'Mailing list', 'item_id' => 'gatecraft-contact-' . $c['id'], 'data' => [
             ['name' => 'Name', 'value' => $c['name']], ['name' => 'Status', 'value' => $c['status']], ['name' => 'Consent given', 'value' => (string)$c['consent_at']],
             ['name' => 'Consent wording', 'value' => (string)$c['consent_text']], ['name' => 'Unsubscribed', 'value' => (string)$c['unsubscribed_at']], ['name' => 'Added', 'value' => $c['created_at']]]];
+        $cust = customer_by_email($email);
+        if ($cust) $data[] = ['group_id' => 'gatecraft-account', 'group_label' => 'Buyer account', 'item_id' => 'gatecraft-account-' . $cust['id'], 'data' => [
+            ['name' => 'Email', 'value' => $email], ['name' => 'Name', 'value' => (string)field_decrypt($cust['name_enc'])], ['name' => 'Google sign-in', 'value' => $cust['google_sub'] === null ? 'No' : 'Yes'],
+            ['name' => 'Created', 'value' => $cust['created_at']], ['name' => 'Last sign-in', 'value' => (string)$cust['last_login_at']]]];
         // Tickets someone passed on to this person.
         foreach (q('SELECT tk.id, tk.holder_name, tk.transferred_at, e.title FROM {tickets} tk JOIN {orders} o ON o.id = tk.order_id JOIN {events} e ON e.id = o.event_id WHERE tk.holder_email = ?', [$email])->fetchAll() as $tk) {
             $data[] = ['group_id' => 'gatecraft-tickets-received', 'group_label' => 'Tickets received', 'item_id' => 'gatecraft-ticket-' . $tk['id'], 'data' => [
@@ -698,9 +708,14 @@ add_filter('wp_privacy_personal_data_erasers', function ($e) {
     $e['gatecraft'] = ['eraser_friendly_name' => 'Gatecraft bookings', 'callback' => function ($email) {
         // Orders for events that have not happened yet are kept, because the tickets are still in use.
         $rows = q('SELECT o.id FROM {orders} o JOIN {events} e ON e.id = o.event_id WHERE o.buyer_email = ? AND (e.starts_at < ? OR o.status NOT IN (\'paid\',\'pending_payment\',\'awaiting_approval\'))', [strtolower($email), now()])->fetchAll(Result::COLUMN);
-        foreach ($rows as $id) q("UPDATE {orders} SET buyer_name = 'Deleted', buyer_email = CONCAT('deleted-', id, '@invalid'), buyer_phone = NULL, answers = NULL, user_id = NULL WHERE id = ?", [$id]);
+        foreach ($rows as $id) q("UPDATE {orders} SET buyer_name = 'Deleted', buyer_email = CONCAT('deleted-', id, '@invalid'), buyer_phone = NULL, answers = NULL, user_id = NULL, customer_id = NULL WHERE id = ?", [$id]);
         $email = strtolower($email);
         $other = 0;
+        // The buyer account goes. Bookings that are kept are unlinked, and join a new account if this person signs in again.
+        if ($cust = customer_by_email($email)) {
+            q('UPDATE {orders} SET customer_id = NULL WHERE customer_id = ?', [$cust['id']]);
+            $other += q('DELETE FROM {customers} WHERE id = ?', [$cust['id']])->rowCount();
+        }
         $other += q('DELETE FROM {contacts} WHERE email = ?', [$email])->rowCount();
         // Tickets passed to this person keep working (their private page stays the ticket); only who holds them is removed.
         $other += q("UPDATE {tickets} SET holder_name = CASE WHEN holder_name IS NULL THEN NULL ELSE 'Deleted' END, holder_email = NULL WHERE holder_email = ?", [$email])->rowCount();

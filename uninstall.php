@@ -16,7 +16,7 @@ $wpdb->query('SET FOREIGN_KEY_CHECKS = 0');
 // Every table Gatecraft and Gatecraft Pro create (the same list as GATECRAFT_TABLES in includes/install.php).
 foreach (['event_texts', 'category_texts', 'tracking_links', 'ticket_transfers', 'waitlist', 'event_series', 'segments', 'campaigns', 'contacts', 'trusted_browsers', 'counters', 'rate_limits', 'audit_log', 'notifications', 'email_queue',
           'checkin_scans', 'tickets', 'order_items', 'orders', 'discounts', 'event_questions', 'event_announcements', 'event_sponsors', 'ticket_tiers', 'ticket_categories',
-          'events', 'venue_sections', 'venues', 'settings', 'sessions', 'accounts'] as $gatecraft_t) {
+          'events', 'venue_sections', 'venues', 'settings', 'sessions', 'accounts', 'customers'] as $gatecraft_t) {
     $wpdb->query($wpdb->prepare('DROP TABLE IF EXISTS %i', $gatecraft_prefix . $gatecraft_t));
 }
 $wpdb->query('SET FOREIGN_KEY_CHECKS = 1');

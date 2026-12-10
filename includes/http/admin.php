@@ -822,7 +822,8 @@ function a_order_resend(int $id): void
     $to = strtolower(post('email'));
     if ($to !== '' && $to !== $o['buyer_email']) {
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) fail('Enter a valid email address.');
-        q('UPDATE {orders} SET buyer_email = ? WHERE id = ?', [$to, $id]);
+        // The booking leaves the buyer account of the old address; it joins the new one at that person's next sign-in.
+        q('UPDATE {orders} SET buyer_email = ?, customer_id = NULL WHERE id = ?', [$to, $id]);
         audit('order.email_changed', 'order', $id, ['from' => $o['buyer_email'], 'to' => $to]);
     }
     email_order($id, $kind);

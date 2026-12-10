@@ -1,6 +1,6 @@
 <?php namespace Gatecraft; defined('ABSPATH') || exit; // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound, WordPress.WP.GlobalVariablesOverride.Prohibited -- templates run inside include_template(), so their variables are local ?>
 <?php
-$u = current_user();
+$u = current_buyer();
 $gc_path = gatecraft_current_path();
 $links = footer_links();
 $policies = array_filter(['/terms' => setting('terms_text') || setting('business_details') ? 'Terms' : '', '/refunds' => setting('refund_text') ? 'Refund policy' : '', '/privacy' => setting('privacy_text') ? 'Privacy' : '']);
@@ -16,8 +16,6 @@ $policies = array_filter(['/terms' => setting('terms_text') || setting('business
         <?php echo wp_kses( language_menu(), allowed_html() ); ?>
         <?php if ($u): ?>
           <form method="post" action="/logout" class="inline-form"><?php echo wp_kses( csrf_field(), allowed_html() ); ?><button class="btn btn-sm" type="submit">Sign out</button></form>
-        <?php elseif (google_signin_on()): ?>
-          <a class="btn btn-google btn-sm" href="<?php echo esc_url( '/auth/google?' . http_build_query(['next' => $gc_path]) ); ?>"><?php include_template('partials/google_g'); ?>Sign in with Google</a>
         <?php else: ?>
           <a class="btn btn-sm" href="/login?<?php echo esc_attr( http_build_query(['next' => $gc_path]) ); ?>">Sign in</a>
         <?php endif; ?>

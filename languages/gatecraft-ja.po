@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Gatecraft\n"
 "Report-Msgid-Bugs-To: https://gatecraftjp.com/contact.html\n"
-"POT-Creation-Date: 2026-12-09T03:26:21+00:00\n"
+"POT-Creation-Date: 2026-12-10T08:23:44+00:00\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -16817,36 +16817,67 @@ msgid "Only unlisted events have a private address."
 msgstr "非公開アドレスがあるのは限定公開のイベントだけです。"
 
 #: includes/i18n-strings.php:3856
-msgid "The event has a new private address. The old address no longer works. Share the new one from the Page address field."
-msgstr "イベントに新しい非公開アドレスを設定しました。以前のアドレスは使えなくなりました。「ページアドレス」欄の新しいアドレスを共有してください。"
+msgid ""
+"The event has a new private address. The old address no longer works. Share "
+"the new one from the Page address field."
+msgstr ""
+"イベントに新しい非公開アドレスを設定しました。以前のアドレスは使えなくなりま"
+"した。「ページアドレス」欄の新しいアドレスを共有してください。"
 
 #: includes/i18n-strings.php:3857
-msgid "Unlisted events with addresses that could be guessed now have private addresses. The old addresses no longer work."
-msgstr "推測されやすいアドレスだった限定公開イベントに、非公開アドレスを設定しました。以前のアドレスは使えなくなりました。"
+msgid ""
+"Unlisted events with addresses that could be guessed now have private "
+"addresses. The old addresses no longer work."
+msgstr ""
+"推測されやすいアドレスだった限定公開イベントに、非公開アドレスを設定しまし"
+"た。以前のアドレスは使えなくなりました。"
 
 #: includes/i18n-strings.php:3858
 msgid "Every unlisted event already has a private address."
 msgstr "すべての限定公開イベントに、すでに非公開アドレスが設定されています。"
 
 #: includes/i18n-strings.php:3859
-msgid "The page address changed. The old address no longer works, so share the new one."
-msgstr "ページアドレスが変わりました。以前のアドレスは使えなくなったため、新しいアドレスを共有してください。"
+msgid ""
+"The page address changed. The old address no longer works, so share the new "
+"one."
+msgstr ""
+"ページアドレスが変わりました。以前のアドレスは使えなくなったため、新しいアド"
+"レスを共有してください。"
 
 #: includes/i18n-strings.php:3860
-msgid "Some unlisted events have an address that can be guessed from the title, because it was made before unlisted events got a private code. Anyone who guesses it can open the page and book. They are marked \"Guessable address\" in the list."
-msgstr "一部の限定公開イベントは、非公開コードが導入される前に作られたため、タイトルから推測できるアドレスになっています。推測した人は誰でもページを開いて予約できます。一覧では「推測されやすいアドレス」と表示されています。"
+msgid ""
+"Some unlisted events have an address that can be guessed from the title, "
+"because it was made before unlisted events got a private code. Anyone who "
+"guesses it can open the page and book. They are marked \"Guessable address\" "
+"in the list."
+msgstr ""
+"一部の限定公開イベントは、非公開コードが導入される前に作られたため、タイトル"
+"から推測できるアドレスになっています。推測した人は誰でもページを開いて予約で"
+"きます。一覧では「推測されやすいアドレス」と表示されています。"
 
 #: includes/i18n-strings.php:3861
-msgid "Give these events new private addresses? Their old addresses stop working at once, also in emails and posts already shared, and pages that show them with a widget, block or shortcode need the event picked again. Tickets and bookings keep working."
-msgstr "これらのイベントに新しい非公開アドレスを設定しますか？以前のアドレスは、送信済みのメールや共有済みの投稿にあるものも含めてすぐに使えなくなります。ウィジェット、ブロック、ショートコードでイベントを表示しているページでは、イベントを選び直す必要があります。チケットと予約はそのまま使えます。"
+msgid ""
+"Give these events new private addresses? Their old addresses stop working at "
+"once, also in emails and posts already shared, and pages that show them with "
+"a widget, block or shortcode need the event picked again. Tickets and "
+"bookings keep working."
+msgstr ""
+"これらのイベントに新しい非公開アドレスを設定しますか？以前のアドレスは、送信"
+"済みのメールや共有済みの投稿にあるものも含めてすぐに使えなくなります。ウィ"
+"ジェット、ブロック、ショートコードでイベントを表示しているページでは、イベン"
+"トを選び直す必要があります。チケットと予約はそのまま使えます。"
 
 #: includes/i18n-strings.php:3862
 msgid "Give them private addresses"
 msgstr "非公開アドレスを設定する"
 
 #: includes/i18n-strings.php:3863
-msgid "Open each event marked below and give it a new private address, or ask an administrator."
-msgstr "下の一覧で表示のあるイベントを開いて新しい非公開アドレスを設定するか、管理者にご依頼ください。"
+msgid ""
+"Open each event marked below and give it a new private address, or ask an "
+"administrator."
+msgstr ""
+"下の一覧で表示のあるイベントを開いて新しい非公開アドレスを設定するか、管理者"
+"にご依頼ください。"
 
 #: includes/i18n-strings.php:3864
 msgid "Guessable address"
@@ -16857,16 +16888,34 @@ msgid "Private address"
 msgstr "非公開アドレス"
 
 #: includes/i18n-strings.php:3866
-msgid "This address can be guessed from the title, because it was made before unlisted events got a private code. Anyone who guesses it can open the page and book. Give the event a new private address."
-msgstr "このアドレスは非公開コードが導入される前に作られたため、タイトルから推測できます。推測した人は誰でもページを開いて予約できます。イベントに新しい非公開アドレスを設定してください。"
+msgid ""
+"This address can be guessed from the title, because it was made before "
+"unlisted events got a private code. Anyone who guesses it can open the page "
+"and book. Give the event a new private address."
+msgstr ""
+"このアドレスは非公開コードが導入される前に作られたため、タイトルから推測でき"
+"ます。推測した人は誰でもページを開いて予約できます。イベントに新しい非公開ア"
+"ドレスを設定してください。"
 
 #: includes/i18n-strings.php:3867
-msgid "Only people with the link can find this event. If the link was shared more widely than you wanted, give the event a new private address."
-msgstr "このイベントはリンクを知っている人だけが見つけられます。リンクが想定より広く共有された場合は、新しい非公開アドレスを設定してください。"
+msgid ""
+"Only people with the link can find this event. If the link was shared more "
+"widely than you wanted, give the event a new private address."
+msgstr ""
+"このイベントはリンクを知っている人だけが見つけられます。リンクが想定より広く"
+"共有された場合は、新しい非公開アドレスを設定してください。"
 
 #: includes/i18n-strings.php:3868
-msgid "Give this event a new private address? The old address stops working at once, also in emails and posts already shared, and pages that show this event with a widget, block or shortcode need the event picked again. Tickets and bookings keep working."
-msgstr "このイベントに新しい非公開アドレスを設定しますか？以前のアドレスは、送信済みのメールや共有済みの投稿にあるものも含めてすぐに使えなくなります。ウィジェット、ブロック、ショートコードでこのイベントを表示しているページでは、イベントを選び直す必要があります。チケットと予約はそのまま使えます。"
+msgid ""
+"Give this event a new private address? The old address stops working at "
+"once, also in emails and posts already shared, and pages that show this "
+"event with a widget, block or shortcode need the event picked again. Tickets "
+"and bookings keep working."
+msgstr ""
+"このイベントに新しい非公開アドレスを設定しますか？以前のアドレスは、送信済み"
+"のメールや共有済みの投稿にあるものも含めてすぐに使えなくなります。ウィジェッ"
+"ト、ブロック、ショートコードでこのイベントを表示しているページでは、イベント"
+"を選び直す必要があります。チケットと予約はそのまま使えます。"
 
 #: includes/i18n-strings.php:3869
 msgid "Give this event a new private address"
@@ -16889,20 +16938,124 @@ msgid "75% of its places"
 msgstr "席数の75%"
 
 #: includes/i18n-strings.php:3874
-msgid "Bookings waiting for payment hold places until they expire. This stops many connections from holding a paid event without paying. Free bookings and approval requests do not count. It applies while high-demand protection is off for the event."
-msgstr "支払い待ちの予約は、期限が切れるまで席を確保します。この上限により、多数の接続から支払いをせずに有料イベントの席を押さえることを防ぎます。無料の予約と承認待ちの申し込みは数えません。イベントの高需要保護がオフのときに適用されます。"
+msgid ""
+"Bookings waiting for payment hold places until they expire. This stops many "
+"connections from holding a paid event without paying. Free bookings and "
+"approval requests do not count. It applies while high-demand protection is "
+"off for the event."
+msgstr ""
+"支払い待ちの予約は、期限が切れるまで席を確保します。この上限により、多数の接"
+"続から支払いをせずに有料イベントの席を押さえることを防ぎます。無料の予約と承"
+"認待ちの申し込みは数えません。イベントの高需要保護がオフのときに適用されま"
+"す。"
 
 #: includes/i18n-strings.php:3875
-msgid "Many tickets for this event are waiting for payment right now. Please try again in a few minutes."
-msgstr "現在、このイベントの多くのチケットが支払い待ちになっています。数分後にもう一度お試しください。"
+msgid ""
+"Many tickets for this event are waiting for payment right now. Please try "
+"again in a few minutes."
+msgstr ""
+"現在、このイベントの多くのチケットが支払い待ちになっています。数分後にもう一"
+"度お試しください。"
 
 #: includes/i18n-strings.php:3876
 msgid "Bookings refused: too many unpaid places"
 msgstr "予約を受け付けませんでした：未払いの席が多すぎます"
 
 #: includes/i18n-strings.php:3877
-msgid "Many places for this event are held by bookings that are not paid yet, so new bookings were refused for now. If this is a real sales rush, switch on high-demand protection for the event. If not, someone may be holding tickets without paying."
-msgstr "このイベントの多くの席が未払いの予約で確保されているため、新しい予約を一時的に受け付けませんでした。本当に申し込みが集中している場合は、イベントの高需要保護をオンにしてください。そうでない場合は、誰かが支払いをせずにチケットを押さえている可能性があります。"
+msgid ""
+"Many places for this event are held by bookings that are not paid yet, so "
+"new bookings were refused for now. If this is a real sales rush, switch on "
+"high-demand protection for the event. If not, someone may be holding tickets "
+"without paying."
+msgstr ""
+"このイベントの多くの席が未払いの予約で確保されているため、新しい予約を一時的"
+"に受け付けませんでした。本当に申し込みが集中している場合は、イベントの高需要"
+"保護をオンにしてください。そうでない場合は、誰かが支払いをせずにチケットを押"
+"さえている可能性があります。"
+
+#: includes/i18n-strings.php:3878
+msgid "Your sign-in code"
+msgstr "サインインコード"
+
+#: includes/i18n-strings.php:3879
+msgid ""
+"Type this code in the browser where you asked for it. It works once, for 10 "
+"minutes."
+msgstr "このコードは、リクエストしたブラウザで入力してください。有効なのは10分間、1回限りです。"
+
+#: includes/i18n-strings.php:3880
+msgid "If you did not ask for it, you can ignore this email."
+msgstr "お心当たりがない場合は、このメールは無視してください。"
+
+#: includes/i18n-strings.php:3881
+msgid "Sign-in codes paused for an hour"
+msgstr "サインインコードの送信を1時間停止しました"
+
+#: includes/i18n-strings.php:3882
+msgid ""
+"More sign-in codes were asked for in one hour than this site allows, so no "
+"more are sent for now. Someone may be using the sign-in form to send email."
+msgstr "1時間に要求されたサインインコードがこのサイトの上限を超えたため、現在は送信を停止しています。サインインフォームがメール送信に悪用されている可能性があります。"
+
+#: includes/i18n-strings.php:3883
+msgid "We could not send the email. Please try again in a few minutes."
+msgstr "メールを送信できませんでした。数分後にもう一度お試しください。"
+
+#: includes/i18n-strings.php:3884
+msgid "That code has expired. Ask for a new one."
+msgstr "このコードは有効期限が切れています。新しいコードをリクエストしてください。"
+
+#: includes/i18n-strings.php:3885
+msgid "Too many wrong codes. Ask for a new one."
+msgstr "コードの入力間違いが多すぎます。新しいコードをリクエストしてください。"
+
+#: includes/i18n-strings.php:3886
+msgid "That code did not match. Check the newest email and try again."
+msgstr "コードが一致しません。最新のメールを確認して、もう一度お試しください。"
+
+#: includes/i18n-strings.php:3887
+msgid "We could not sign you in. Please try again."
+msgstr "サインインできませんでした。もう一度お試しください。"
+
+#: includes/i18n-strings.php:3888
+msgid "We sent a code to this address:"
+msgstr "次のアドレスにコードを送信しました："
+
+#: includes/i18n-strings.php:3889
+msgid "Sign-in code"
+msgstr "サインインコード"
+
+#: includes/i18n-strings.php:3890
+msgid "No email? Check your spam folder."
+msgstr "メールが届かない場合は、迷惑メールフォルダを確認してください。"
+
+#: includes/i18n-strings.php:3891
+msgid "Ask for a new code"
+msgstr "新しいコードをリクエスト"
+
+#: includes/i18n-strings.php:3892
+msgid "We email you a code. No password needed."
+msgstr "メールでコードをお送りします。パスワードは不要です。"
+
+#: includes/i18n-strings.php:3893
+msgid "Email me a code"
+msgstr "コードをメールで受け取る"
+
+#: includes/i18n-strings.php:3894
+msgid "Staff sign in with a password and a code from an authenticator app."
+msgstr "スタッフはパスワードと認証アプリのコードでサインインします。"
+
+#: includes/i18n-strings.php:3895
+msgid "Staff sign-in"
+msgstr "スタッフのサインイン"
+
+#: includes/i18n-strings.php:3896
+msgid "Sign out everywhere"
+msgstr "すべての端末からサインアウト"
+
+#: includes/i18n-strings.php:3897
+msgid "Forget unfinished checkouts and sign buyers out after"
+msgstr "未完了の購入内容の破棄と購入者の自動サインアウトまでの時間"
 
 #~ msgid ""
 #~ "Program files are compared with the file list that came with them. For a "

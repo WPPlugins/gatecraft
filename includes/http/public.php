@@ -31,7 +31,10 @@ function public_routes(): array
         ['GET', '/login', 'h_login', null],
         ['GET', '/login/2fa', 'h_twofa', null],
         ['POST', '/login/2fa', 'h_twofa_post', null],
+        ['POST', '/login/code', 'h_login_code', null],
+        ['POST', '/login/verify', 'h_login_verify', null],
         ['POST', '/logout', 'h_logout', null],
+        ['POST', '/logout/everywhere', 'h_logout_everywhere', null],
         ['GET', '/account', 'h_account', null],
         ['GET', '/account/security', 'h_security', null],
         ['POST', '/account/security/forget-browsers', 'h_trust_forget', null],
@@ -126,7 +129,7 @@ function event_page_data(string $slug): ?array
         'announcements' => live_announcements((int)$ev['id']),
         'sponsors' => q('SELECT * FROM {event_sponsors} WHERE event_id = ? AND is_active = 1 ORDER BY sort_order, id', [(int)$ev['id']])->fetchAll(),
         'closed' => $ev['starts_at'] <= now() || $ev['status'] === 'cancelled', 'has_codes' => $hasCodes, 'has_auto' => $hasAutoDiscount,
-        'user' => current_user(), 'description' => $ev['summary'] ?: rich_excerpt($ev['description'], 160),
+        'user' => current_buyer(), 'description' => $ev['summary'] ?: rich_excerpt($ev['description'], 160),
         'og_image' => upload_url($ev['cover_image']),
     ];
 }
@@ -166,7 +169,7 @@ function h_quote(): void
     money_ctx(event_currency($ev));
     $qty = post_list('qty');
     // Per-email code limits are only checked at checkout, so this endpoint cannot be used to learn who used a code.
-    $email = current_user()['email'] ?? '';
+    $email = current_buyer()['email'] ?? '';
     try {
         $qt = quote_order($ev, $qty, $code, $email);
     } catch (UserError $ex) {
@@ -185,7 +188,7 @@ function h_checkout(): void
 {
     rate_limit_or_abort('checkout', 20, 600);
     rate_limit_or_abort('checkout-hour', 40, 3600);
-    $user = current_user();
+    $user = current_buyer();
     $eventId = post_int('event_id');
     $evRow = q1("SELECT id, slug, language, visibility, status, bot_check, currency FROM {events} WHERE id = ?", [$eventId]);
     // An event that is not listed is only bought from its own page: its address is not revealed to someone counting ids.
@@ -456,8 +459,25 @@ function h_holder_ics(string $token): void
 function h_login(): void
 {
     $next = safe_next(get_path('next'), '/');
-    if (current_user()) redirect($next === '/' && is_staff() ? '/admin' : $next);
-    render('public/login', ['title' => 'Sign in', 'next' => $next, 'wpLogin' => wp_login_url(map_url($next))]);
+    if (current_buyer()) redirect($next === '/' && is_staff() ? '/admin' : $next);
+    if (get_str('restart') !== '') sess_del('signin');
+    render('public/login', ['title' => 'Sign in', 'next' => $next, 'pending' => customer_code_pending(), 'wpLogin' => wp_login_url(map_url($next))]);
+}
+
+function h_login_code(): void
+{
+    $next = safe_next(post('next'), '/');
+    set_back(url('/login', ['next' => $next]));
+    spam_check();
+    $email = customer_email_clean(post('email')) ?? fail('Enter a valid email address.');
+    customer_code_send($email, $next === '/' ? '/account' : $next);
+    redirect(url('/login', ['next' => $next]));
+}
+
+function h_login_verify(): void
+{
+    set_back('/login');
+    redirect(customer_code_verify(post('code')));
 }
 
 function twofa_state(): array
@@ -509,17 +529,27 @@ function h_twofa_post(): void
 
 function h_logout(): void
 {
-    logout_user();
+    if (is_user_logged_in()) logout_user();
+    else gatecraft_session_destroy();
     redirect('/');
+}
+
+function h_logout_everywhere(): void
+{
+    $c = current_customer();
+    if ($c) customer_sign_out_everywhere($c['customer_id']);
+    h_logout();
 }
 
 function h_account(): void
 {
-    $u = require_login();
+    $u = current_buyer();
+    if (!$u) redirect(url('/login', ['next' => '/account']));
+    // By the buyer account, and by WordPress user for someone signed in to WordPress. 0 matches no booking.
     $orders = q('SELECT o.*, e.title AS event_title, e.language AS event_language, e.starts_at, e.timezone, e.slug, e.cover_image, v.name AS venue_name, v.city AS venue_city,
                  (SELECT COUNT(*) FROM {tickets} t WHERE t.order_id = o.id AND t.status = \'valid\' AND t.holder_token IS NULL) AS ticket_count
                  FROM {orders} o JOIN {events} e ON e.id = o.event_id LEFT JOIN {venues} v ON v.id = e.venue_id
-                 WHERE o.user_id = ? ORDER BY e.starts_at DESC', [$u['id']])->fetchAll();
+                 WHERE o.customer_id = ? OR o.user_id = ? ORDER BY e.starts_at DESC', [$u['customer_id'] ?: -1, $u['id'] ?: -1])->fetchAll();
     event_texts_prefetch(array_column($orders, 'event_id'));
     $orders = array_map(__NAMESPACE__ . '\\order_localise', $orders);
     $upcoming = array_values(array_filter($orders, fn($o) => $o['starts_at'] > now()));

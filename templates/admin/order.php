@@ -24,7 +24,7 @@ $gc_moved = array_values(array_filter($tickets, fn($t) => !empty($t['holder_toke
       <p class="small muted"><?php echo esc_html( 'Added by ' . ($by ? ($by['display_name'] ?: $by['user_email']) : 'staff') . ' · ' . payment_label($o) ); ?></p>
       <?php if (!empty($o['decision_note'])): ?><p class="small"><?php echo esc_html( $o['decision_note'] ); ?></p><?php endif; ?>
       <?php else: ?>
-      <p class="small muted"><?php echo esc_html( $o['user_id'] ? 'Signed in with an account' : 'Guest checkout' ); ?></p>
+      <p class="small muted"><?php echo esc_html( $o['user_id'] || $o['customer_id'] ? 'Signed in with an account' : 'Guest checkout' ); ?></p>
       <?php endif; ?>
     </section>
 

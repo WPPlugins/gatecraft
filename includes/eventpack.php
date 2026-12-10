@@ -46,7 +46,7 @@ function eventpack_has_table(string $table): bool
 function eventpack_row(array $row, array $drop = []): array
 {
     // Links to other rows, and fields only this system sets (series, reminder and alert marks, invoice numbering), are never taken from a file.
-    foreach (array_merge(['id', 'event_id', 'category_id', 'tier_id', 'venue_id', 'venue_section_id', 'order_id', 'discount_id', 'created_by', 'user_id', 'decided_by', 'checked_in_by', 'ip_hash',
+    foreach (array_merge(['id', 'event_id', 'category_id', 'tier_id', 'venue_id', 'venue_section_id', 'order_id', 'discount_id', 'created_by', 'user_id', 'customer_id', 'decided_by', 'checked_in_by', 'ip_hash',
         'series_id', 'reminder_sent_at', 'capacity_alerted_at', 'invoice_number', 'invoiced_at', 'invoice_meta', 'channel_id'], $drop) as $k) unset($row[$k]);
     return $row;
 }
@@ -325,7 +325,7 @@ function eventpack_import(array $pkg, bool $withBookings, ?int $userId = null): 
                 foreach ($tickets as $t) if (!$clash && qv('SELECT 1 FROM {tickets} WHERE code = ?', [$t['code'] ?? ''])) $clash = true;
                 if ($clash) { $counts['skipped_orders']++; continue; }
                 $o['currency'] = $e['currency']; // a booking is always in its event's currency
-                $o['event_id'] = $eventId; $o['discount_id'] = $disc !== null ? ($discIds[$disc] ?? null) : null; $o['user_id'] = null; $o['stripe_session_id'] = null;
+                $o['event_id'] = $eventId; $o['discount_id'] = $disc !== null ? ($discIds[$disc] ?? null) : null; $o['user_id'] = null; $o['customer_id'] = null; $o['stripe_session_id'] = null;
                 [$oid, $od] = eventpack_insert('orders', $o);
                 foreach ($od as $col) $orderDropped[$col] = 1;
                 foreach ($items as $it) eventpack_insert('order_items', ['order_id' => $oid, 'category_id' => $catIds[$it['category']] ?? 0, 'tier_id' => $tierIds[$it['tier']] ?? 0, 'qty' => $it['qty'], 'unit_price' => $it['unit_price']]);

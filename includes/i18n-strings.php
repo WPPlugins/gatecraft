@@ -3875,4 +3875,24 @@ function i18n_strings(): void
     __('Many tickets for this event are waiting for payment right now. Please try again in a few minutes.', 'gatecraft');
     __('Bookings refused: too many unpaid places', 'gatecraft');
     __('Many places for this event are held by bookings that are not paid yet, so new bookings were refused for now. If this is a real sales rush, switch on high-demand protection for the event. If not, someone may be holding tickets without paying.', 'gatecraft');
+    __('Your sign-in code', 'gatecraft');
+    __('Type this code in the browser where you asked for it. It works once, for 10 minutes.', 'gatecraft');
+    __('If you did not ask for it, you can ignore this email.', 'gatecraft');
+    __('Sign-in codes paused for an hour', 'gatecraft');
+    __('More sign-in codes were asked for in one hour than this site allows, so no more are sent for now. Someone may be using the sign-in form to send email.', 'gatecraft');
+    __('We could not send the email. Please try again in a few minutes.', 'gatecraft');
+    __('That code has expired. Ask for a new one.', 'gatecraft');
+    __('Too many wrong codes. Ask for a new one.', 'gatecraft');
+    __('That code did not match. Check the newest email and try again.', 'gatecraft');
+    __('We could not sign you in. Please try again.', 'gatecraft');
+    __('We sent a code to this address:', 'gatecraft');
+    __('Sign-in code', 'gatecraft');
+    __('No email? Check your spam folder.', 'gatecraft');
+    __('Ask for a new code', 'gatecraft');
+    __('We email you a code. No password needed.', 'gatecraft');
+    __('Email me a code', 'gatecraft');
+    __('Staff sign in with a password and a code from an authenticator app.', 'gatecraft');
+    __('Staff sign-in', 'gatecraft');
+    __('Sign out everywhere', 'gatecraft');
+    __('Forget unfinished checkouts and sign buyers out after', 'gatecraft');
 }

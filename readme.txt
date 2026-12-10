@@ -4,7 +4,7 @@ Tags: event tickets, ticket sales, event registration, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2026.5.2.1
+Stable tag: 2026.6.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,7 @@ Ticket pages live at one address on your site (default: /events/) and use your t
 
 = Security, included =
 
+* Buyers sign in with a 6-digit code sent to their email, with no password and no WordPress user. My tickets shows every booking made with that address, including earlier guest bookings, and they can sign out everywhere. Their name and email are stored encrypted.
 * Free bookings confirmed by email before tickets are issued, so bots cannot claim every free place.
 * High-demand protection: a quick person check at checkout (Cloudflare Turnstile) for events where bots would otherwise take the tickets.
 * A limit on how much of a paid event bookings that are not paid yet can hold at once, so nobody can hold your tickets without paying.
@@ -220,9 +221,19 @@ All code and the stylesheet are human-readable and unminified. There is no build
 
 == Privacy ==
 
-The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log. For staff accounts, a cookie (gatecraft_dev) and a list of up to 20 browsers the account has used are kept, to send the new-browser notice.
+The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log. For buyers who sign in, an account holds their email address and name (both encrypted), the Google account ID if they used Google sign-in, and the time of the last sign-in. For staff accounts, a cookie (gatecraft_dev) and a list of up to 20 browsers the account has used are kept, to send the new-browser notice.
 
 == Changelog ==
+
+= 2026.6.0.1 =
+* Security and reliability improvements.
+
+= 2026.6.0.0 =
+* New: buyers sign in with a code sent to their email. No password, and no WordPress user is made. Earlier guest bookings with the same address appear under My tickets.
+* New: buyers can sign out everywhere.
+* The idle sign-out setting applies to signed-in buyers too.
+* Gatecraft Pro 2026.5.2.0 goes with this version.
+* Security and reliability improvements.
 
 = 2026.5.2.1 =
 * New: give an unlisted event a new private address from its page, for example when its link was shared more widely than you wanted. The old address stops working; tickets and bookings stay as they are.

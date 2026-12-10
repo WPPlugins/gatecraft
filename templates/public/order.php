@@ -125,7 +125,7 @@ $count = count($tickets);
         <div class="line total"><span>Total</span><span><?php echo (int)$o['total'] > 0 ? esc_html(money((int)$o['total'])) : 'Free'; ?></span></div>
       </div>
       <?php if (!empty($o['invoice_number']) && feature('invoices')): ?><a class="btn btn-block" href="<?php echo esc_attr( order_path($o['public_token'], '/invoice') ); ?>" target="_blank" rel="noopener"><?php echo wp_kses( icon('download'), allowed_html() ); ?> Invoice <?php echo esc_html( $o['invoice_number'] ); ?></a><?php endif; ?>
-      <p class="tiny muted">Keep this page private. Anyone with the link can open these tickets.<?php echo current_user() ? '' : ' Sign in with the same email to see them under My tickets.'; ?></p>
+      <p class="tiny muted">Keep this page private. Anyone with the link can open these tickets.<?php echo current_buyer() ? '' : ' Sign in with the same email to see them under My tickets.'; ?></p>
     </aside>
   </div>
 </section>

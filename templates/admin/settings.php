@@ -300,7 +300,7 @@ $hours = fn(array $list, string $unit) => array_combine(array_map('strval', $lis
     </section>
     <section class="card form-grid">
       <div class="span-all"><h2>Sessions and limits</h2></div>
-      <?php echo wp_kses( field('select', 'session_idle_minutes', 'Forget unfinished checkouts after', $gc_s('session_idle_minutes'), ['options' => ['30' => '30 minutes', '60' => '1 hour', '120' => '2 hours', '480' => '8 hours', '1440' => '24 hours']]), allowed_html() ); ?>
+      <?php echo wp_kses( field('select', 'session_idle_minutes', 'Forget unfinished checkouts and sign buyers out after', $gc_s('session_idle_minutes'), ['options' => ['30' => '30 minutes', '60' => '1 hour', '120' => '2 hours', '480' => '8 hours', '1440' => '24 hours']]), allowed_html() ); ?>
       <?php echo wp_kses( field('select', 'staff_session_hours', 'Staff must sign in again after', $gc_s('staff_session_hours'), ['options' => ['2' => '2 hours', '4' => '4 hours', '8' => '8 hours', '12' => '12 hours', '24' => '24 hours']]), allowed_html() ); ?>
       <?php echo wp_kses( field('number', 'login_max_attempts', 'Failed sign-ins before lock (applies to the WordPress login)', $gc_s('login_max_attempts'), ['min' => 3, 'max' => 20]), allowed_html() ); ?>
       <?php echo wp_kses( field('number', 'login_lock_minutes', 'Lock time (minutes)', $gc_s('login_lock_minutes'), ['min' => 1, 'max' => 1440]), allowed_html() ); ?>

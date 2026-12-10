@@ -25,6 +25,16 @@ function gatecraft_schema(): array
           language VARCHAR(20) NULL,
           created_at DATETIME NOT NULL
         ) $cs",
+        "CREATE TABLE IF NOT EXISTS {customers} (
+          id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+          email_enc VARBINARY(512) NOT NULL,
+          email_hash CHAR(64) NOT NULL UNIQUE,
+          name_enc VARBINARY(1024) NULL,
+          google_sub VARCHAR(64) NULL UNIQUE,
+          session_ver INT UNSIGNED NOT NULL DEFAULT 1,
+          created_at DATETIME NOT NULL,
+          last_login_at DATETIME NULL
+        ) $cs",
         "CREATE TABLE IF NOT EXISTS {sessions} (
           id CHAR(64) NOT NULL PRIMARY KEY,
           data MEDIUMTEXT NOT NULL,
@@ -156,6 +166,7 @@ function gatecraft_schema(): array
           public_token CHAR(64) NOT NULL UNIQUE,
           event_id INT UNSIGNED NOT NULL,
           user_id BIGINT UNSIGNED NULL,
+          customer_id INT UNSIGNED NULL,
           buyer_name VARCHAR(120) NOT NULL, buyer_email VARCHAR(190) NOT NULL, buyer_phone VARCHAR(40) NULL,
           subtotal INT UNSIGNED NOT NULL, discount_amount INT UNSIGNED NOT NULL DEFAULT 0, total INT UNSIGNED NOT NULL,
           currency CHAR(3) NOT NULL,
@@ -171,7 +182,7 @@ function gatecraft_schema(): array
           invoice_number VARCHAR(40) NULL UNIQUE, invoiced_at DATETIME NULL, invoice_meta TEXT NULL, language VARCHAR(20) NULL,
           channel_id INT UNSIGNED NULL,
           paid_at DATETIME NULL, closed_at DATETIME NULL, created_at DATETIME NOT NULL,
-          KEY idx_event_status (event_id, status), KEY idx_channel (channel_id), KEY idx_email (buyer_email), KEY idx_user (user_id), KEY idx_status_exp (status, expires_at), KEY idx_event_ip (event_id, ip_hash), KEY idx_paypal (paypal_order_id), KEY idx_razorpay (razorpay_payment_id), UNIQUE KEY uniq_import (import_source, external_ref),
+          KEY idx_event_status (event_id, status), KEY idx_channel (channel_id), KEY idx_email (buyer_email), KEY idx_user (user_id), KEY idx_customer (customer_id), KEY idx_status_exp (status, expires_at), KEY idx_event_ip (event_id, ip_hash), KEY idx_paypal (paypal_order_id), KEY idx_razorpay (razorpay_payment_id), UNIQUE KEY uniq_import (import_source, external_ref),
           FOREIGN KEY (event_id) REFERENCES {events}(id),
           FOREIGN KEY (discount_id) REFERENCES {discounts}(id) ON DELETE SET NULL
         ) $cs",
@@ -326,7 +337,7 @@ function gatecraft_schema(): array
 }
 
 const GATECRAFT_TABLES = ['event_texts', 'category_texts', 'tracking_links', 'ticket_transfers', 'waitlist', 'event_series', 'segments', 'campaigns', 'contacts', 'trusted_browsers', 'counters', 'rate_limits', 'audit_log', 'notifications', 'email_queue', 'checkin_scans', 'tickets', 'order_items', 'orders', 'discounts',
-    'event_questions', 'event_announcements', 'event_sponsors', 'ticket_tiers', 'ticket_categories', 'events', 'venue_sections', 'venues', 'settings', 'sessions', 'accounts'];
+    'event_questions', 'event_announcements', 'event_sponsors', 'ticket_tiers', 'ticket_categories', 'events', 'venue_sections', 'venues', 'settings', 'sessions', 'accounts', 'customers'];
 
 /**
  * One-time import from the earlier private plugin ("Event Ticketing", table prefix evtix_): if its tables exist
@@ -545,6 +556,10 @@ function gatecraft_migrate(int $from): void
         // Razorpay payments: the method, and the payment link and payment a booking belongs to. Every older step that changes this column lists the full set too, because a new install runs them all, in file order.
         q("ALTER TABLE {orders} MODIFY COLUMN payment_method ENUM('free','offline','stripe','comp','cash','door_card','imported','paypal','razorpay') NULL");
         if (!gatecraft_column_exists('orders', 'razorpay_link_id')) q('ALTER TABLE {orders} ADD COLUMN razorpay_link_id VARCHAR(40) NULL AFTER paypal_capture_id, ADD COLUMN razorpay_payment_id VARCHAR(40) NULL AFTER razorpay_link_id, ADD KEY idx_razorpay (razorpay_payment_id)');
+    }
+    if ($from < 27) {
+        // Buyer accounts: which account a booking belongs to. The customers table itself is created by gatecraft_schema().
+        if (!gatecraft_column_exists('orders', 'customer_id')) q('ALTER TABLE {orders} ADD COLUMN customer_id INT UNSIGNED NULL AFTER user_id, ADD KEY idx_customer (customer_id)');
     }
 }
 
