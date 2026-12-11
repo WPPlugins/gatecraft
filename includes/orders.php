@@ -38,7 +38,7 @@ function quote_order(array $event, array $qty, string $code, string $email, bool
         $lines[] = ['category_id' => (int)$c['id'], 'tier_id' => (int)$c['tier']['id'], 'qty' => $q, 'unit_price' => (int)$c['tier']['price'],
                     'name' => $c['name'], 'tier_name' => $c['tier']['name']];
         $count += $q;
-        $approval = $approval || (bool)apply_filters('gatecraft_category_needs_approval', false, $c);
+        $approval = $approval || (bool)addon_filter('gatecraft_category_needs_approval', false, [$c], true);
     }
     if ($event['max_per_order'] !== null && $count > (int)$event['max_per_order']) fail('You can buy up to ' . (int)$event['max_per_order'] . ' tickets per booking.');
     $cap = event_cap($event);
@@ -83,12 +83,12 @@ function new_reference(): string
 /** Creates the order and reserves stock. Returns the order row. */
 function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn, string $code, ?array $user, string $payWith = '', bool $agreed = true): array
 {
-    $buyer = validate_buyer($buyerIn) + ['billing' => (array)apply_filters('gatecraft_buyer_billing', ['company' => null, 'tax_id' => null, 'address' => null], $buyerIn)];
+    $buyer = validate_buyer($buyerIn) + ['billing' => (array)addon_filter('gatecraft_buyer_billing', ['company' => null, 'tax_id' => null, 'address' => null], [$buyerIn], true)];
     if ($user) $buyer['email'] = strtolower($user['email']); // signed-in buyers use their verified email
     if (setting_on('require_terms') && !$agreed) fail('Please agree to the terms to continue.');
     $catIds = array_map('intval', array_keys(array_filter(array_map('intval', $qty), fn($q) => $q > 0)));
     // Checkout questions come from add-ons. They validate the input and return [['q' => label, 'a' => answer], ...].
-    $answers = (array)apply_filters('gatecraft_checkout_answers', [], $eventId, $answersIn, $catIds);
+    $answers = (array)addon_filter('gatecraft_checkout_answers', [], [$eventId, $answersIn, $catIds], true);
     $evRow = q1('SELECT * FROM {events} WHERE id = ?', [$eventId]);
     $options = $evRow ? event_payment_options($evRow) : [];
     $opt = $options[$payWith] ?? (count($options) === 1 ? reset($options) : null);
@@ -97,7 +97,7 @@ function create_order(int $eventId, array $qty, array $buyerIn, array $answersIn
     $ipHash = PHP_SAPI === 'cli' ? null : substr(hash_hmac('sha256', 'order-ip|' . ip_bucket(client_ip()), app_key()), 0, 16);
     // The sales channel the booking came through. The free plugin has none of its own: an add-on returns the id of one
     // of this event's tracking links (Gatecraft Pro), or null.
-    $channel = apply_filters('gatecraft_order_channel', null, $eventId);
+    $channel = addon_filter('gatecraft_order_channel', null, [$eventId]);
     $channelId = is_int($channel) && $channel > 0 ? $channel : null;
     $holdLimitHit = false;
     $orderId = tx(function () use ($eventId, $qty, $buyer, $answers, $code, $user, $mode, $opt, $options, $ipHash, $channelId, &$holdLimitHit) {
@@ -492,7 +492,7 @@ function mark_paid(int $orderId, string $method, ?int $actorId = null, bool $for
     if ($result === false) return false;
     if ($actorId !== null) audit('order.mark_paid', 'order', $orderId, ['method' => $method]);
     contact_refresh((string)qv('SELECT buyer_email FROM {orders} WHERE id = ?', [$orderId]));
-    do_action('gatecraft_order_paid', $orderId);
+    addon_action('gatecraft_order_paid', [$orderId]);
     email_order($orderId, 'tickets');
     if ($result['overflow']) notify_staff('payment', 'Capacity exceeded by booking ' . $result['ref'], 'Payment arrived after the hold expired. Check capacity for this event.', '/admin/orders/' . $orderId);
     elseif ($method !== 'free') notify_staff('paid', 'Paid booking ' . $result['ref'], 'Payment received (' . ($method === 'stripe' ? 'card' : ($method === 'paypal' ? 'PayPal' : ($method === 'razorpay' ? 'Razorpay' : 'confirmed by staff'))) . ').', '/admin/orders/' . $orderId);

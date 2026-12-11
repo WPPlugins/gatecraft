@@ -20,7 +20,7 @@ function a_event_publish(int $id): void
     if (!(int)qv('SELECT COUNT(*) FROM {ticket_categories} WHERE event_id = ? AND is_active = 1', [$id])) fail('Add at least one ticket category first.');
     if ($ev['starts_at'] <= now()) fail('This event has already started. Change the date first.');
     q("UPDATE {events} SET status = 'published', updated_at = ? WHERE id = ?", [now(), $id]);
-    do_action('gatecraft_event_saved', $id, $ev);
+    addon_action('gatecraft_event_saved', [$id, $ev]);
     audit('event.publish', 'event', $id, ['title' => $ev['title']]);
     flash('success', 'Published. The event page is live and tickets are on sale.');
     redirect("/admin/events/$id");

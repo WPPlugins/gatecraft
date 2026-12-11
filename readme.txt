@@ -4,7 +4,7 @@ Tags: event tickets, ticket sales, event registration, qr code, check-in
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2026.7.1.0
+Stable tag: 2026.7.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -223,6 +223,11 @@ All code and the stylesheet are human-readable and unminified. There is no build
 The plugin stores bookings, buyer names, email addresses, optional phone numbers and checkout answers in your WordPress database. They are included in Tools > Export Personal Data and Tools > Erase Personal Data. Staff sign-ins, payments confirmed and settings changes are recorded in an audit log. For buyers who sign in, an account holds their email address and name (both encrypted), the Google account ID if they used Google sign-in, and the time of the last sign-in. For staff accounts, a cookie (gatecraft_dev) and a list of up to 20 browsers the account has used are kept, to send the new-browser notice.
 
 == Changelog ==
+
+= 2026.7.2.0 =
+* New: a fixed, versioned connection for other plugins, such as Gatecraft Membership, so they keep working with future Gatecraft versions.
+* Changed: when another plugin has an error while working with Gatecraft, Gatecraft carries on without it and tells admins which plugin it was. Bookings, payments and the door keep working.
+* Security and reliability improvements.
 
 = 2026.7.1.0 =
 * Changed: Gatecraft no longer adds its own two-step sign-in for staff. Staff sign in with their WordPress account as on the rest of your site. If you want a second step, use a WordPress two-factor plugin: it now covers Gatecraft too.

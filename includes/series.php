@@ -237,7 +237,7 @@ function a_series_apply(int $id): void
                     if (in_array('prices', $parts, true) && event_currency($t) === event_currency($src)) foreach ($sc['tiers'] as $st) q('UPDATE {ticket_tiers} SET price = ? WHERE category_id = ? AND name = ?', [(int)$st['price'], $tc['id'], $st['name']]);
                 }
             }
-            do_action('gatecraft_event_saved', (int)$t['id'], $t);
+            addon_action('gatecraft_event_saved', [(int)$t['id'], $t]);
         }
     });
     audit('series.apply', 'event', $id, ['parts' => $parts, 'dates' => count($targets)]);
@@ -254,7 +254,7 @@ function a_series_publish(int $id): void
     foreach (q("SELECT * FROM {events} WHERE series_id = ? AND status = 'draft' AND starts_at > ?", [$ev['series_id'], now()])->fetchAll() as $d) {
         if (!(int)qv('SELECT COUNT(*) FROM {ticket_categories} WHERE event_id = ? AND is_active = 1', [$d['id']])) { $notReady++; continue; }
         q("UPDATE {events} SET status = 'published', updated_at = ? WHERE id = ?", [now(), $d['id']]);
-        do_action('gatecraft_event_saved', (int)$d['id'], $d);
+        addon_action('gatecraft_event_saved', [(int)$d['id'], $d]);
         $n++;
     }
     audit('series.publish', 'event', $id, ['published' => $n]);

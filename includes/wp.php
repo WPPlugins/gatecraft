@@ -544,7 +544,7 @@ function gatecraft_run_worker(): array
     set_transient('gatecraft_worker_lock', 1, 120);
     try {
         $r = ['expired' => expire_orders(), 'summary' => send_daily_summary()];
-        $r = (array)apply_filters('gatecraft_worker_jobs', $r);
+        $r = (array)addon_filter('gatecraft_worker_jobs', $r);
         $r['emails'] = process_email_queue(50);
         q('DELETE FROM {rate_limits} WHERE window_start < ?', [time() - 86400]);
         q('DELETE FROM {sessions} WHERE expires < ?', [time()]);

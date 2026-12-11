@@ -313,7 +313,7 @@ function a_event_save(): void
         elseif (post_bool('remove_cover')) q('UPDATE {events} SET cover_image = NULL WHERE id = ?', [$newId]);
     });
     if ($old && ($cover || post_bool('remove_cover'))) delete_upload($old['cover_image']);
-    do_action('gatecraft_event_saved', $newId, $old);
+    addon_action('gatecraft_event_saved', [$newId, $old]);
     if ($payChanged) security_alert('Payment details changed for an event', 'The bank account or other payment details that buyers of "' . $title . '" see were changed. Check them before more people pay.', '/admin/events/' . $newId);
     audit($id ? 'event.update' : 'event.create', 'event', $newId, ['title' => $title, 'status' => $status]);
     flash('success', $id ? 'Event saved.' : 'Event created. Now add ticket categories.');
@@ -582,7 +582,7 @@ function a_category_save(int $eventId): void
         $cid = (int)db_insert_id();
     }
     set_category_price($cid, $price);
-    do_action('gatecraft_category_saved', $cid);
+    addon_action('gatecraft_category_saved', [$cid]);
     audit('category.save', 'category', $cid, ['event' => $eventId, 'name' => $name, 'capacity' => $capacity]);
     $cap = event_cap($ev);
     $alloc = (int)qv('SELECT COALESCE(SUM(capacity),0) FROM {ticket_categories} WHERE event_id = ? AND is_active = 1', [$eventId]);
@@ -663,7 +663,7 @@ function a_discount_save(): void
     if ($id) q('UPDATE {discounts} SET event_id=?, category_id=?, name=?, code=?, auto_apply=?, type=?, value=?, applies_per=?, min_qty=?, max_uses=?, max_per_email=?, starts_at=?, ends_at=?, is_active=? WHERE id = ?', array_merge($vals, [$id]));
     else { q('INSERT INTO {discounts} (event_id, category_id, name, code, auto_apply, type, value, applies_per, min_qty, max_uses, max_per_email, starts_at, ends_at, is_active, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', array_merge($vals, [now()])); $id = (int)db_insert_id(); }
     q('UPDATE {discounts} SET currency = ? WHERE id = ?', [$type === 'fixed' ? $dcur : null, $id]);
-    do_action('gatecraft_discount_saved', $id);
+    addon_action('gatecraft_discount_saved', [$id]);
     audit('discount.save', 'discount', $id, ['name' => $vals[2], 'code' => $code]);
     flash('success', 'Discount saved.');
     back_to($back);
@@ -835,7 +835,7 @@ function a_ticket_undo(int $id): void
 {
     $t = q1('SELECT tk.*, o.id AS oid FROM {tickets} tk JOIN {orders} o ON o.id = tk.order_id WHERE tk.id = ?', [$id]) ?? abort(404);
     q('UPDATE {tickets} SET checked_in_at = NULL, checked_in_by = NULL WHERE id = ?', [$id]);
-    do_action('gatecraft_ticket_checkin_undone', $id, (int)$t['oid']);
+    addon_action('gatecraft_ticket_checkin_undone', [$id, (int)$t['oid']]);
     audit('ticket.undo_checkin', 'order', (int)$t['oid'], ['ticket' => $id]);
     flash('success', 'Check-in undone for that ticket.');
     back_to(safe_next(post_path('_return'), '/admin/orders/' . $t['oid']));
@@ -886,7 +886,7 @@ function a_checkin_scan(int $eventId): void
         elseif ($t['status'] !== 'valid' || $t['order_status'] !== 'paid') { $result = 'void'; $title = 'Ticket not valid'; $detail = 'This ticket was cancelled or refunded. ' . ($t['holder_name'] ?: $t['buyer_name']); }
         else {
             $upd = q('UPDATE {tickets} SET checked_in_at = ?, checked_in_by = ? WHERE id = ? AND checked_in_at IS NULL', [now(), $u['id'], $t['id']]);
-            if ($upd->rowCount() === 1) do_action('gatecraft_ticket_checked_in', (int)$t['id'], (int)$t['order_id'], $eventId);
+            if ($upd->rowCount() === 1) addon_action('gatecraft_ticket_checked_in', [(int)$t['id'], (int)$t['order_id'], $eventId]);
             if ($upd->rowCount() === 1) { $guest = $t['payment_method'] === 'comp'; $result = 'ok'; $title = $guest ? 'Valid guest pass. Let them in.' : 'Valid. Let them in.'; $detail = ($t['holder_name'] ?: $t['buyer_name']) . ($t['holder_token'] ? ' (transferred)' : '') . ' · ' . ($guest ? ($t['pass_label'] ?: 'Guest') . ' · ' : '') . $t['category_name'] . ' · ' . format_code($code); }
             else {
                 $prev = q1('SELECT tk.checked_in_at, u.display_name AS name, u.user_email AS email FROM {tickets} tk LEFT JOIN {wpusers} u ON u.ID = tk.checked_in_by WHERE tk.id = ?', [$t['id']]);
@@ -898,7 +898,7 @@ function a_checkin_scan(int $eventId): void
     q('INSERT INTO {checkin_scans} (event_id, ticket_id, user_id, result, created_at) VALUES (?,?,?,?,?)', [$eventId, $t['id'] ?? null, $u['id'], $result, now()]);
     // Add-ons can add to the line door staff see for a ticket that is let in or was already used (Gatecraft Membership adds
     // the member's level). The scanner prints it as plain text.
-    if ($t && !$moved && in_array($result, ['ok', 'duplicate'], true)) $detail = (string)apply_filters('gatecraft_checkin_detail', $detail, (int)$t['order_id'], $eventId);
+    if ($t && !$moved && in_array($result, ['ok', 'duplicate'], true)) $detail = (string)addon_filter('gatecraft_checkin_detail', $detail, [(int)$t['order_id'], $eventId]);
     json_out(['result' => $result, 'title' => $title, 'detail' => $detail, 'checked_in' => (int)checkin_counts($eventId)['done']]);
 }
 

@@ -119,7 +119,7 @@ function event_page_data(string $slug): ?array
     language_context($ev['language'] ?? null, true);
     $ev = event_localise($ev);
     $offer = event_offer($ev);
-    $hasAutoDiscount = (bool)apply_filters('gatecraft_event_has_auto_discount', false, $ev);
+    $hasAutoDiscount = (bool)addon_filter('gatecraft_event_has_auto_discount', false, [$ev]);
     $hasCodes = (bool)qv('SELECT 1 FROM {discounts} WHERE code IS NOT NULL AND is_active = 1 AND (event_id IS NULL OR event_id = ?) AND (ends_at IS NULL OR ends_at > ?) LIMIT 1', [$ev['id'], now()]);
     return [
         'title' => $ev['title'], 'ev' => $ev, 'offer' => $offer, 'preview' => $preview,
@@ -205,7 +205,7 @@ function h_checkout(): void
     set_back($back);
     if (($embed = str_in('_embed', 300)) !== '') set_back_site($embed);
     spam_check();
-    do_action('gatecraft_checkout_verify', $evRow); // add-ons may add checks, such as a person check
+    addon_action('gatecraft_checkout_verify', [$evRow], true); // add-ons may add checks, such as a person check
     $consent = setting('contact_consent');
     if ($consent === 'required' && !post_bool('contact_ok')) fail('Please agree to hear from us about events to complete your booking.');
     sess_set('checkout_form', ['name' => post('name'), 'email' => post('email'), 'phone' => post('phone'), 'company' => post('company'), 'tax_id' => post('tax_id')]);

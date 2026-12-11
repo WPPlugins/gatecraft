@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Gatecraft
  * Description:       Sell tickets for your own events: priced categories, card and offline payments, QR tickets by email, and a phone camera door scanner.
- * Version:           2026.7.1.0
+ * Version:           2026.7.2.0
  * Requires at least: 6.7
  * Requires PHP:      8.1
  * Author:            Gatecraft
@@ -25,8 +25,10 @@ if (defined('GATECRAFT_VERSION')) {
     return;
 }
 
-define('GATECRAFT_VERSION', '2026.7.1.0');
+define('GATECRAFT_VERSION', '2026.7.2.0');
 define('GATECRAFT_DB_VERSION', 27);
+/** Connection version for other plugins: the functions in includes/api.php and the hooks in includes/extend.php. */
+define('GATECRAFT_API', 1);
 define('GATECRAFT_FILE', __FILE__);
 define('GATECRAFT_DIR', plugin_dir_path(__FILE__));
 define('GATECRAFT_URL', plugin_dir_url(__FILE__));
@@ -63,7 +65,7 @@ spl_autoload_register(function (string $class) {
 });
 
 foreach (['helpers', 'security', 'settings', 'auth', 'customer', 'view', 'mailer', 'notify', 'inventory', 'discounts',
-          'orders', 'tax', 'i18n', 'audience', 'adminui', 'eventnav', 'manual', 'eventclone', 'infopages', 'brand', 'card-payments', 'qr', 'paypal', 'razorpay', 'export', 'reports', 'upload', 'eventpack', 'richtext', 'design', 'ticketcard', 'install', 'wp', 'guard', 'connect', 'migrate', 'extend', 'elementor', 'sharelinks'] as $gatecraft_file) {
+          'orders', 'tax', 'i18n', 'audience', 'adminui', 'eventnav', 'manual', 'eventclone', 'infopages', 'brand', 'card-payments', 'qr', 'paypal', 'razorpay', 'export', 'reports', 'upload', 'eventpack', 'richtext', 'design', 'ticketcard', 'install', 'wp', 'guard', 'connect', 'migrate', 'extend', 'api', 'elementor', 'sharelinks'] as $gatecraft_file) {
     require_once GATECRAFT_DIR . 'includes/' . $gatecraft_file . '.php';
 }
 // Repeating events, high-demand protection and the Security check came over from Gatecraft Pro in 2026.3.0.0. An older

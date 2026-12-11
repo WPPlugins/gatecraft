@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Gatecraft\n"
 "Report-Msgid-Bugs-To: https://gatecraftjp.com/contact.html\n"
-"POT-Creation-Date: 2026-12-10T22:07:31+00:00\n"
+"POT-Creation-Date: 2026-12-11T00:37:27+00:00\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -16746,6 +16746,10 @@ msgstr "スタッフ権限、監査ログ"
 #: includes/i18n-strings.php:3846
 msgid "Login lockout and an audit log"
 msgstr "ログインロックアウト、監査ログ"
+
+#: includes/i18n-strings.php:3847
+msgid "Booking is not possible right now. Please try again later."
+msgstr "現在、予約できません。しばらくしてからもう一度お試しください。"
 
 #, php-format
 #~ msgid "%1$s browsers skip the authenticator code."

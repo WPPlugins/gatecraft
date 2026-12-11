@@ -3844,4 +3844,5 @@ function i18n_strings(): void
     __('You have been given %1$s access. %2$s.', 'gatecraft');
     __('Staff roles and an audit log', 'gatecraft');
     __('Login lockout and an audit log', 'gatecraft');
+    __('Booking is not possible right now. Please try again later.', 'gatecraft');
 }

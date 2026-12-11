@@ -114,12 +114,12 @@ function create_manual_order(array $in, int $actorId): int
         q('UPDATE {tickets} SET checked_in_at = ?, checked_in_by = ? WHERE order_id = ? AND checked_in_at IS NULL', [now(), $actorId, $id]);
         foreach (q('SELECT id FROM {tickets} WHERE order_id = ?', [$id])->fetchAll() as $t) {
             q('INSERT INTO {checkin_scans} (event_id, ticket_id, user_id, result, created_at) VALUES (?,?,?,?,?)', [$eventId, $t['id'], $actorId, 'ok', now()]);
-            do_action('gatecraft_ticket_checked_in', (int)$t['id'], $id, $eventId);
+            addon_action('gatecraft_ticket_checked_in', [(int)$t['id'], $id, $eventId]);
         }
     }
     audit('order.manual', 'order', $id, ['kind' => $kind, 'tickets' => array_sum($qty), 'over_capacity' => $orderId['over'], 'checked_in' => $checkin]);
     if ($email !== '') contact_refresh($email);
-    do_action('gatecraft_order_paid', $id);
+    addon_action('gatecraft_order_paid', [$id]);
     if ($sendEmail) email_order($id, 'tickets');
     if ($orderId['over']) notify_staff('payment', 'Booking over capacity: ' . qv('SELECT reference FROM {orders} WHERE id = ?', [$id]), 'A staff booking was added beyond the capacity of this event.', '/admin/orders/' . $id);
     check_capacity_alert($eventId);

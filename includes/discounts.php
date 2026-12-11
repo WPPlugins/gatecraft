@@ -79,7 +79,7 @@ function discount_choose(int $eventId, array $lines, string $code, string $email
         }
     }
     // Add-ons can offer other discounts (for example automatic ones) and keep whichever saves the buyer more.
-    return (array)apply_filters('gatecraft_discount_choice', $best, $eventId, $lines, $email, $lock);
+    return (array)addon_filter('gatecraft_discount_choice', $best, [$eventId, $lines, $email, $lock]);
 }
 
 function discount_describe(array $d): string
